@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Sổ Chủ Nhiệm 1-Chạm — Phiếu Zalo, Báo Điểm Riêng & Học Phí VietQR | MinhTiLab Edu</title>
+    <meta
+      name="description"
+      content="Sổ chủ nhiệm số tại máy cho giáo viên Mầm non & Tiểu học: nhập danh sách lớp 1 lần, tạo phiếu dặn dò Zalo, thiệp báo điểm riêng cuối kỳ, nhận xét Thông tư 27 và phiếu học phí VietQR 100% bảo mật trên trình duyệt."
+    />
+    <meta name="theme-color" content="#0c63f4" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Sổ Cô Giáo" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <link rel="stylesheet" href="/src/styles/zaui-tokens.css" />
+    <link rel="stylesheet" href="/src/styles/brightwheel-components.css" />
+    <link rel="stylesheet" href="/src/styles/print-and-modals.css" />
+  </head>
+  <body>
+    <div id="edu-app"></div>
+    <div id="edu-print-sheet" class="edu-print-only" aria-hidden="true"></div>
+    <script type="module" src="/src/main.js"></script>
+    <script>
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+      }
+    </script>
+  </body>
+</html>

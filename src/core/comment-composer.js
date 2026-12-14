@@ -1,0 +1,156 @@
+// 3-Piece Combinatorial Praise & TT27 Comment Composer (Per-Tier Counters, >= 64 Variants/Tier)
+export const COMMENT_CHIPS = {
+  tieuhoc: {
+    T: {
+      attitude: [
+        'Con có ý thức tự giác học tập rất tốt',
+        'Con luôn chăm chú nghe giảng và hăng hái phát biểu',
+        'Con đi học chuyên cần, nề nếp gọn gàng và lễ phép',
+        'Con tích cực hợp tác nhóm và biết giúp đỡ bạn cùng bàn',
+        'Con chủ động hoàn thành bài trên lớp với tinh thần say mê',
+        'Con ngoan ngoãn, chuẩn bị sách vở và đồ dùng rất chu đáo',
+      ],
+      skill: [
+        'nắm vững kiến thức trọng tâm, tính toán nhanh và chính xác',
+        'đọc trôi chảy, chữ viết nắn nót sạch đẹp và trình bày rõ ràng',
+        'tiếp thu bài nhạy bén, vận dụng giải toán có lời văn rất chắc chắn',
+        'diễn đạt câu văn mạch lạc, giàu cảm xúc và đúng chính tả',
+        'tư duy sáng tạo, hoàn thành xuất sắc các bài tập nâng cao',
+        'ghi nhớ bài sâu, thao tác làm bài cẩn thận và khoa học',
+      ],
+      wish: [
+        'Cô khen ngợi và mong con tiếp tục phát huy trong học kỳ tới nhé!',
+        'Chúc con giữ vững phong độ và luôn tự tin tỏa sáng!',
+        'Cô rất tự hào về sự nỗ lực đều đặn mỗi ngày của con!',
+        'Mong con tiếp tục đọc thêm nhiều sách hay để mở rộng vốn từ nhé!',
+      ],
+    },
+    H: {
+      attitude: [
+        'Con ngoan ngoãn, lễ phép và hòa đồng với bạn bè trong lớp',
+        'Con đi học đều đặn, có cố gắng lắng nghe cô giảng bài',
+        'Con thực hiện tốt nội quy lớp học và tích cực tham gia hoạt động chung',
+        'Con có tinh thần cầu tiến và hoàn thành đầy đủ nhiệm vụ được giao',
+        'Con hiền lành, chăm chỉ ghi chép bài trên lớp',
+      ],
+      skill: [
+        'nắm được kiến thức cơ bản của các môn học trong học kỳ',
+        'đọc rõ tiếng, viết đúng cỡ chữ và làm được các dạng bài tập chuẩn',
+        'thực hiện được phép tính cơ bản, hiểu yêu cầu đề bài',
+        'có tiến bộ rõ rệt ở kỹ năng trình bày vở và viết chính tả',
+      ],
+      wish: [
+        'Con rèn thêm thói quen kiểm tra lại bài sau khi tính toán để đạt điểm tối đa nhé!',
+        'Mỗi tối con luyện đọc to thêm 15 phút cùng bố mẹ sẽ tiến bộ vượt bậc!',
+        'Cô tin chỉ cần con tự tin giơ tay phát biểu nhiều hơn, con sẽ học rất giỏi!',
+        'Chúc con giữ đà cố gắng này để bứt phá hơn nữa nhé!',
+      ],
+    },
+    C: {
+      attitude: [
+        'Con ngoan và biết vâng lời cô giáo trên lớp',
+        'Con đi học đầy đủ, hòa đồng và thân thiện với các bạn',
+        'Con có cố gắng tập trung hơn trong các tiết học gần đây',
+        'Con hiền ngoan, biết lắng nghe khi được cô hướng dẫn riêng',
+      ],
+      skill: [
+        'tốc độ đọc và tính nhẩm của con còn hơi chậm so với tiến độ chung',
+        'con đã nhận diện được dạng bài nhưng đôi khi còn nhầm lẫn khi đặt tính',
+        'chữ viết và cách trình bày bài của con cần rèn nắn nót hơn',
+        'con cần ôn kỹ hơn các phép tính cơ bản và đọc thành tiếng mỗi ngày',
+      ],
+      wish: [
+        'Cô và gia đình cùng kiên nhẫn kèm con ôn lại bài cơ bản 15 phút mỗi tối nhé!',
+        'Cô luôn động viên mỗi bước tiến nhỏ của con, con cố gắng lên nhé!',
+        'Mong bố mẹ đồng hành nhắc con hoàn thành bài ôn nhẹ nhàng ở nhà nhé!',
+        'Cô tin với sự rèn luyện đều đặn mỗi ngày, con sẽ sớm bắt kịp các bạn!',
+      ],
+    },
+  },
+  mamnon: {
+    chips: [
+      'Ăn hết suất rất ngon miệng',
+      'Ngủ trưa sâu giấc, đúng giờ',
+      'Biết tự xúc ăn và cất đồ chơi gọn gàng',
+      'Múa hát vui vẻ, hòa đồng cùng các bạn',
+      'Lễ phép chào cô và bố mẹ khi đến lớp',
+      'Hôm nay con xứng đáng đạt Hoa Bé Ngoan!',
+    ],
+  },
+  daythem: {
+    chips: [
+      'Nắm chắc chuyên đề hôm nay, làm bài rất cẩn thận',
+      'Hoàn thành 100% bài tập về nhà, tư duy tiến bộ rõ',
+      'Cần xem kỹ lại các câu bẫy dấu đã sửa trên lớp',
+      'Nhớ ôn công thức trọng tâm trước buổi kiểm tra tới',
+    ],
+    openers: [
+      'Em đi học đúng giờ, tập trung nghe giảng',
+      'Em làm bài tập về nhà nghiêm túc, chủ động hỏi bài',
+      'Em có tư duy tốt trong buổi luyện đề hôm nay',
+      'Em tích cực chữa bài và ghi chép công thức đầy đủ',
+    ],
+    skills: [
+      'nắm chắc phương pháp giải các dạng câu hỏi trọng tâm',
+      'tốc độ xử lý bài tập tăng rõ rệt và ít sai sót nhỏ',
+      'hiểu bản chất kiến thức, trình bày lời giải gọn gàng',
+      'vận dụng tốt công thức vào nhóm bài tập vận dụng',
+    ],
+    tips: [
+      'Về nhà em hoàn thành phiếu tự luyện để khóa chắc điểm số nhé!',
+      'Em chú ý kiểm tra kỹ bước biến đổi cuối để đạt điểm tối đa!',
+      'Giữ vững nhịp ôn tập này cho kỳ thi sắp tới nhé!',
+      'Em xem lại các câu đánh dấu sao cô đã chữa trên bảng nhé!',
+    ],
+  },
+};
+
+export const SGK_DAILY_TEMPLATES = {
+  kntt: {
+    name: 'Kết nối tri thức',
+    lines: [
+      'Toán (KNTT): Ôn tập phép cộng, trừ có nhớ và làm bài luyện tập trang 54 SGK.',
+      'Tiếng Việt (KNTT): Đọc diễn cảm bài đọc tuần này (2 lần) và trả lời câu hỏi cuối bài.',
+      'Chuẩn bị ngày mai: Kiểm tra đủ bút mực, thước kẻ, vở bài tập theo thời khóa biểu.',
+    ],
+  },
+  canhdieu: {
+    name: 'Cánh Diều',
+    lines: [
+      'Toán (Cánh Diều): Hoàn thành bài thực hành vận dụng trong Vở bài tập Toán.',
+      'Tiếng Việt (Cánh Diều): Luyện đọc trôi chảy bài Góc sáng tạo và rèn viết 4 dòng chữ hoa.',
+      'Chuẩn bị ngày mai: Mặc đồng phục gọn gàng và đi học đúng giờ truy bài 7h15.',
+    ],
+  },
+  ctst: {
+    name: 'Chân trời sáng tạo',
+    lines: [
+      'Toán (Chân trời sáng tạo): Ôn bảng tính nhẩm và giải bài toán thực tế cuối bài.',
+      'Tiếng Việt (Chân trời sáng tạo): Đọc mở rộng 1 truyện ngắn thiếu nhi và ghi 2 câu cảm nhận.',
+      'Chuẩn bị ngày mai: Mang hộp màu vẽ và giấy thủ công cho tiết Hoạt động trải nghiệm.',
+    ],
+  },
+};
+
+// Uses independent per-tier counters (64..144 unique variants per tier) & level-specific pools
+export function composeDistinctClassComments(students, level = 'tieuhoc') {
+  if (level === 'daythem') {
+    const dt = COMMENT_CHIPS.daythem;
+    return students.map((_, n) => {
+      const a = dt.openers[n % dt.openers.length];
+      const s = dt.skills[Math.floor(n / dt.openers.length) % dt.skills.length];
+      const w = dt.tips[Math.floor(n / (dt.openers.length * dt.skills.length)) % dt.tips.length];
+      return `${a}, ${s}. ${w}`;
+    });
+  }
+  const counts = { T: 0, H: 0, C: 0 };
+  return students.map((st) => {
+    const tier = ['T', 'H', 'C'].includes(st.levelCode) ? st.levelCode : 'T';
+    const n = counts[tier]++;
+    const bank = COMMENT_CHIPS.tieuhoc[tier];
+    const a = bank.attitude[n % bank.attitude.length];
+    const s = bank.skill[Math.floor(n / bank.attitude.length) % bank.skill.length];
+    const w = bank.wish[Math.floor(n / (bank.attitude.length * bank.skill.length)) % bank.wish.length];
+    return `${a}, ${s}. ${w}`;
+  });
+}

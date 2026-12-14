@@ -1,0 +1,19 @@
+{
+  "name": "edu-minhtilab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Sổ Chủ Nhiệm 1-Chạm (edu.minhtilab.com) — Local-First Classroom Hub built on Brightwheel + Zalo ZaUI",
+  "scripts": {
+    "check:arch": "node scripts/check-architecture.mjs",
+    "check:geo": "node scripts/check-geo.mjs --dir=dist",
+    "test": "node scripts/run-tests.mjs",
+    "prebuild": "node scripts/check-architecture.mjs",
+    "dev": "vite",
+    "build": "vite build && node scripts/generate-geo.mjs && node scripts/check-geo.mjs --dir=dist",
+    "bundle:canvas": "node scripts/bundle-canvas.mjs"
+  },
+  "devDependencies": {
+    "vite": "^6.4.6"
+  }
+}

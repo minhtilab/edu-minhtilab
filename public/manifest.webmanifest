@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "Sổ Cô Giáo — Sổ Chủ Nhiệm 1-Chạm",
+  "short_name": "Sổ Cô Giáo",
+  "description": "Sổ chủ nhiệm số bảo mật tại máy cho giáo viên Mầm non, Tiểu học & Dạy thêm: điểm danh, phiếu Zalo, thiệp khen và mã học phí VietQR quét thật 100% offline.",
+  "lang": "vi",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#eef3f9",
+  "theme_color": "#0c63f4",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

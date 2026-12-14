@@ -1,0 +1,182 @@
+/* Brightwheel Circular Launcher, Workspace Grids, Buttons & Student Roster Cards */
+.bw-circle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: 12px;
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .bw-circle-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.bw-circle-item {
+  appearance: none;
+  border: 1px solid #dbe5f1;
+  background: linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
+  padding: 14px 8px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  border-radius: 14px;
+  transition: border-color 0.15s ease, transform 0.14s ease, box-shadow 0.15s ease;
+}
+
+.bw-circle-item:hover {
+  border-color: #7ab3ff;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 104, 255, 0.09);
+}
+
+.bw-circle-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bw-circle-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-main);
+  line-height: 1.25;
+}
+
+.bw-workspace-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (min-width: 860px) {
+  .bw-workspace-split {
+    grid-template-columns: minmax(0, 1.05fr) minmax(340px, 0.95fr);
+  }
+}
+
+.bw-roster-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 760px) {
+  .bw-roster-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.zaui-btn {
+  appearance: none;
+  border: 1px solid #cbd5e1;
+  background: var(--bg-surface);
+  color: var(--ink-main);
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.zaui-btn:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.zaui-btn-primary {
+  background: var(--zalo-blue);
+  border-color: #0055d4;
+  color: #ffffff;
+}
+
+.zaui-btn-primary:hover {
+  background: var(--zalo-blue-hover);
+}
+
+.zaui-btn-sm {
+  min-height: 34px;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+.zaui-seg-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.zaui-seg-pill {
+  appearance: none;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.zaui-seg-pill.is-active {
+  background: var(--zalo-blue-soft);
+  border-color: #60a5fa;
+  color: var(--zalo-blue);
+}
+
+.bw-student-row {
+  min-height: 62px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  background: #ffffff;
+  border: 1px solid #d5e0ec;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.bw-student-row:hover {
+  border-color: #93c5fd;
+}
+
+.bw-stt-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--zalo-blue-soft);
+  color: var(--zalo-blue);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.edu-canvas-mat {
+  background: #e9f0f8;
+  border: 1px solid #c3d2e3;
+  border-radius: 14px;
+  padding: 10px;
+}

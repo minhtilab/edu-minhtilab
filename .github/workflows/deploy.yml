@@ -1,0 +1,36 @@
+name: Build, Verify 8/8 GEO Gates & Deploy edu.minhtilab.com
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify-and-deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: '5fc43facd7f73d4870b4913c2003d809'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install, Test & Build 8/8 MinhTiLab GEO Gates
+        run: |
+          npm install
+          npm run check:arch
+          npm test
+          npm run build
+
+      - name: Deploy to Cloudflare Workers (edu.minhtilab.com)
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
+            npx --yes wrangler@latest deploy
+          else
+            echo "Build & 8-Gate GEO verified! Add CLOUDFLARE_API_TOKEN secret to enable auto-deploy."
+          fi

@@ -1,0 +1,81 @@
+// Bundles modular edu-minhtilab source into a single self-contained Canvas preview HTML
+import fs from 'node:fs';
+import path from 'node:path';
+
+const OUT_PATH = path.resolve('../artifacts/file_generation/ttl=63d/output/edu_minhtilab_studio.html');
+
+const cssAll = [
+  fs.readFileSync('src/styles/zaui-tokens.css', 'utf8'),
+  fs.readFileSync('src/styles/brightwheel-components.css', 'utf8'),
+  fs.readFileSync('src/styles/print-and-modals.css', 'utf8'),
+].join('\n');
+
+function stripModuleSyntax(code) {
+  return code
+    .replace(/^import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
+    .replace(/^export\s*\{[^}]*\}\s*(?:from\s*['"][^'"]+['"])?;?\s*$/gm, '')
+    .replace(/^export\s+default\s+/gm, 'const __default = ')
+    .replace(/^export\s+(async\s+function|function|const|let)\s+/gm, '$1 ');
+}
+
+function wrapPlugin(varName, dirName, extraFiles = []) {
+  const extras = extraFiles
+    .map((f) => stripModuleSyntax(fs.readFileSync(`src/plugins/${dirName}/${f}`, 'utf8')))
+    .join('\n');
+  const viewCode = stripModuleSyntax(fs.readFileSync(`src/plugins/${dirName}/view.js`, 'utf8'));
+  const manifestRaw = fs
+    .readFileSync(`src/plugins/${dirName}/manifest.js`, 'utf8')
+    .replace(/loadView:\s*\(\)\s*=>\s*import\(['"]\.\/view\.js['"]\)/, 'loadView: async () => ({ mount })')
+    .replace(/^export\s+default\s+/, 'return ');
+  return `const ${varName} = (() => {\n${extras}\n${viewCode}\n${manifestRaw}\n})();`;
+}
+
+const coreJs = [
+  stripModuleSyntax(fs.readFileSync('src/core/icons.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/safe-dom.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/viet-banks.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/vietqr-emv.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/qr-matrix.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/who-lms-data.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/who-growth.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/comment-composer.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/seed-data.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/attendance-store.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/roster-db.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/card-primitives.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/card-renderer.js', 'utf8')),
+  wrapPlugin('__p1', '01-roster-hub', ['modals.js']),
+  wrapPlugin('__p2', '02-daily-card'),
+  wrapPlugin('__p3', '03-student-cards', ['card-specs.js', 'editor-pane.js']),
+  wrapPlugin('__p4', '04-export-print'),
+  wrapPlugin('__p5', '05-settings', ['actions.js', 'feedback-box.js']),
+  `function getRegisteredPlugins() { return [__p1, __p2, __p3, __p4, __p5].sort((a, b) => a.order - b.order); }`,
+  stripModuleSyntax(fs.readFileSync('src/main.js', 'utf8')),
+].join('\n\n');
+
+const html = `<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Sổ Cô Giáo — Sổ Chủ Nhiệm 1-Chạm (edu.minhtilab.com)</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" />
+    <style>
+${cssAll}
+    </style>
+  </head>
+  <body>
+    <div id="edu-app"></div>
+    <div id="edu-print-sheet" class="edu-print-only" aria-hidden="true"></div>
+    <script>
+(() => {
+${coreJs}
+})();
+    </script>
+  </body>
+</html>
+`;
+
+fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
+fs.writeFileSync(OUT_PATH, html, 'utf8');
+console.log(`BUNDLED CANVAS PREVIEW: ${OUT_PATH} (${html.length} bytes)`);
