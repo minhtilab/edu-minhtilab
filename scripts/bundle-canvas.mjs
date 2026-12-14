@@ -1,4 +1,4 @@
-// Bundles modular edu-minhtilab source into a single self-contained Canvas preview HTML
+// Bundles modular edu-minhtilab v4.0 source into a single self-contained Canvas preview HTML
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -43,14 +43,19 @@ const coreJs = [
   stripModuleSyntax(fs.readFileSync('src/core/attendance-store.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/roster-db.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/card-primitives.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/chibi-character.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/chibi-stickers.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/chibi-renderer.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/chibi-special.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/card-renderer.js', 'utf8')),
-  wrapPlugin('__p1', '01-roster-hub', ['classroom-tools.js', 'modals.js']),
-  wrapPlugin('__p2', '02-daily-card'),
-  wrapPlugin('__p3', '03-student-cards', ['card-specs.js', 'editor-pane.js']),
-  wrapPlugin('__p4', '04-export-print'),
-  wrapPlugin('__p5', '05-extra-class', ['extra-cards.js']),
-  wrapPlugin('__p6', '06-settings', ['actions.js', 'feedback-box.js']),
-  `function getRegisteredPlugins() { return [__p1, __p2, __p3, __p4, __p5, __p6].sort((a, b) => a.order - b.order); }`,
+  wrapPlugin('__p1', '01-roster-hub', ['classroom-tools.js', 'seating-map.js', 'modals.js']),
+  wrapPlugin('__p2', '02-daily-card', ['special-panes.js']),
+  wrapPlugin('__p3', '03-classroom-tv', ['tv-games.js']),
+  wrapPlugin('__p4', '04-student-cards', ['card-specs.js', 'editor-pane.js']),
+  wrapPlugin('__p5', '05-export-print', ['worksheet-maker.js']),
+  wrapPlugin('__p6', '06-extra-class', ['extra-cards.js']),
+  wrapPlugin('__p7', '07-settings', ['actions.js', 'feedback-box.js']),
+  `function getRegisteredPlugins() { return [__p1, __p2, __p3, __p4, __p5, __p6, __p7].sort((a, b) => a.order - b.order); }`,
   stripModuleSyntax(fs.readFileSync('src/main.js', 'utf8')),
 ].join('\n\n');
 
@@ -59,8 +64,8 @@ const html = `<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Sổ Cô Giáo — Sổ Chủ Nhiệm 1-Chạm (edu.minhtilab.com)</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" />
+    <title>Sổ Cô Giáo v4.0 — Sổ Chủ Nhiệm Kawaii Chibi & TV Lớp Học (edu.minhtilab.com)</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=Mali:wght@700&display=swap" />
     <style>
 ${cssAll}
     </style>
@@ -79,4 +84,4 @@ ${coreJs}
 
 fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
 fs.writeFileSync(OUT_PATH, html, 'utf8');
-console.log(`BUNDLED CANVAS PREVIEW: ${OUT_PATH} (${html.length} bytes)`);
+console.log(`BUNDLED CANVAS PREVIEW v4.0: ${OUT_PATH} (${html.length} bytes)`);

@@ -1,6 +1,6 @@
 export default {
   id: 'extra-class',
-  order: 5,
+  order: 6,
   isExtraClass: true,
   icon: 'graduation',
   category: 'extra-class',

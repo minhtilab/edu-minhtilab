@@ -1,5 +1,5 @@
-// Offline-First Service Worker for Sổ Cô Giáo (edu.minhtilab.com)
-const CACHE_NAME = 'edu-minhtilab-v3.0';
+// Offline-First Service Worker for Sổ Cô Giáo v4.0 (edu.minhtilab.com)
+const CACHE_NAME = 'edu-minhtilab-v4.0';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -9,6 +9,9 @@ const PRECACHE_URLS = [
   '/fonts/be-vietnam-pro-500-latin.woff2',
   '/fonts/be-vietnam-pro-700-vietnamese.woff2',
   '/fonts/be-vietnam-pro-700-latin.woff2',
+  '/fonts/baloo2-700.woff2',
+  '/fonts/baloo2-800.woff2',
+  '/fonts/mali-700.woff2',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-512-maskable.png',

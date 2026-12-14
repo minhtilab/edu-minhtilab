@@ -1,4 +1,4 @@
-// Brightwheel 30-Second Daily Homeroom Hub (0% Tuition/QR — Pure Attendance, Praise Stars, Random Caller & Group Divider)
+// Homeroom Roster Hub v4.0: Attendance, 1-Tap Stars, Cubby Symbols, Double-Desk Seating Chart & Random Caller
 import { svgIcon } from '../../core/icons.js';
 import {
   getActiveClass, getClassYm, getMonthAbsentDates, getTodayIso,
@@ -7,19 +7,16 @@ import {
 import { escHtml } from '../../core/safe-dom.js';
 import { bindClassroomToolsEvents, renderClassroomToolsHtml } from './classroom-tools.js';
 import { openBulkPasteModal, openStudentEditModal } from './modals.js';
+import { bindSeatingMapEvents, renderSeatingMapHtml } from './seating-map.js';
 
-const TONES = [['#e8f2ff', '#0062eb'], ['#e6f9f1', '#059669'], ['#fef5e6', '#d97706'], ['#f3e8ff', '#7c3aed'], ['#e6f7f7', '#0d9488']];
-const initials = (name = '') => {
-  const p = String(name).trim().split(/\s+/).filter(Boolean);
-  return !p.length ? 'HS' : p.length === 1 ? p[0].slice(0, 2).toUpperCase() : (p[p.length - 2][0] + p[p.length - 1][0]).toUpperCase();
-};
+const TONES = [['#fff0f6', '#db2777'], ['#e8f2ff', '#0062eb'], ['#e6f9f1', '#059669'], ['#fef5e6', '#d97706'], ['#f3e8ff', '#7c3aed']];
 
 export function mount(container, { navigateTab, showToast }) {
   let query = '';
   const today = getTodayIso();
   const initYm = getClassYm(getActiveClass());
   let attendDate = initYm === today.slice(0, 7) ? today : `${initYm}-01`;
-  const toolState = { open: false, pickedId: null, groupPreview: false };
+  const toolState = { mode: '', pickedId: null, groupPreview: false, swapId: null };
 
   function render() {
     const cls = getActiveClass();
@@ -29,21 +26,21 @@ export function mount(container, { navigateTab, showToast }) {
     const hasOverrideInMonth = Boolean(cls.absentOverrides?.[ym] && Object.keys(cls.absentOverrides[ym]).length);
     const presentCount = Math.max(0, total - absentCount);
     const circles = [
-      { id: 'daily', label: 'Phiếu Dặn Dò', bg: '#e8f2ff', fg: '#0068ff', icon: 'megaphone' },
-      { id: 'praise', label: cls.level === 'mamnon' ? 'Phiếu Bé Ngoan' : 'Khen & Nhận Xét', bg: '#e6f9f1', fg: '#059669', icon: 'award' },
-      { id: 'tools', label: toolState.open ? 'Đóng Gọi Tên' : 'Gọi Tên & Chia Tổ', bg: '#fef5e6', fg: '#d97706', icon: 'shuffle' },
-      { id: 'print', label: 'Sổ Trường & In A4', bg: '#e6f7f7', fg: '#0d9488', icon: 'printer' },
+      { id: 'daily', label: 'Phiếu Zalo Chibi', bg: '#fff0f6', fg: '#ee2a7b', icon: 'megaphone' },
+      { id: 'tv', label: 'Chiếu TV Lớp (Game)', bg: '#e8f2ff', fg: '#0068ff', icon: 'tv' },
+      { id: 'seating', label: toolState.mode === 'seating' ? 'Đóng Sơ Đồ Lớp' : 'Sơ Đồ Chỗ Ngồi', bg: '#fef5e6', fg: '#d97706', icon: 'users' },
+      { id: 'praise', label: cls.level === 'mamnon' ? 'Phiếu Bé Ngoan' : 'Thiệp Khen Riêng', bg: '#e6f9f1', fg: '#059669', icon: 'award' },
     ];
 
     const qLow = query.trim().toLowerCase();
     const visibleStudents = cls.students
       .map((st, idx) => ({ st, idx }))
-      .filter(({ st }) => !qLow || [st.name, st.parentZalo, st.privateNote, `tổ ${st.groupNo || 1}`].some((x) => (x || '').toLowerCase().includes(qLow)));
+      .filter(({ st }) => !qLow || [st.name, st.nickname, st.parentZalo, st.privateNote, `tổ ${st.groupNo || 1}`].some((x) => (x || '').toLowerCase().includes(qLow)));
 
     container.innerHTML = `
       <section class="zaui-card" data-webmcp-tool="manage_local_classroom_roster">
         <div class="zaui-card-title">
-          <span>Kỹ năng chủ nhiệm hằng ngày</span>
+          <span>Công cụ chủ nhiệm hằng ngày</span>
           <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:12.5px;">
             <span style="background:var(--zalo-blue-soft);color:var(--zalo-blue);padding:4px 10px;border-radius:999px;">Sĩ số: ${total} bé</span>
             <span style="background:#ecfdf5;color:#047857;padding:4px 10px;border-radius:999px;">Có mặt: ${presentCount}</span>
@@ -57,7 +54,8 @@ export function mount(container, { navigateTab, showToast }) {
               <span class="bw-circle-label">${escHtml(c.label)}</span>
             </button>`).join('')}
         </div>
-        ${toolState.open ? renderClassroomToolsHtml(cls, attendDate, toolState.pickedId, toolState.groupPreview) : ''}
+        ${toolState.mode === 'seating' ? renderSeatingMapHtml(cls, toolState.swapId) : ''}
+        ${toolState.mode === 'caller' ? renderClassroomToolsHtml(cls, attendDate, toolState.pickedId, toolState.groupPreview) : ''}
       </section>
 
       <section class="zaui-card">
@@ -67,15 +65,16 @@ export function mount(container, { navigateTab, showToast }) {
             <input type="date" id="att-date-inp" class="zaui-input" style="width:auto;min-height:34px;padding:4px 10px;font-size:13.5px;" value="${escHtml(attendDate)}" />
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <button type="button" class="zaui-btn zaui-btn-sm" id="btn-toggle-caller">${svgIcon('shuffle', 14)} Gọi tên nhanh</button>
             ${absentCount > 0 || hasOverrideInMonth ? `<button type="button" class="zaui-btn zaui-btn-sm" id="btn-all-present">${svgIcon('check', 14)} Đủ cả lớp</button>` : ''}
-            <button type="button" class="zaui-btn zaui-btn-sm" id="btn-paste-list" data-quick-action="paste">${svgIcon('upload', 14)} Dán danh sách</button>
+            <button type="button" class="zaui-btn zaui-btn-sm" data-quick-action="paste">${svgIcon('upload', 14)} Dán danh sách</button>
             <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary" id="btn-add-one">${svgIcon('plus', 14)} Thêm bé</button>
           </div>
         </div>
 
         <div style="position:relative;margin-bottom:14px;">
           <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#64748b;display:flex;">${svgIcon('search', 16)}</span>
-          <input id="roster-search-inp" class="zaui-input" style="padding-left:38px;min-height:42px;background:#f8fafc;" value="${escHtml(query)}" placeholder="Tìm nhanh tên bé, Tổ 1..4, Zalo phụ huynh hoặc ghi chú riêng..." />
+          <input id="roster-search-inp" class="zaui-input" style="padding-left:38px;min-height:42px;background:#f8fafc;" value="${escHtml(query)}" placeholder="Tìm nhanh tên bé, tên ở nhà (Bống, Bi), Tổ 1..4, Zalo phụ huynh..." />
         </div>
 
         <div class="bw-roster-grid">
@@ -83,6 +82,7 @@ export function mount(container, { navigateTab, showToast }) {
             const [avBg, avFg] = TONES[idx % TONES.length];
             const isAbs = isAbsentOnDate(cls, st.id, attendDate);
             const monthDates = getMonthAbsentDates(cls, st.id, ym);
+            const nick = st.nickname ? ` (${st.nickname})` : '';
             const subMeta = [
               `Tổ ${st.groupNo || 1}`,
               st.parentZalo ? `Zalo: ${st.parentZalo}` : st.dob,
@@ -92,16 +92,16 @@ export function mount(container, { navigateTab, showToast }) {
             return `
               <div class="bw-student-row" style="margin-bottom:0;background:${isAbs ? '#fffdf7' : '#ffffff'};border-color:${isAbs ? '#fcd34d' : '#d5e0ec'};">
                 <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
-                  <span class="bw-stt-badge" style="background:${avBg};color:${avFg};width:38px;height:38px;">${escHtml(initials(st.name))}</span>
+                  <span class="bw-stt-badge" style="background:${avBg};color:${avFg};width:38px;height:38px;font-size:19px;" title="Ký hiệu tủ đồ của bé">${escHtml(st.avatar || '🌸')}</span>
                   <div style="min-width:0;">
-                    <div style="font-weight:700;font-size:15px;color:var(--ink-main);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${idx + 1}. ${escHtml(st.name)}</div>
+                    <div style="font-weight:700;font-size:15px;color:var(--ink-main);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${idx + 1}. ${escHtml(st.name)}${escHtml(nick)}</div>
                     <div style="font-size:12.5px;color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escHtml(subMeta)}">${escHtml(subMeta)}</div>
                   </div>
                 </div>
                 <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
                   <button type="button" class="zaui-btn zaui-btn-sm" data-star-idx="${idx}" style="border-radius:999px;background:#fffbeb;color:#b45309;border-color:#fde68a;padding:5px 9px;" title="Bấm +1 sao khen thưởng">★ ${st.stars || 0}</button>
                   <button type="button" class="zaui-btn zaui-btn-sm" data-att-idx="${idx}" style="border-radius:999px;background:${isAbs ? '#fef3c7' : '#ecfdf5'};color:${isAbs ? '#b45309' : '#047857'};border-color:${isAbs ? '#fcd34d' : '#a7f3d0'};">${isAbs ? 'Nghỉ phép' : '✓ Có mặt'}</button>
-                  <button type="button" class="zaui-btn zaui-btn-sm" data-slip-idx="${idx}" title="Tạo thiệp khen & nhận xét riêng">Phiếu</button>
+                  <button type="button" class="zaui-btn zaui-btn-sm" data-slip-idx="${idx}" title="Tạo thiệp Chibi riêng">Phiếu</button>
                   <button type="button" class="zaui-btn zaui-btn-sm" style="padding:5px 8px;color:#475569;" data-edit-st="${escHtml(st.id)}" title="Sửa hồ sơ bé">${svgIcon('edit', 14)}</button>
                 </div>
               </div>`;
@@ -109,8 +109,10 @@ export function mount(container, { navigateTab, showToast }) {
         </div>
       </section>`;
 
-    if (toolState.open) bindClassroomToolsEvents(container, attendDate, toolState, render, showToast);
+    if (toolState.mode === 'seating') bindSeatingMapEvents(container, toolState, render, showToast);
+    if (toolState.mode === 'caller') bindClassroomToolsEvents(container, attendDate, toolState, render, showToast);
 
+    container.querySelector('#btn-toggle-caller').addEventListener('click', () => { toolState.mode = toolState.mode === 'caller' ? '' : 'caller'; render(); });
     container.querySelector('#att-date-inp').addEventListener('change', (e) => {
       if (e.target.value) {
         attendDate = e.target.value;
@@ -122,9 +124,9 @@ export function mount(container, { navigateTab, showToast }) {
       btn.addEventListener('click', () => {
         const act = btn.dataset.quickAction;
         if (act === 'daily') navigateTab('daily-card');
+        else if (act === 'tv') navigateTab('classroom-tv');
+        else if (act === 'seating') { toolState.mode = toolState.mode === 'seating' ? '' : 'seating'; render(); }
         else if (act === 'praise') navigateTab('student-cards');
-        else if (act === 'tools') { toolState.open = !toolState.open; render(); }
-        else if (act === 'print') navigateTab('export-print');
         else if (act === 'paste') openBulkPasteModal(render, showToast);
       })
     );

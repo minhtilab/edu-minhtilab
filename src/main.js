@@ -1,4 +1,4 @@
-// MinhTiLab Edu Shell — Smooth Ocean-Blue Sidebar (School Tabs + Separate Extra-Class Section + Settings)
+// MinhTiLab Edu Shell v4.0 — Ocean-Blue Sidebar (5 Homeroom Tabs + Isolated Extra-Class + Settings)
 import { svgIcon } from './core/icons.js';
 import { getRegisteredPlugins } from './core/registry.js';
 import {
@@ -17,6 +17,7 @@ let activeTabId = plugins[0]?.id || 'roster-hub';
 let pendingParams = {};
 let toastTimer = null;
 let hideZaloWarn = false;
+let activeUnmount = null;
 
 const root = document.getElementById('edu-app');
 
@@ -82,12 +83,12 @@ function updateTopStatus(saveText = 'Đã tự lưu') {
 }
 
 async function renderShell() {
+  if (typeof activeUnmount === 'function') { try { activeUnmount(); } catch (_) {} activeUnmount = null; }
   const cls = getActiveClass();
   const currentPlugin = plugins.find((p) => p.id === activeTabId) || plugins[0];
   const schoolPlugins = plugins.filter((p) => !p.isSettings && !p.isExtraClass);
   const extraPlugin = plugins.find((p) => p.isExtraClass);
   const settingsPlugin = plugins.find((p) => p.isSettings);
-  const mobileBottomPlugins = plugins.filter((p) => !p.isSettings);
   const showZaloTip = !hideZaloWarn && isZaloWebView();
   const hdr = getHeaderTitle();
 
@@ -121,7 +122,7 @@ async function renderShell() {
             </button>`).join('')}
 
           ${extraPlugin ? `
-            <div style="border-top:1px solid rgba(255,255,255,0.16);margin:12px 6px 10px;padding-top:10px;">
+            <div style="border-top:1px solid rgba(255,255,255,0.16);margin:10px 6px 8px;padding-top:10px;">
               <div style="font-size:10.5px;font-weight:700;letter-spacing:0.06em;color:rgba(219,234,254,0.72);padding:0 6px 6px;">CHỨC NĂNG RIÊNG</div>
               <button type="button" class="bw-nav-btn ${extraPlugin.id === currentPlugin.id ? 'is-active' : ''}" data-nav-tab="${escHtml(extraPlugin.id)}">
                 ${svgIcon(extraPlugin.icon, 19)}
@@ -131,7 +132,7 @@ async function renderShell() {
         </nav>
 
         ${settingsPlugin ? `
-          <div style="border-top:1px solid rgba(255,255,255,0.18);padding-top:12px;margin-top:8px;">
+          <div style="border-top:1px solid rgba(255,255,255,0.18);padding-top:10px;margin-top:6px;">
             <button type="button" class="bw-nav-btn ${settingsPlugin.id === currentPlugin.id ? 'is-active' : ''}" style="margin-bottom:0;" data-nav-tab="${escHtml(settingsPlugin.id)}">
               ${svgIcon(settingsPlugin.icon, 19)}
               <span>${escHtml(settingsPlugin.navLabel.vi)}</span>
@@ -150,8 +151,12 @@ async function renderShell() {
             <div id="edu-top-cls" style="font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(hdr.main)}</div>
             <div id="edu-top-sub" style="font-size:12.5px;color:var(--ink-muted);">${escHtml(hdr.sub)}</div>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
             <span id="edu-save-pill" class="edu-autosave-pill">${svgIcon('check', 13)} Đã tự lưu</span>
+            ${extraPlugin && currentPlugin.id !== 'extra-class' ? `
+              <button type="button" class="zaui-btn zaui-btn-sm" data-nav-tab="extra-class" title="Mở mục Lớp Học Thêm riêng">
+                ${svgIcon('graduation', 15)} Học thêm
+              </button>` : ''}
             ${currentPlugin.id !== 'settings' ? `
               <button type="button" class="zaui-btn zaui-btn-sm" data-nav-tab="settings" title="Cài đặt trường lớp & Sao lưu">
                 ${svgIcon('settings', 15)} Cài đặt
@@ -165,10 +170,10 @@ async function renderShell() {
     </div>
 
     <nav class="edu-bottom-nav" aria-label="Điều hướng di động">
-      ${mobileBottomPlugins.map((p) => `
+      ${schoolPlugins.map((p) => `
         <button type="button" class="edu-tab-btn ${p.id === currentPlugin.id ? 'is-active' : ''}" data-nav-tab="${escHtml(p.id)}">
           ${svgIcon(p.icon, 19)}
-          <span>${escHtml(p.navLabel.vi)}</span>
+          <span>${escHtml(p.mobileLabel || p.navLabel.vi)}</span>
         </button>`).join('')}
     </nav>`;
 
@@ -179,7 +184,7 @@ async function renderShell() {
   renderUndoBanner();
   const stage = document.getElementById('edu-plugin-stage');
   const mod = await currentPlugin.loadView();
-  mod.mount(stage, { navigateTab, showToast, routeParams: pendingParams });
+  activeUnmount = mod.mount(stage, { navigateTab, showToast, routeParams: pendingParams }) || null;
   pendingParams = {};
 }
 

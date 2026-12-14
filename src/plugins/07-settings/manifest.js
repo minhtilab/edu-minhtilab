@@ -1,6 +1,6 @@
 export default {
   id: 'settings',
-  order: 6,
+  order: 7,
   isSettings: true,
   icon: 'settings',
   category: 'settings',

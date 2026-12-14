@@ -165,7 +165,7 @@ writeOut('404.html', fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf8'))
 writeOut(`${INDEXNOW_KEY}.txt`, `${INDEXNOW_KEY}\n`);
 
 const bots = ['Googlebot', 'Bingbot', 'Applebot', 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'Claude-SearchBot', 'GPTBot', 'ClaudeBot', 'Google-Extended'];
-writeOut('robots.txt', ['# MinhTiLab Edu GEO v3.0', ...bots.map((b) => `User-agent: ${b}\nAllow: /\nDisallow: /*?\n`), 'User-agent: *\nAllow: /\nDisallow: /*?\n', `Sitemap: ${fullUrl('sitemap.xml')}`, ''].join('\n'));
+writeOut('robots.txt', ['# MinhTiLab Edu GEO v4.0', ...bots.map((b) => `User-agent: ${b}\nAllow: /\nDisallow: /*?\n`), 'User-agent: *\nAllow: /\nDisallow: /*?\n', `Sitemap: ${fullUrl('sitemap.xml')}`, ''].join('\n'));
 
 const xml = sitemapEntries
   .map((e) => `  <url>\n    <loc>${e.loc}</loc>\n    <lastmod>${TODAY}</lastmod>\n    <xhtml:link rel="alternate" hreflang="en" href="${e.en}" />\n    <xhtml:link rel="alternate" hreflang="vi" href="${e.vi}" />\n    <xhtml:link rel="alternate" hreflang="x-default" href="${e.xDef}" />\n  </url>`)

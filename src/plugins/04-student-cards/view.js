@@ -1,4 +1,4 @@
-// Individual Pedagogical Student Cards View (Weekly Praise vs Periodic TT27/WHO — 0% Tuition/QR)
+// Individual Kawaii Chibi Student Cards View (Praise, Bé Ngoan, Medicine Log & Periodic TT27/WHO — 0% Tuition/QR)
 import { copyOrShareCard, renderStandardCard } from '../../core/card-renderer.js';
 import { composeDistinctClassComments } from '../../core/comment-composer.js';
 import { svgIcon } from '../../core/icons.js';
@@ -9,11 +9,10 @@ import { buildStudentCardSpec, stripAccents } from './card-specs.js';
 import { bindStudentEditorEvents, renderStudentEditorFieldsHtml } from './editor-pane.js';
 
 export function mount(container, { showToast, routeParams = {} }) {
-  let subMode = routeParams.subMode === 'periodic' ? 'periodic' : 'weekly';
+  let subMode = ['periodic', 'medicine'].includes(routeParams.subMode) ? routeParams.subMode : 'weekly';
   let selectedIdx = Number.isInteger(routeParams.studentIdx) ? routeParams.studentIdx : 0;
-  let bwPrint = false;
-  let includeScores = true;
-  const copiedMap = { weekly: new Set(), periodic: new Set() };
+  let bwPrint = false, includeScores = true;
+  const copiedMap = { weekly: new Set(), periodic: new Set(), medicine: new Set() };
 
   function render() {
     const cls = getActiveClass();
@@ -21,21 +20,24 @@ export function mount(container, { showToast, routeParams = {} }) {
       container.innerHTML = `<div class="zaui-card">Lớp chưa có học sinh. Cô quay sang mục <b>Lớp Của Cô</b> để dán danh sách nhé!</div>`;
       return;
     }
+    if (cls.level !== 'mamnon' && subMode === 'medicine') subMode = 'weekly';
     if (selectedIdx < 0 || selectedIdx >= cls.students.length) selectedIdx = 0;
     const activeStudent = cls.students[selectedIdx];
-    const copiedIds = copiedMap[subMode];
+    const copiedIds = copiedMap[subMode] || copiedMap.weekly;
     const shortName = activeStudent.name.split(' ').slice(-1)[0];
-    const tab1Label = cls.level === 'mamnon' ? '1. Phiếu Hoa Bé Ngoan & Ăn Ngủ' : '1. Thiệp Khen & Rèn Luyện Tuần';
-    const tab2Label = cls.level === 'mamnon' ? '2. Phiếu Phát Triển & Thể Chất WHO' : '2. Phiếu Kết Quả Định Kỳ (TT27)';
+    const tab1Label = cls.level === 'mamnon' ? '🌸 1. Phiếu Bé Ngoan & Ăn Ngủ' : '🌸 1. Phiếu Khen Chibi Tuần';
+    const tab2Label = cls.level === 'mamnon' ? '📊 2. Sổ Bé Ngoan & WHO' : '📘 2. Kết Quả Định Kỳ (TT27)';
 
     container.innerHTML = `
       <section class="zaui-card" data-webmcp-tool="generate_private_per_student_cards">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
           <div class="zaui-seg-row">
-            <button type="button" class="zaui-seg-pill ${subMode === 'weekly' ? 'is-active' : ''}" data-submode="weekly">${escHtml(tab1Label)} (${cls.students.length} bé)</button>
+            <button type="button" class="zaui-seg-pill ${subMode === 'weekly' ? 'is-active' : ''}" data-submode="weekly">${escHtml(tab1Label)}</button>
             <button type="button" class="zaui-seg-pill ${subMode === 'periodic' ? 'is-active' : ''}" data-submode="periodic">${escHtml(tab2Label)}</button>
+            ${cls.level === 'mamnon' ? `<button type="button" class="zaui-seg-pill ${subMode === 'medicine' ? 'is-active' : ''}" data-submode="medicine">💊 3. Xác Nhận Uống Thuốc</button>` : ''}
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${cls.level === 'mamnon' ? `<button type="button" class="zaui-btn zaui-btn-sm" id="mn-all-good-btn">✨ Mặc định cả lớp Ăn–Ngủ ngoan (+1 Hoa)</button>` : ''}
             ${subMode === 'periodic' && cls.level === 'tieuhoc' ? `<button type="button" class="zaui-seg-pill ${includeScores ? 'is-active' : ''}" id="st-inc-score-btn">Kèm điểm số: ${includeScores ? 'Bật' : 'Tắt'}</button>` : ''}
             <button type="button" class="zaui-seg-pill ${bwPrint ? 'is-active' : ''}" id="st-bw-btn">Bản trắng đen: ${bwPrint ? 'Bật' : 'Tắt'}</button>
           </div>
@@ -53,27 +55,24 @@ export function mount(container, { showToast, routeParams = {} }) {
               const isDone = copiedIds.has(st.id);
               const zaloHint = st.parentZalo ? ` • Zalo: ${st.parentZalo}` : '';
               const subTxt = cls.level === 'mamnon'
-                ? `★ ${st.stars || 0} Hoa bé ngoan${zaloHint}`
+                ? `${st.avatar || '🌸'} ★ ${st.stars || 0} Hoa bé ngoan${zaloHint}`
                 : `Tổ ${st.groupNo || 1} • ★ ${st.stars || 0} sao • Mức ${st.levelCode || 'T'}${zaloHint}`;
               return `
               <div class="bw-student-row" style="background:${i === selectedIdx ? 'var(--zalo-blue-soft)' : '#ffffff'};border-color:${i === selectedIdx ? '#60a5fa' : '#d5e0ec'};">
                 <div style="display:flex;align-items:center;gap:9px;min-width:0;cursor:pointer;flex:1;" data-pick-idx="${i}">
                   <span class="bw-stt-badge" style="background:${isDone ? '#dcfce7' : 'var(--zalo-blue-soft)'};color:${isDone ? '#15803d' : 'var(--zalo-blue)'};">${isDone ? '✓' : String(i + 1).padStart(2, '0')}</span>
                   <div style="min-width:0;">
-                    <div style="font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(st.name)}</div>
+                    <div style="font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(st.name)}${st.nickname ? ` <span style="font-weight:500;font-size:12.5px;color:#ec4899;">(${escHtml(st.nickname)})</span>` : ''}</div>
                     <div style="font-size:12.5px;color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(subTxt)}</div>
                   </div>
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-                  ${
-                    cls.level === 'tieuhoc'
-                      ? `<select class="zaui-select" style="width:64px;min-height:34px;padding:4px 6px;font-size:13.5px;" data-tier-idx="${i}">
-                           <option value="T" ${st.levelCode === 'T' ? 'selected' : ''}>T</option>
-                           <option value="H" ${st.levelCode === 'H' ? 'selected' : ''}>H</option>
-                           <option value="C" ${st.levelCode === 'C' ? 'selected' : ''}>C</option>
-                         </select>`
-                      : ''
-                  }
+                  ${cls.level === 'tieuhoc' ? `
+                    <select class="zaui-select" style="width:64px;min-height:34px;padding:4px 6px;font-size:13.5px;" data-tier-idx="${i}">
+                      <option value="T" ${st.levelCode === 'T' ? 'selected' : ''}>T</option>
+                      <option value="H" ${st.levelCode === 'H' ? 'selected' : ''}>H</option>
+                      <option value="C" ${st.levelCode === 'C' ? 'selected' : ''}>C</option>
+                    </select>` : ''}
                   <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary" data-copy-idx="${i}">Copy ${escHtml(st.name.split(' ').slice(-1)[0])}</button>
                 </div>
               </div>`;
@@ -109,9 +108,20 @@ export function mount(container, { showToast, routeParams = {} }) {
     container.querySelector('#st-bw-btn').addEventListener('click', () => { bwPrint = !bwPrint; render(); });
     const incBtn = container.querySelector('#st-inc-score-btn');
     if (incBtn) incBtn.addEventListener('click', () => { includeScores = !includeScores; render(); });
+    const allGoodBtn = container.querySelector('#mn-all-good-btn');
+    if (allGoodBtn) allGoodBtn.addEventListener('click', () => {
+      mutateRoster((st) => {
+        const c = st.classes.find((x) => x.id === st.activeClassId);
+        c.students.forEach((s) => {
+          s.mnStar = true; s.stars = (s.stars || 0) + 1;
+          s.mnEat = 'Ăn hết suất, ngon miệng'; s.mnSleep = 'Ngủ trưa sâu giấc, đúng giờ'; s.mnHygiene = 'Vệ sinh ngoan, vui vẻ';
+        });
+      }, { undoLabel: 'Đã mặc định cả lớp ăn ngủ ngoan' });
+      render(); showToast('Đã đánh dấu cả lớp Ăn ngoan – Ngủ ngoan (+1 Hoa Bé Ngoan)!');
+    });
+
     container.querySelectorAll('[data-pick-idx]').forEach((el) => el.addEventListener('click', () => { selectedIdx = Number(el.dataset.pickIdx); render(); }));
     container.querySelector('#st-prev-btn').addEventListener('click', () => { selectedIdx = (selectedIdx - 1 + cls.students.length) % cls.students.length; render(); });
-
     container.querySelectorAll('[data-tier-idx]').forEach((sel) => sel.addEventListener('change', (e) => {
       const i = Number(sel.dataset.tierIdx);
       mutateRoster((st) => { const c = st.classes.find((x) => x.id === st.activeClassId); c.students[i].levelCode = e.target.value; c.students[i].comment = pickNonDuplicateComment(e.target.value, i); });
@@ -134,7 +144,7 @@ export function mount(container, { showToast, routeParams = {} }) {
       selectedIdx = idx; redrawCanvas();
       const st = getActiveClass().students[idx];
       const msg = await copyOrShareCard(canvas, `Phieu_${stripAccents(st.name).replace(/\s+/g, '_')}.png`, 'copy');
-      if (!msg.startsWith('Không')) copiedMap[subMode].add(st.id);
+      if (!msg.startsWith('Không')) copiedIds.add(st.id);
       const zaloTarget = st.parentZalo ? ` → Dán cho Zalo: ${st.parentZalo}` : '';
       if (advance && idx < getActiveClass().students.length - 1) selectedIdx = idx + 1;
       render(); showToast(`${msg}${zaloTarget}`);

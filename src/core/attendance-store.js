@@ -1,6 +1,6 @@
-// Roster v3 Schema Migration: Pure Pedagogical School Classes vs Isolated Extra-Classes
+// Roster v4 Schema Migration: Pure Pedagogical School Classes (Cubby Avatars, Seating, Team Scores, Medicine) vs Extra-Class
 import { normNfc } from './safe-dom.js';
-import { createDefaultExtraClass, createInitialSeedState, pickNonDuplicateComment } from './seed-data.js';
+import { CUBBY_AVATARS, createDefaultExtraClass, createInitialSeedState, pickNonDuplicateComment } from './seed-data.js';
 
 export function getTodayIso(now = new Date()) {
   const y = now.getFullYear();
@@ -84,6 +84,8 @@ function sanitizeSchoolClass(c, cIdx, curYm, isV1) {
     return {
       id: sid,
       name: normNfc(s.name || `Học sinh ${sIdx + 1}`),
+      nickname: normNfc(s.nickname || ''),
+      avatar: normNfc(s.avatar || CUBBY_AVATARS[sIdx % CUBBY_AVATARS.length]),
       dob: normNfc(s.dob || ''),
       gender: normNfc(s.gender || ''),
       groupNo: Math.min(8, Math.max(1, Math.round(Number(s.groupNo) || ((sIdx % 4) + 1)))),
@@ -99,13 +101,17 @@ function sanitizeSchoolClass(c, cIdx, curYm, isV1) {
       absentDays: legAbs,
       mnEat: normNfc(s.mnEat || 'Ăn hết suất, ngon miệng'),
       mnSleep: normNfc(s.mnSleep || 'Ngủ trưa sâu giấc, đúng giờ'),
-      mnHygiene: normNfc(s.mnHygiene || 'Vệ sinh ngoan, tự giác'),
+      mnHygiene: normNfc(s.mnHygiene || 'Vệ sinh ngoan, vui vẻ'),
       mnStar: s.mnStar !== false,
+      medName: normNfc(s.medName || ''),
+      medDose: normNfc(s.medDose || ''),
+      medTime: normNfc(s.medTime || '10h30 (Sau ăn)'),
       weightKg: normNfc(s.weightKg ?? ''),
       heightCm: normNfc(s.heightCm ?? ''),
     };
   });
 
+  const rawTeams = Array.isArray(c.teamScores) && c.teamScores.length === 4 ? c.teamScores : [10, 10, 10, 10];
   return {
     id: String(c.id || `cls_${cIdx}`),
     level: c.level === 'mamnon' ? 'mamnon' : 'tieuhoc',
@@ -116,6 +122,9 @@ function sanitizeSchoolClass(c, cIdx, curYm, isV1) {
     measuredStandingUnder24m: Boolean(c.measuredStandingUnder24m),
     commentSeed: Number(c.commentSeed) || 0,
     calledIds: Array.isArray(c.calledIds) ? c.calledIds.map(String) : [],
+    teamScores: rawTeams.map((n) => Math.max(0, Math.round(Number(n) || 0))),
+    quizCustomRaw: normNfc(c.quizCustomRaw || ''),
+    timetableData: c.timetableData && typeof c.timetableData === 'object' ? c.timetableData : null,
     activeYm,
     attendance,
     absentOverrides,
@@ -151,7 +160,7 @@ export function migrateRosterState(raw) {
   const extraExists = extraClasses.some((e) => e.id === raw.activeExtraId);
 
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     updatedAt: Number(raw.updatedAt) || Date.now(),
     activeClassId: activeExists ? raw.activeClassId : classes[0].id,
     deletedClasses,
