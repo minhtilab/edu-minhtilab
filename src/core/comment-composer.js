@@ -1,4 +1,4 @@
-// 3-Piece Combinatorial Praise & TT27 Comment Composer (Per-Tier Counters, >= 64 Variants/Tier)
+// 3-Piece Combinatorial Praise & TT27 Comment Composer (Per-Tier Counters, >= 64 Variants/Tier, Rotating Seed)
 export const COMMENT_CHIPS = {
   tieuhoc: {
     T: {
@@ -76,6 +76,24 @@ export const COMMENT_CHIPS = {
       'Lễ phép chào cô và bố mẹ khi đến lớp',
       'Hôm nay con xứng đáng đạt Hoa Bé Ngoan!',
     ],
+    openers: [
+      'Con đến lớp vui vẻ, biết khoanh tay chào cô lễ phép',
+      'Con hòa đồng cùng các bạn và hào hứng tham gia góc chơi',
+      'Con ngoan ngoãn, nề nếp sinh hoạt ở lớp rất đáng khen',
+      'Con mạnh dạn múa hát, thích nghe cô kể chuyện và đọc thơ',
+    ],
+    skills: [
+      'tự xúc ăn gọn gàng hết suất và ngủ trưa đúng giờ',
+      'biết tự cất đồ chơi đúng nơi quy định và rửa tay sạch sẽ',
+      'hợp tác tốt khi thay quần áo và biết chia sẻ đồ chơi với bạn',
+      'ăn uống ngon miệng, giấc ngủ sâu và vận động ngoài trời rất khỏe',
+    ],
+    tips: [
+      'Cô tặng con Hoa Bé Ngoan tuần này nhé!',
+      'Về nhà bố mẹ khen ngợi để con thêm hào hứng mỗi sáng đến trường nhé!',
+      'Chúc thiên thần nhỏ của cô luôn khỏe mạnh và hay ăn chóng lớn!',
+      'Cô rất vui vì con ngày càng tự lập và đáng yêu!',
+    ],
   },
   daythem: {
     chips: [
@@ -132,21 +150,22 @@ export const SGK_DAILY_TEMPLATES = {
   },
 };
 
-// Uses independent per-tier counters (64..144 unique variants per tier) & level-specific pools
-export function composeDistinctClassComments(students, level = 'tieuhoc') {
-  if (level === 'daythem') {
-    const dt = COMMENT_CHIPS.daythem;
-    return students.map((_, n) => {
-      const a = dt.openers[n % dt.openers.length];
-      const s = dt.skills[Math.floor(n / dt.openers.length) % dt.skills.length];
-      const w = dt.tips[Math.floor(n / (dt.openers.length * dt.skills.length)) % dt.tips.length];
+export function composeDistinctClassComments(students, level = 'tieuhoc', seedOffset = 0) {
+  const off = Math.max(0, Math.floor(Number(seedOffset) || 0));
+  if (level === 'daythem' || level === 'mamnon') {
+    const pool = COMMENT_CHIPS[level];
+    return students.map((_, idx) => {
+      const n = off + idx;
+      const a = pool.openers[n % pool.openers.length];
+      const s = pool.skills[Math.floor(n / pool.openers.length) % pool.skills.length];
+      const w = pool.tips[Math.floor(n / (pool.openers.length * pool.skills.length)) % pool.tips.length];
       return `${a}, ${s}. ${w}`;
     });
   }
   const counts = { T: 0, H: 0, C: 0 };
   return students.map((st) => {
     const tier = ['T', 'H', 'C'].includes(st.levelCode) ? st.levelCode : 'T';
-    const n = counts[tier]++;
+    const n = off + counts[tier]++;
     const bank = COMMENT_CHIPS.tieuhoc[tier];
     const a = bank.attitude[n % bank.attitude.length];
     const s = bank.skill[Math.floor(n / bank.attitude.length) % bank.skill.length];

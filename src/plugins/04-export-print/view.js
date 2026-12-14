@@ -159,7 +159,8 @@ export function mount(container, { showToast }) {
     container.querySelector('#btn-mix-all').addEventListener('click', () => {
       mutateRoster((st) => {
         const c = st.classes.find((x) => x.id === st.activeClassId);
-        const list = composeDistinctClassComments(c.students, c.level);
+        c.commentSeed = ((c.commentSeed || 0) + 1) % 64;
+        const list = composeDistinctClassComments(c.students, c.level, c.commentSeed);
         c.students.forEach((s, i) => { s.comment = list[i]; });
       }, { undoLabel: 'Đã trộn nhận xét cả lớp' });
       render();

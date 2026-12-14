@@ -54,7 +54,7 @@ export function mount(container, { navigateTab, showToast, routeParams = {} }) {
             subMode === 'scores'
               ? `<div class="zaui-card-title">
                    <span>Danh sách bé (${copiedIds.size}/${cls.students.length} đã copy)</span>
-                   ${cls.level !== 'mamnon' ? `<button type="button" class="zaui-btn zaui-btn-sm" id="mix-tt27-btn">${svgIcon('sparkles', 14)} Trộn câu không trùng</button>` : ''}
+                   <button type="button" class="zaui-btn zaui-btn-sm" id="mix-tt27-btn">${svgIcon('sparkles', 14)} Trộn câu không trùng</button>
                  </div>`
               : `<div class="zaui-card-title">
                    <span>Danh sách thu T${escHtml(ym.slice(5, 7))} (${copiedIds.size}/${cls.students.length} đã copy)</span>
@@ -151,9 +151,10 @@ export function mount(container, { navigateTab, showToast, routeParams = {} }) {
     if (mixBtn) mixBtn.addEventListener('click', () => {
       mutateRoster((st) => {
         const c = st.classes.find((x) => x.id === st.activeClassId);
-        const generated = composeDistinctClassComments(c.students, c.level);
+        c.commentSeed = ((c.commentSeed || 0) + 1) % 64;
+        const generated = composeDistinctClassComments(c.students, c.level, c.commentSeed);
         c.students.forEach((s, idx) => { s.comment = generated[idx]; });
-      });
+      }, { undoLabel: 'Đã trộn nhận xét cả lớp' });
       render(); showToast('Đã ghép lời nhận xét riêng biệt không trùng cho cả lớp!');
     });
 
