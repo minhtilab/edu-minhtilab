@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { shortTeacherBookLabel } from '../src/core/chibi-character.js';
 import { tokenizeHighlightedLine } from '../src/core/chibi-renderer.js';
+import { renderBirthdayMonthCard, renderGridScheduleCard, renderHolidayCalendarCard } from '../src/core/chibi-special.js';
 import { detectStickerKind } from '../src/core/chibi-stickers.js';
 import { composeDistinctClassComments } from '../src/core/comment-composer.js';
 import { drawRealQrOnCanvas } from '../src/core/qr-matrix.js';
@@ -58,6 +59,18 @@ assert.equal(detectStickerKind('Hoàn thành VBT Toán ( Bài 28 )'), 'math');
 assert.equal(detectStickerKind('Luyện đọc lại bài “ Mẹ ”'), 'reading');
 assert.equal(detectStickerKind('Hoàn thành phiếu bài tập Tiếng Việt.'), 'viet');
 assert.equal(detectStickerKind('Hoàn thành đề ôn tập Toán (Đề 1).'), 'exam');
+
+
+const noopGrad = { addColorStop() {} };
+const mockCtx = new Proxy({ measureText: (t) => ({ width: String(t).length * 10 }), createLinearGradient: () => noopGrad }, {
+  get(t, k) { return k in t ? t[k] : () => {}; },
+  set(t, k, v) { t[k] = v; return true; },
+});
+const mockCanvas = { width: 0, height: 0, getContext: () => mockCtx };
+renderHolidayCalendarCard(mockCanvas, { ribbonDate: 'Tháng 01/2026', teacherName: 'Cô Hương', notes: ['Nghỉ Tết Dương lịch'] });
+assert.equal(mockCanvas.width, 1080);
+renderGridScheduleCard(mockCanvas, { ribbonDate: 'TKB', colHeaders: ['T2'], sections: [{ title: 'SÁNG', rows: [{ label: 'T1', cells: ['Toán'] }] }] });
+renderBirthdayMonthCard(mockCanvas, { month: 12, kids: [{ name: 'Bé Bi', dob: '12/12/2019' }] });
 
 // 3. Full vnEdu/SMAS Excel TSV + Per-Tier 50-Student Unique Comment Composer
 const vnEdu = parseTsvRows(`TT\tMã định danh\tHọ và tên đệm\tTên\tNgày sinh\n1\tHS202601\tNguyễn Minh\tKhôi\t12/05/2019\n2.\tVN9981\t"Trần ""Bắp"""\tNgọc\t24/08/2019`);

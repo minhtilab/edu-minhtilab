@@ -39,7 +39,7 @@ export function mount(container, { showToast }) {
     holBack: 2,
     holNotes: HOLIDAY_PRESETS.tet_dl.notes.join('\n'),
     bdayMonth: new Date().getMonth() + 1,
-    bdayWish: 'Chúc các con thêm tuổi mới chăm ngoan, hay ăn chóng lớn!',
+    bdayWish: 'Chúc các con tuổi mới chăm ngoan, học giỏi!',
   };
 
   function render() {

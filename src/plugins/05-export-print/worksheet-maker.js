@@ -57,7 +57,7 @@ function renderRewardCard(cls, st, i) {
     `<span style="display:inline-flex;align-items:center;justify-content:center;border:1.5px solid #0f172a;border-radius:6px;padding:3px 0;font-size:11.5px;font-weight:700;">☆ ${k + 1}</span>`
   ).join('');
   return `<div class="edu-print-slip" style="border:2px dashed #0f172a;border-radius:12px;padding:11px;">
-    <div style="display:flex;justify-content:space-between;font-weight:800;font-size:13px;border-bottom:1px solid #000;padding-bottom:4px;margin-bottom:6px;">
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:800;font-size:13px;border-bottom:1px solid #000;padding-bottom:4px;margin-bottom:6px;">
       <span>🌟 THẺ TÍCH 20 SAO ĐỔI QUÀ</span><span>${escHtml(cls.className)} (#${i + 1})</span>
     </div>
     <div style="font-weight:800;font-size:15px;margin-bottom:6px;">Con: ${escHtml(st.name)} <span style="font-weight:500;font-size:12px;">(${escHtml(cls.teacherName)})</span></div>

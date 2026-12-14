@@ -43,12 +43,12 @@ export function mount(container, { showToast }) {
       const elapsed = now - tStart;
       duckProgress.forEach((d, idx) => {
         const burst = idx === winIdx && elapsed > 1400 ? 0.55 : Math.random() * 0.35;
-        d.pos = Math.min(92, d.pos + d.speed + burst);
+        d.pos = Math.min(72, d.pos + d.speed + burst);
       });
       container.querySelectorAll('[data-duck-lane]').forEach((el, idx) => {
         if (duckProgress[idx]) el.style.left = `${duckProgress[idx].pos}%`;
       });
-      if (duckProgress[winIdx].pos >= 92 || elapsed > 2700) {
+      if (duckProgress[winIdx].pos >= 72 || elapsed > 2600) {
         racing = false; raceWinner = racers[winIdx]; calledIds.add(raceWinner.id);
         playTvChime('win', soundMuted); render();
         return;

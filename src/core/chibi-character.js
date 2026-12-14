@@ -175,12 +175,12 @@ export function drawKawaiiMeadowFooter(ctx, W, H, wishText = 'Chúc các con h�
     ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(dx, dy, 6, 0, Math.PI * 2); ctx.fill();
   }
 
-  const rw = 590, rx = (W - rw) / 2, ry = fy + 18, rh = 76;
+  const rw = 660, rx = (W - rw) / 2, ry = fy + 18, rh = 76;
   roundBox(ctx, rx, ry, rw, rh, 38); ctx.fillStyle = '#ffe5ec'; ctx.fill();
   ctx.strokeStyle = '#f48fb1'; ctx.lineWidth = 3.5; ctx.stroke();
   ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#122359'; ctx.font = '700 38px "Mali", "Baloo 2", sans-serif';
-  ctx.fillText(wishText, W / 2 - 22, ry + rh / 2 + 2, rw - 86);
+  ctx.fillText(wishText, W / 2 - 18, ry + rh / 2 + 2, rw - 76);
   ctx.fillStyle = '#ec2677'; ctx.font = '800 38px "Baloo 2", sans-serif';
   ctx.fillText('♥', rx + rw - 48, ry + rh / 2 + 2); ctx.restore();
 }

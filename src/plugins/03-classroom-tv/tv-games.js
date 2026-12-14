@@ -112,7 +112,7 @@ export function renderTvModeBodyHtml({ tvMode, cls, present, calledIds, racing, 
           <button type="button" class="zaui-btn zaui-btn-sm" data-team-inc="${(raceWinner.groupNo || 1) - 1}">🏆 +1 Điểm Tổ ${raceWinner.groupNo || 1}</button>
         </div>
       </div>` : ''}
-      <div style="background:linear-gradient(180deg,#bae6fd 0%,#7dd3fc 100%);border:2px solid #38bdf8;border-radius:16px;padding:12px;">${lanes}</div>
+      <div style="background:linear-gradient(180deg,#bae6fd 0%,#7dd3fc 100%);border:2px solid #38bdf8;border-radius:16px;padding:12px;overflow:hidden;">${lanes}</div>
     </section>`;
   }
 

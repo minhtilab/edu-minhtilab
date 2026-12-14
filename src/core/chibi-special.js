@@ -62,7 +62,7 @@ export function renderHolidayCalendarCard(canvas, { signBadge = 'Nghỉ lễ', r
   canvas.width = W; canvas.height = H;
   ctx.fillStyle = '#fffdf7'; ctx.fillRect(0, 0, W, H);
 
-  drawKawaiiTopScene(ctx, W, { signText: signBadge, ribbonText, teacherName, signFill: '#e11d48' });
+  drawKawaiiTopScene(ctx, W, { signText: signBadge, ribbonText: ribbonDate, teacherName, signFill: '#e11d48' });
 
   // Visual Monthly Calendar Sheet with Red Circles on Off-Days & Green Star on Return Day
   const cx = 64, cy = 292, cw = W - 128, ch = 486;
@@ -123,7 +123,7 @@ export function renderHolidayCalendarCard(canvas, { signBadge = 'Nghỉ lễ', r
   drawKawaiiMeadowFooter(ctx, W, H, wishText);
 }
 
-export function renderBirthdayMonthCard(canvas, { month = 12, className = 'Lớp 2A3', teacherName = 'Cô Hương', kids = [], wishText = 'Chúc các thiên thần nhỏ hay ăn chóng lớn, chăm ngoan!' }) {
+export function renderBirthdayMonthCard(canvas, { month = 12, className = 'Lớp 2A3', teacherName = 'Cô Hương', kids = [], wishText = 'Chúc các con thêm tuổi mới chăm ngoan!' }) {
   const W = 1080, H = 1280;
   const ctx = canvas.getContext('2d');
   canvas.width = W; canvas.height = H;
