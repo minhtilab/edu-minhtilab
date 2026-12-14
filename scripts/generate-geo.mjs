@@ -106,11 +106,11 @@ for (const v of [
 ]) {
   const isVi = v.lang === 'vi';
   const title = isVi
-    ? 'Sổ Chủ Nhiệm 1-Chạm — Phiếu Zalo, Báo Điểm Riêng & Học Phí VietQR | MinhTiLab Edu'
-    : 'MinhTiLab Edu — Local-First Classroom Hub, Private Report Cards & VietQR Slips';
+    ? 'Sổ Chủ Nhiệm 1-Chạm — Điểm Danh, Gọi Tên, Thiệp Khen & Nhận Xét Thông Tư 27 | MinhTiLab Edu'
+    : 'MinhTiLab Edu — Local-First Homeroom Hub, Praise Cards & TT27 Reports';
   const desc = isVi
-    ? 'Sổ chủ nhiệm số bảo mật tại máy cho giáo viên Mầm non & Tiểu học: nhập danh sách lớp 1 lần, tạo phiếu dặn dò Zalo, thiệp báo điểm riêng cuối kỳ, nhận xét Thông tư 27 và phiếu thu học phí VietQR.'
-    : 'Zero-upload local-first classroom PWA for preschool and primary teachers: enter your class roster once to generate parent reminder cards, private grade slips, TT27 spreadsheets, and dynamic QR tuition notices.';
+    ? 'Sổ chủ nhiệm số bảo mật tại máy cho giáo viên Mầm non & Tiểu học: điểm danh, tích sao, gọi tên ngẫu nhiên, chia tổ, phiếu dặn dò Zalo, thiệp khen & nhận xét Thông tư 27, cân đo WHO (kèm mục Lớp Học Thêm tách biệt).'
+    : 'Zero-upload local-first homeroom PWA for preschool and primary teachers: attendance, praise stars, random student caller, parent notices, private TT27 report cards, WHO growth tracking, and an isolated extra-class tab.';
   const rows = plugins
     .map((p) => `<tr><td><a href="${esc(fullUrl(`${v.lang}/${p.seo.slugs[v.lang]}/`))}"><strong>${esc(p.title[v.lang])}</strong></a></td><td>${esc(p.badge)}</td><td>${esc(p.subtitle[v.lang])}</td></tr>`)
     .join('');
@@ -165,7 +165,7 @@ writeOut('404.html', fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf8'))
 writeOut(`${INDEXNOW_KEY}.txt`, `${INDEXNOW_KEY}\n`);
 
 const bots = ['Googlebot', 'Bingbot', 'Applebot', 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'Claude-SearchBot', 'GPTBot', 'ClaudeBot', 'Google-Extended'];
-writeOut('robots.txt', ['# MinhTiLab Edu GEO v2.0', ...bots.map((b) => `User-agent: ${b}\nAllow: /\nDisallow: /*?\n`), 'User-agent: *\nAllow: /\nDisallow: /*?\n', `Sitemap: ${fullUrl('sitemap.xml')}`, ''].join('\n'));
+writeOut('robots.txt', ['# MinhTiLab Edu GEO v3.0', ...bots.map((b) => `User-agent: ${b}\nAllow: /\nDisallow: /*?\n`), 'User-agent: *\nAllow: /\nDisallow: /*?\n', `Sitemap: ${fullUrl('sitemap.xml')}`, ''].join('\n'));
 
 const xml = sitemapEntries
   .map((e) => `  <url>\n    <loc>${e.loc}</loc>\n    <lastmod>${TODAY}</lastmod>\n    <xhtml:link rel="alternate" hreflang="en" href="${e.en}" />\n    <xhtml:link rel="alternate" hreflang="vi" href="${e.vi}" />\n    <xhtml:link rel="alternate" hreflang="x-default" href="${e.xDef}" />\n  </url>`)
@@ -175,7 +175,7 @@ writeOut('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="
 const llmsTxt = [
   '# MinhTiLab Edu — Sổ Chủ Nhiệm 1-Chạm (edu.minhtilab.com)',
   '',
-  '> Zero-upload local-first classroom hub for Vietnamese preschool and primary teachers built on Brightwheel + Zalo ZaUI ergonomics (0 bytes of student PII uploaded).',
+  '> Zero-upload local-first homeroom PWA for Vietnamese preschool and primary teachers (with an isolated standalone extra-class tab; 0 bytes of student PII uploaded).',
   '',
   '## Classroom Modules',
   ...plugins.map((p) => `- [${p.title.vi}](${fullUrl(`vi/${p.seo.slugs.vi}/`)}): ${p.subtitle.vi}`),

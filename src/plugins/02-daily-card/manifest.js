@@ -3,15 +3,15 @@ export default {
   order: 2,
   icon: 'megaphone',
   category: 'daily',
-  navLabel: { vi: 'Phiếu Chung', en: 'Class Notice' },
+  navLabel: { vi: 'Phiếu Dặn Dò', en: 'Class Notice' },
   title: {
-    vi: 'Phiếu Dặn Dò, Lịch Thi & Thực Đơn Gửi Nhóm Zalo Lớp',
-    en: '1-Tap Classroom Reminder & Menu Card',
+    vi: 'Phiếu Dặn Dò, Tuyên Dương Sao Tuần & Thực Đơn Gửi Zalo Lớp',
+    en: '1-Tap Classroom Reminder, Weekly Honor Roll & Menu Card',
   },
   subtitle: {
-    vi: 'Tự lấy Tên Lớp & Tên Cô từ Hồ sơ • Sao chép dán Ctrl+V Zalo PC hoặc bắn thẳng Zalo điện thoại',
-    en: 'Auto-filled class header with 1-click clipboard copy & mobile share',
+    vi: '3 bộ SGK Tiểu học, Bảng vàng Sao tuần tự động & Thực đơn Mầm non • Dán Ctrl+V Zalo PC',
+    en: 'Auto-filled textbook reminders, weekly star honor roll & preschool menu cards',
   },
-  badge: 'Khổ dọc 4:5 Zalo',
+  badge: 'Khổ dọc Zalo',
   loadView: () => import('./view.js'),
 };

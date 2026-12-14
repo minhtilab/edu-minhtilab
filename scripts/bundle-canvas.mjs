@@ -44,12 +44,13 @@ const coreJs = [
   stripModuleSyntax(fs.readFileSync('src/core/roster-db.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/card-primitives.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/card-renderer.js', 'utf8')),
-  wrapPlugin('__p1', '01-roster-hub', ['modals.js']),
+  wrapPlugin('__p1', '01-roster-hub', ['classroom-tools.js', 'modals.js']),
   wrapPlugin('__p2', '02-daily-card'),
   wrapPlugin('__p3', '03-student-cards', ['card-specs.js', 'editor-pane.js']),
   wrapPlugin('__p4', '04-export-print'),
-  wrapPlugin('__p5', '05-settings', ['actions.js', 'feedback-box.js']),
-  `function getRegisteredPlugins() { return [__p1, __p2, __p3, __p4, __p5].sort((a, b) => a.order - b.order); }`,
+  wrapPlugin('__p5', '05-extra-class', ['extra-cards.js']),
+  wrapPlugin('__p6', '06-settings', ['actions.js', 'feedback-box.js']),
+  `function getRegisteredPlugins() { return [__p1, __p2, __p3, __p4, __p5, __p6].sort((a, b) => a.order - b.order); }`,
   stripModuleSyntax(fs.readFileSync('src/main.js', 'utf8')),
 ].join('\n\n');
 

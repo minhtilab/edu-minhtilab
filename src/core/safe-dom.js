@@ -1,4 +1,4 @@
-// Safe HTML Escaping, Unicode NFC, vnEdu/SMAS Excel TSV Parser & Zalo WebView Detector
+// Safe HTML Escaping, Unicode NFC, CSV Formula Guard, vnEdu/SMAS TSV Parser & Zalo WebView Detector
 export function normNfc(val = '') {
   return String(val ?? '').normalize('NFC');
 }
@@ -17,11 +17,20 @@ export function isZaloWebView(ua) {
   return /\bZalo\b|ZaloTheme|ZaloPC/i.test(agent);
 }
 
+export function formatCsvWithBom(rows) {
+  const esc = (v) => {
+    const s = String(v ?? '');
+    const safe = typeof v !== 'number' && (/^\s*[=+\-@]/.test(s) || /^[\t\r\n]/.test(s)) ? `'${s}` : s;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
+  return '\uFEFF' + rows.map((r) => r.map(esc).join(',')).join('\r\n');
+}
+
 const HEADER_RE =
   /^(tt|stt|số tt|so tt|mã hs|ma hs|mã định danh|ma dinh danh|mã học sinh|họ và tên|ho va ten|họ và tên học sinh|họ đệm|họ và tên đệm|họ tên|ho ten|tên|tên học sinh)$/i;
 const STU_CODE_RE = /^(?:hs|vn|mn|th|ma|id)[-_]?\d[\w-]*$/i;
 const DATE_OR_SEX_RE = /^(?:\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}|\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}|nam|nữ|nu|m|f)$/i;
-const PARENT_OR_NOTE_RE = /^(?:mẹ|me|bố|bo|ba|má|ma|ph|phụ|anh|chị|chi|ông|ong|bà|ghi|lưu|luu|đt|sdt)\b/iu;
+const PARENT_OR_NOTE_RE = /^(?:mẹ|me|bố|bo|ba|má|ma|ph|phụ|anh|chị|chi|ông|ong|bà|ghi|lưu|luu|đt|sdt|thi|cần|can)(?=\s|:|$)/iu;
 
 function detectDelimiter(src) {
   if (src.includes('\t')) return '\t';
@@ -36,7 +45,6 @@ function detectDelimiter(src) {
   return best;
 }
 
-// Parses vnEdu/SMAS Excel TSV, CSV, pipe lists, or plain numbered Zalo student lists
 export function parseTsvRows(rawText = '') {
   const src = normNfc(rawText).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
   if (!src.trim()) return [];
@@ -102,11 +110,10 @@ export function parseTsvRows(rawText = '') {
     if (!cols.length) continue;
 
     let name = cols[0];
-    if (isSingleCol) name = name.replace(/^\d+[\.\)\-\s]+/, '').trim();
+    name = isSingleCol ? name.replace(/^\d+[\.\)\-\s]+/, '').trim() : name.replace(/^\d+[\.\)]\s+/, '').trim();
     if (!name || /^\d+$/.test(name) || HEADER_RE.test(name)) continue;
     if (cols[1] && /^(ngày sinh|ngay sinh|dob|giới tính|gioi tinh|họ và tên|tên)$/i.test(cols[1])) continue;
 
-    // Merge split vnEdu/SMAS [Họ đệm, Tên] columns (4-col without DOB or 5-col with DOB)
     if (
       !isSingleCol && cols.length >= 2 && cols[1] &&
       !DATE_OR_SEX_RE.test(cols[1]) && !PARENT_OR_NOTE_RE.test(cols[1]) &&

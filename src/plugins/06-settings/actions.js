@@ -1,4 +1,4 @@
-// Settings Event Wiring: Class CRUD, Bank Inputs & Validated v1->v2 Migration on JSON Import
+// Settings Event Wiring: Pure School Class CRUD & Validated JSON Backup/Import (0% Tuition/Bank Inputs)
 import {
   getActiveClass,
   getRosterState,
@@ -23,6 +23,7 @@ export function bindSettingsEvents(container, render, showToast) {
         cloned.className = emptyStudents ? `Lớp Mới ${st.classes.length + 1}` : `${cls.className} (Bản sao)`;
         cloned.attendance = {};
         cloned.absentOverrides = {};
+        cloned.calledIds = [];
         if (emptyStudents) cloned.students = [];
         st.classes.push(cloned);
         st.activeClassId = newId;
@@ -30,7 +31,7 @@ export function bindSettingsEvents(container, render, showToast) {
       { undoLabel: 'Đã tạo lớp mới' }
     );
     render();
-    showToast(emptyStudents ? 'Đã tạo lớp trống mới (giữ nguyên cấu hình trường & ngân hàng)!' : 'Đã nhân bản lớp học!');
+    showToast(emptyStudents ? 'Đã tạo lớp trống mới (giữ nguyên thông tin trường)!' : 'Đã nhân bản lớp học!');
   };
 
   container.querySelector('#add-class-btn').addEventListener('click', () => createCopy(true));
@@ -62,25 +63,17 @@ export function bindSettingsEvents(container, render, showToast) {
     })
   );
 
-  for (const [sel, field, isNum] of [
-    ['#inp-school', 'schoolName', false],
-    ['#inp-class', 'className', false],
-    ['#inp-teacher', 'teacherName', false],
-    ['#inp-bank-code', 'bankCode', false],
-    ['#inp-bank-acc', 'bankAccount', false],
-    ['#inp-bank-owner', 'bankOwner', false],
-    ['#fee-base', 'baseTuition', true],
-    ['#fee-meal', 'mealPerDay', true],
-    ['#fee-days', 'mealDays', true],
-    ['#fee-session', 'sessionRate', true],
-    ['#fee-tot-sess', 'totalSessions', true],
+  for (const [sel, field] of [
+    ['#inp-school', 'schoolName'],
+    ['#inp-class', 'className'],
+    ['#inp-teacher', 'teacherName'],
   ]) {
     const el = container.querySelector(sel);
     if (!el) continue;
     el.addEventListener('input', (e) => {
       mutateRoster((st) => {
         const c = st.classes.find((x) => x.id === st.activeClassId);
-        if (c) c[field] = isNum ? Math.max(0, Number(e.target.value) || 0) : e.target.value;
+        if (c) c[field] = e.target.value;
       });
     });
   }
@@ -104,14 +97,13 @@ export function bindSettingsEvents(container, render, showToast) {
     showToast('Đã tải gói Sổ Lớp! Cô gửi vào Zalo Cloud của tôi để mở trên điện thoại nhé.');
   });
 
-  // BUG-01 Fix: pass imported JSON strictly through migrateRosterState() to sanitize types & upgrade v1 backups
   container.querySelector('#import-backup-inp').addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       const parsed = JSON.parse(await file.text());
-      if (!Array.isArray(parsed?.classes) || !parsed.classes.length) {
-        throw new Error('Empty classes');
+      if (!Array.isArray(parsed?.classes) && !Array.isArray(parsed?.extraClasses)) {
+        throw new Error('Empty backup');
       }
       const sanitized = migrateRosterState(parsed);
       mutateRoster(
@@ -124,7 +116,7 @@ export function bindSettingsEvents(container, render, showToast) {
       render();
       showToast('Đã nạp và kiểm tra an toàn toàn bộ danh sách lớp!');
     } catch (_) {
-      showToast('File không hợp lệ hoặc không có lớp học nào.');
+      showToast('File không hợp lệ hoặc không có dữ liệu lớp học.');
     }
   });
 }

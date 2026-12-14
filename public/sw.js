@@ -1,5 +1,5 @@
 // Offline-First Service Worker for Sổ Cô Giáo (edu.minhtilab.com)
-const CACHE_NAME = 'edu-minhtilab-v2.4';
+const CACHE_NAME = 'edu-minhtilab-v3.0';
 const PRECACHE_URLS = [
   '/',
   '/index.html',

@@ -1,9 +1,10 @@
-// MinhTiLab Edu Shell — Smooth Ocean-Blue Sidebar + IndexedDB Boot + Zalo WebView Guard
+// MinhTiLab Edu Shell — Smooth Ocean-Blue Sidebar (School Tabs + Separate Extra-Class Section + Settings)
 import { svgIcon } from './core/icons.js';
 import { getRegisteredPlugins } from './core/registry.js';
 import {
   dismissUndo,
   getActiveClass,
+  getActiveExtraClass,
   getUndoInfo,
   initRosterDb,
   performUndo,
@@ -31,9 +32,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.style.display = 'block';
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    el.style.display = 'none';
-  }, 3000);
+  toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3000);
 }
 
 async function navigateTab(tabId, params = {}) {
@@ -46,10 +45,7 @@ function renderUndoBanner() {
   const host = document.getElementById('edu-undo-slot');
   if (!host) return;
   const undoMsg = getUndoInfo();
-  if (!undoMsg) {
-    host.innerHTML = '';
-    return;
-  }
+  if (!undoMsg) { host.innerHTML = ''; return; }
   host.innerHTML = `
     <div class="edu-undo-bar">
       <span>${escHtml(undoMsg)}</span>
@@ -59,22 +55,28 @@ function renderUndoBanner() {
         </button>
         <button type="button" class="zaui-btn zaui-btn-sm" id="btn-hide-undo" style="background:transparent;color:#cbd5e1;border:0;">✕</button>
       </div>
-    </div>
-  `;
-  host.querySelector('#btn-do-undo').addEventListener('click', () => {
-    if (performUndo()) renderShell();
-  });
-  host.querySelector('#btn-hide-undo').addEventListener('click', () => {
-    dismissUndo();
-    renderUndoBanner();
-  });
+    </div>`;
+  host.querySelector('#btn-do-undo').addEventListener('click', () => { if (performUndo()) renderShell(); });
+  host.querySelector('#btn-hide-undo').addEventListener('click', () => { dismissUndo(); renderUndoBanner(); });
+}
+
+function getHeaderTitle() {
+  if (activeTabId === 'extra-class') {
+    const ext = getActiveExtraClass();
+    return { main: `${ext.groupName} • ${ext.scheduleNote}`, sub: `${ext.teacherName} — Lớp Học Thêm Riêng (${ext.students.length} HS)` };
+  }
+  const cls = getActiveClass();
+  const cur = plugins.find((p) => p.id === activeTabId) || plugins[0];
+  return { main: `${cls.className} • ${cls.schoolName}`, sub: `${cls.teacherName} — ${cur.navLabel.vi}` };
 }
 
 function updateTopStatus(saveText = 'Đã tự lưu') {
-  const cls = getActiveClass();
+  const hdr = getHeaderTitle();
   const titleEl = document.getElementById('edu-top-cls');
+  const subEl = document.getElementById('edu-top-sub');
   const pillEl = document.getElementById('edu-save-pill');
-  if (titleEl && cls) titleEl.textContent = `${cls.className} • ${cls.schoolName}`;
+  if (titleEl) titleEl.textContent = hdr.main;
+  if (subEl) subEl.textContent = hdr.sub;
   if (pillEl) pillEl.innerHTML = `${svgIcon('check', 13)} ${escHtml(saveText)}`;
   renderUndoBanner();
 }
@@ -82,9 +84,12 @@ function updateTopStatus(saveText = 'Đã tự lưu') {
 async function renderShell() {
   const cls = getActiveClass();
   const currentPlugin = plugins.find((p) => p.id === activeTabId) || plugins[0];
-  const dailyPlugins = plugins.filter((p) => !p.isSettings);
+  const schoolPlugins = plugins.filter((p) => !p.isSettings && !p.isExtraClass);
+  const extraPlugin = plugins.find((p) => p.isExtraClass);
   const settingsPlugin = plugins.find((p) => p.isSettings);
+  const mobileBottomPlugins = plugins.filter((p) => !p.isSettings);
   const showZaloTip = !hideZaloWarn && isZaloWebView();
+  const hdr = getHeaderTitle();
 
   root.innerHTML = `
     <div class="edu-shell">
@@ -97,65 +102,60 @@ async function renderShell() {
           </div>
         </div>
 
-        <button type="button" class="bw-sidebar-class-pill" data-nav-tab="settings" title="Đổi lớp hoặc sửa thông tin trường">
+        <button type="button" class="bw-sidebar-class-pill" data-nav-tab="settings" title="Đổi lớp chính trên trường">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
             <span style="font-weight:700;font-size:14px;">${escHtml(cls.className)}</span>
             <span style="font-size:11.5px;background:rgba(255,255,255,0.2);padding:2px 8px;border-radius:999px;">${cls.students.length} bé</span>
           </div>
           <div style="font-size:12px;color:rgba(219,234,254,0.9);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-            ${escHtml(cls.teacherName)}
+            ${escHtml(cls.schoolName)}
           </div>
         </button>
 
         <nav style="flex:1;">
-          ${dailyPlugins
-            .map(
-              (p) => `
+          <div style="font-size:10.5px;font-weight:700;letter-spacing:0.06em;color:rgba(219,234,254,0.72);padding:0 12px 6px;">LỚP CHÍNH TRÊN TRƯỜNG</div>
+          ${schoolPlugins.map((p) => `
             <button type="button" class="bw-nav-btn ${p.id === currentPlugin.id ? 'is-active' : ''}" data-nav-tab="${escHtml(p.id)}">
               ${svgIcon(p.icon, 19)}
               <span>${escHtml(p.navLabel.vi)}</span>
-            </button>`
-            )
-            .join('')}
+            </button>`).join('')}
+
+          ${extraPlugin ? `
+            <div style="border-top:1px solid rgba(255,255,255,0.16);margin:12px 6px 10px;padding-top:10px;">
+              <div style="font-size:10.5px;font-weight:700;letter-spacing:0.06em;color:rgba(219,234,254,0.72);padding:0 6px 6px;">CHỨC NĂNG RIÊNG</div>
+              <button type="button" class="bw-nav-btn ${extraPlugin.id === currentPlugin.id ? 'is-active' : ''}" data-nav-tab="${escHtml(extraPlugin.id)}">
+                ${svgIcon(extraPlugin.icon, 19)}
+                <span>${escHtml(extraPlugin.navLabel.vi)}</span>
+              </button>
+            </div>` : ''}
         </nav>
 
-        ${
-          settingsPlugin
-            ? `<div style="border-top:1px solid rgba(255,255,255,0.18);padding-top:12px;margin-top:8px;">
-                 <button type="button" class="bw-nav-btn ${settingsPlugin.id === currentPlugin.id ? 'is-active' : ''}" style="margin-bottom:0;" data-nav-tab="${escHtml(settingsPlugin.id)}">
-                   ${svgIcon(settingsPlugin.icon, 19)}
-                   <span>${escHtml(settingsPlugin.navLabel.vi)}</span>
-                 </button>
-               </div>`
-            : ''
-        }
+        ${settingsPlugin ? `
+          <div style="border-top:1px solid rgba(255,255,255,0.18);padding-top:12px;margin-top:8px;">
+            <button type="button" class="bw-nav-btn ${settingsPlugin.id === currentPlugin.id ? 'is-active' : ''}" style="margin-bottom:0;" data-nav-tab="${escHtml(settingsPlugin.id)}">
+              ${svgIcon(settingsPlugin.icon, 19)}
+              <span>${escHtml(settingsPlugin.navLabel.vi)}</span>
+            </button>
+          </div>` : ''}
       </aside>
 
       <main class="edu-main">
-        ${
-          showZaloTip
-            ? `<div style="background:#fffbeb;border:1.5px solid #f59e0b;color:#92400e;border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;">
-                 <span><b>Lưu ý an toàn sổ lớp:</b> Cô đang mở bên trong Zalo (dễ bị Zalo tự xóa bộ nhớ tạm). Hãy bấm <b>⋯ góc phải trên → Mở bằng trình duyệt Safari / Chrome</b> để lưu sổ bền vững nhé!</span>
-                 <button type="button" class="zaui-btn zaui-btn-sm" id="btn-close-zalo-tip">Đã hiểu</button>
-               </div>`
-            : ''
-        }
+        ${showZaloTip ? `
+          <div style="background:#fffbeb;border:1.5px solid #f59e0b;color:#92400e;border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;">
+            <span><b>Lưu ý an toàn sổ lớp:</b> Cô đang mở trong Zalo. Hãy bấm <b>⋯ góc phải trên → Mở bằng Safari / Chrome</b> để lưu sổ bền vững nhé!</span>
+            <button type="button" class="zaui-btn zaui-btn-sm" id="btn-close-zalo-tip">Đã hiểu</button>
+          </div>` : ''}
         <header class="edu-topbar">
           <div style="min-width:0;">
-            <div id="edu-top-cls" style="font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-              ${escHtml(cls.className)} • ${escHtml(cls.schoolName)}
-            </div>
-            <div style="font-size:12.5px;color:var(--ink-muted);">${escHtml(cls.teacherName)} — ${escHtml(currentPlugin.navLabel.vi)}</div>
+            <div id="edu-top-cls" style="font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(hdr.main)}</div>
+            <div id="edu-top-sub" style="font-size:12.5px;color:var(--ink-muted);">${escHtml(hdr.sub)}</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
             <span id="edu-save-pill" class="edu-autosave-pill">${svgIcon('check', 13)} Đã tự lưu</span>
-            ${
-              currentPlugin.id !== 'settings'
-                ? `<button type="button" class="zaui-btn zaui-btn-sm" data-nav-tab="settings" title="Cài đặt lớp, VietQR & Sao lưu">
-                     ${svgIcon('settings', 15)} Cài đặt
-                   </button>`
-                : ''
-            }
+            ${currentPlugin.id !== 'settings' ? `
+              <button type="button" class="zaui-btn zaui-btn-sm" data-nav-tab="settings" title="Cài đặt trường lớp & Sao lưu">
+                ${svgIcon('settings', 15)} Cài đặt
+              </button>` : ''}
           </div>
         </header>
 
@@ -165,29 +165,16 @@ async function renderShell() {
     </div>
 
     <nav class="edu-bottom-nav" aria-label="Điều hướng di động">
-      ${plugins
-        .map(
-          (p) => `
+      ${mobileBottomPlugins.map((p) => `
         <button type="button" class="edu-tab-btn ${p.id === currentPlugin.id ? 'is-active' : ''}" data-nav-tab="${escHtml(p.id)}">
           ${svgIcon(p.icon, 19)}
           <span>${escHtml(p.navLabel.vi)}</span>
-        </button>`
-        )
-        .join('')}
-    </nav>
-  `;
+        </button>`).join('')}
+    </nav>`;
 
   const closeZaloBtn = root.querySelector('#btn-close-zalo-tip');
-  if (closeZaloBtn) {
-    closeZaloBtn.addEventListener('click', () => {
-      hideZaloWarn = true;
-      renderShell();
-    });
-  }
-
-  root.querySelectorAll('[data-nav-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => navigateTab(btn.dataset.navTab));
-  });
+  if (closeZaloBtn) closeZaloBtn.addEventListener('click', () => { hideZaloWarn = true; renderShell(); });
+  root.querySelectorAll('[data-nav-tab]').forEach((btn) => btn.addEventListener('click', () => navigateTab(btn.dataset.navTab)));
 
   renderUndoBanner();
   const stage = document.getElementById('edu-plugin-stage');
@@ -202,7 +189,7 @@ if (typeof navigator !== 'undefined' && navigator.modelContext?.registerTool) {
   try {
     navigator.modelContext.registerTool({
       name: 'get_active_classroom_summary',
-      description: 'Return active local classroom name and student count on MinhTiLab Edu.',
+      description: 'Return active local homeroom classroom name and student count on MinhTiLab Edu.',
       inputSchema: { type: 'object', properties: {} },
       execute: async () => {
         const c = getActiveClass();

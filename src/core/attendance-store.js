@@ -1,6 +1,6 @@
-// Roster v2 Schema Migration & Single-Source-of-Truth Monthly Attendance Helpers
+// Roster v3 Schema Migration: Pure Pedagogical School Classes vs Isolated Extra-Classes
 import { normNfc } from './safe-dom.js';
-import { createInitialSeedState, pickNonDuplicateComment } from './seed-data.js';
+import { createDefaultExtraClass, createInitialSeedState, pickNonDuplicateComment } from './seed-data.js';
 
 export function getTodayIso(now = new Date()) {
   const y = now.getFullYear();
@@ -38,82 +38,126 @@ function sanitizeOverridesMap(rawOv) {
   return out;
 }
 
+function sanitizeExtraClass(ec, idx) {
+  const totSess = Number.isFinite(Number(ec.totalSessions)) ? Math.max(1, Math.round(Number(ec.totalSessions))) : 8;
+  const students = (Array.isArray(ec.students) ? ec.students : []).map((s, sIdx) => ({
+    id: String(s.id || `ex_${sIdx}`),
+    name: normNfc(s.name || `Học sinh ${sIdx + 1}`),
+    parentZalo: normNfc(s.parentZalo || ''),
+    privateNote: normNfc(s.privateNote ?? s.note ?? ''),
+    attendedSessions: Number.isFinite(Number(s.attendedSessions ?? s.tutorSessions))
+      ? Math.max(0, Math.round(Number(s.attendedSessions ?? s.tutorSessions)))
+      : totSess,
+    testScore: normNfc(s.testScore ?? s.math ?? ''),
+    hwStatus: normNfc(s.hwStatus ?? s.tutorHw ?? 'Làm đủ BTVN'),
+    comment: normNfc(s.comment || 'Em nắm chắc kiến thức trọng tâm và làm bài tập đầy đủ.'),
+    feeAdjust: Number.isFinite(Number(s.feeAdjust)) ? Number(s.feeAdjust) : 0,
+    feeAdjustNote: normNfc(s.feeAdjustNote || ''),
+  }));
+  return {
+    id: String(ec.id || `ext_${idx}`),
+    groupName: normNfc(ec.groupName || ec.className || `Nhóm Học Thêm ${idx + 1}`),
+    scheduleNote: normNfc(ec.scheduleNote || ec.schoolName || 'Ca dạy ngoài giờ'),
+    teacherName: normNfc(ec.teacherName || 'Giáo viên phụ trách'),
+    sessionRate: Number.isFinite(Number(ec.sessionRate)) ? Math.max(0, Number(ec.sessionRate)) : 120000,
+    totalSessions: totSess,
+    bankCode: String(ec.bankCode || 'VCB'),
+    bankAccount: normNfc(ec.bankAccount || ''),
+    bankOwner: normNfc(ec.bankOwner || ''),
+    commentSeed: Number(ec.commentSeed) || 0,
+    students,
+  };
+}
+
+function sanitizeSchoolClass(c, cIdx, curYm, isV1) {
+  const attendance = sanitizeAttendanceMap(c.attendance);
+  const absentOverrides = sanitizeOverridesMap(c.absentOverrides);
+  const activeYm = /^\d{4}-\d{2}$/.test(c.activeYm) ? c.activeYm : curYm;
+
+  const students = (Array.isArray(c.students) ? c.students : []).map((s, sIdx) => {
+    const sid = String(s.id || `s_${sIdx}`);
+    const legAbs = Math.max(0, Math.round(Number(s.absentDays) || 0));
+    if (isV1 && legAbs > 0 && !attendance[activeYm]?.[sid]?.length && absentOverrides[activeYm]?.[sid] === undefined) {
+      if (!absentOverrides[activeYm]) absentOverrides[activeYm] = {};
+      absentOverrides[activeYm][sid] = Math.min(31, legAbs);
+    }
+    return {
+      id: sid,
+      name: normNfc(s.name || `Học sinh ${sIdx + 1}`),
+      dob: normNfc(s.dob || ''),
+      gender: normNfc(s.gender || ''),
+      groupNo: Math.min(8, Math.max(1, Math.round(Number(s.groupNo) || ((sIdx % 4) + 1)))),
+      stars: Math.min(999, Math.max(0, Math.round(Number(s.stars) || 0))),
+      parentZalo: normNfc(s.parentZalo || ''),
+      privateNote: normNfc(s.privateNote ?? s.note ?? ''),
+      levelCode: ['T', 'H', 'C'].includes(s.levelCode) ? s.levelCode : 'T',
+      math: normNfc(s.math ?? ''),
+      viet: normNfc(s.viet ?? ''),
+      eng: normNfc(s.eng ?? ''),
+      competency: normNfc(s.competency || 'Tự giác học tập, lễ phép và hòa đồng cùng bạn'),
+      comment: normNfc(s.comment || pickNonDuplicateComment('T', sIdx)),
+      absentDays: legAbs,
+      mnEat: normNfc(s.mnEat || 'Ăn hết suất, ngon miệng'),
+      mnSleep: normNfc(s.mnSleep || 'Ngủ trưa sâu giấc, đúng giờ'),
+      mnHygiene: normNfc(s.mnHygiene || 'Vệ sinh ngoan, tự giác'),
+      mnStar: s.mnStar !== false,
+      weightKg: normNfc(s.weightKg ?? ''),
+      heightCm: normNfc(s.heightCm ?? ''),
+    };
+  });
+
+  return {
+    id: String(c.id || `cls_${cIdx}`),
+    level: c.level === 'mamnon' ? 'mamnon' : 'tieuhoc',
+    textbook: ['kntt', 'canhdieu', 'ctst'].includes(c.textbook) ? c.textbook : 'kntt',
+    schoolName: normNfc(c.schoolName || 'Trường Tiểu học'),
+    className: normNfc(c.className || `Lớp ${cIdx + 1}`),
+    teacherName: normNfc(c.teacherName || 'Cô giáo chủ nhiệm'),
+    measuredStandingUnder24m: Boolean(c.measuredStandingUnder24m),
+    commentSeed: Number(c.commentSeed) || 0,
+    calledIds: Array.isArray(c.calledIds) ? c.calledIds.map(String) : [],
+    activeYm,
+    attendance,
+    absentOverrides,
+    students,
+  };
+}
+
 export function migrateRosterState(raw) {
-  if (!raw || !Array.isArray(raw.classes) || !raw.classes.length) {
+  if (!raw || (!Array.isArray(raw.classes) && !Array.isArray(raw.extraClasses))) {
     return createInitialSeedState();
   }
   const curYm = getTodayIso().slice(0, 7);
   const isV1 = !raw.schemaVersion || Number(raw.schemaVersion) < 2;
+  const rawClasses = Array.isArray(raw.classes) ? raw.classes : [];
+  const migratedExtra = Array.isArray(raw.extraClasses) ? [...raw.extraClasses] : [];
 
-  const classes = raw.classes.map((c, cIdx) => {
-    const attendance = sanitizeAttendanceMap(c.attendance);
-    const absentOverrides = sanitizeOverridesMap(c.absentOverrides);
-    const activeYm = /^\d{4}-\d{2}$/.test(c.activeYm) ? c.activeYm : curYm;
-    const totalSess = Number.isFinite(Number(c.totalSessions)) ? Math.max(0, Number(c.totalSessions)) : 8;
+  const schoolSource = [];
+  for (const c of rawClasses) {
+    if (c && c.level === 'daythem') migratedExtra.push(c);
+    else if (c) schoolSource.push(c);
+  }
+  const seed = createInitialSeedState();
+  if (!schoolSource.length) schoolSource.push(seed.classes[0]);
 
-    const students = (Array.isArray(c.students) ? c.students : []).map((s, sIdx) => {
-      const sid = String(s.id || `s_${sIdx}`);
-      const legAbs = Math.max(0, Math.round(Number(s.absentDays) || 0));
-      if (isV1 && legAbs > 0 && !attendance[activeYm]?.[sid]?.length && absentOverrides[activeYm]?.[sid] === undefined) {
-        if (!absentOverrides[activeYm]) absentOverrides[activeYm] = {};
-        absentOverrides[activeYm][sid] = Math.min(31, legAbs);
-      }
-      return {
-        id: sid,
-        name: normNfc(s.name || `Học sinh ${sIdx + 1}`),
-        dob: normNfc(s.dob || ''),
-        gender: normNfc(s.gender || ''),
-        parentZalo: normNfc(s.parentZalo || ''),
-        privateNote: normNfc(s.privateNote ?? s.note ?? ''),
-        levelCode: ['T', 'H', 'C'].includes(s.levelCode) ? s.levelCode : 'T',
-        math: normNfc(s.math ?? ''),
-        viet: normNfc(s.viet ?? ''),
-        comment: normNfc(s.comment || pickNonDuplicateComment('T', sIdx)),
-        absentDays: legAbs,
-        hasBoarding: s.hasBoarding !== false,
-        feeAdjust: Number.isFinite(Number(s.feeAdjust)) ? Number(s.feeAdjust) : 0,
-        feeAdjustNote: normNfc(s.feeAdjustNote || ''),
-        mnEat: normNfc(s.mnEat || 'Ăn hết suất, ngon miệng'),
-        mnSleep: normNfc(s.mnSleep || 'Ngủ trưa sâu giấc, đúng giờ'),
-        mnHygiene: normNfc(s.mnHygiene || 'Vệ sinh ngoan, tự giác'),
-        mnStar: s.mnStar !== false,
-        tutorSessions: Number.isFinite(Number(s.tutorSessions)) ? Math.max(0, Number(s.tutorSessions)) : totalSess,
-        tutorHw: normNfc(s.tutorHw || 'Làm đủ BTVN'),
-        weightKg: normNfc(s.weightKg ?? ''),
-        heightCm: normNfc(s.heightCm ?? ''),
-      };
-    });
+  const classes = schoolSource.map((c, cIdx) => sanitizeSchoolClass(c, cIdx, curYm, isV1));
+  const deletedClasses = (Array.isArray(raw.deletedClasses) ? raw.deletedClasses : [])
+    .filter((c) => c && c.level !== 'daythem')
+    .slice(0, 5)
+    .map((c, idx) => sanitizeSchoolClass(c, idx, curYm, false));
 
-    return {
-      id: String(c.id || `cls_${cIdx}`),
-      level: ['tieuhoc', 'mamnon', 'daythem'].includes(c.level) ? c.level : 'tieuhoc',
-      textbook: ['kntt', 'canhdieu', 'ctst'].includes(c.textbook) ? c.textbook : 'kntt',
-      schoolName: normNfc(c.schoolName || 'Trường Tiểu học'),
-      className: normNfc(c.className || `Lớp ${cIdx + 1}`),
-      teacherName: normNfc(c.teacherName || 'Cô giáo chủ nhiệm'),
-      bankCode: String(c.bankCode || 'VCB'),
-      bankAccount: normNfc(c.bankAccount || ''),
-      bankOwner: normNfc(c.bankOwner || ''),
-      baseTuition: Number.isFinite(Number(c.baseTuition)) ? Math.max(0, Number(c.baseTuition)) : 1200000,
-      mealPerDay: Number.isFinite(Number(c.mealPerDay)) ? Math.max(0, Number(c.mealPerDay)) : 35000,
-      mealDays: Number.isFinite(Number(c.mealDays)) ? Math.max(0, Number(c.mealDays)) : 22,
-      sessionRate: Number.isFinite(Number(c.sessionRate)) ? Math.max(0, Number(c.sessionRate)) : 120000,
-      totalSessions: totalSess,
-      measuredStandingUnder24m: Boolean(c.measuredStandingUnder24m),
-      activeYm,
-      attendance,
-      absentOverrides,
-      students,
-    };
-  });
-
+  const extraClasses = (migratedExtra.length ? migratedExtra : [createDefaultExtraClass()]).map(sanitizeExtraClass);
   const activeExists = classes.some((c) => c.id === raw.activeClassId);
+  const extraExists = extraClasses.some((e) => e.id === raw.activeExtraId);
+
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     updatedAt: Number(raw.updatedAt) || Date.now(),
     activeClassId: activeExists ? raw.activeClassId : classes[0].id,
-    deletedClasses: Array.isArray(raw.deletedClasses) ? raw.deletedClasses.slice(0, 5) : [],
+    deletedClasses,
     classes,
+    activeExtraId: extraExists ? raw.activeExtraId : extraClasses[0].id,
+    extraClasses,
   };
 }
 

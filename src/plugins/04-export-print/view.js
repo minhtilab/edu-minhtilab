@@ -1,17 +1,11 @@
+// School Homeroom Gradebook, Monthly Attendance & Stars CSV, WHO Growth Tracker & 2x2 A4 Print (0% Tuition)
 import { composeDistinctClassComments } from '../../core/comment-composer.js';
 import { svgIcon } from '../../core/icons.js';
-import { getActiveClass, getClassYm, getEffectiveAbsentDays, mutateRoster } from '../../core/roster-db.js';
-import { escHtml } from '../../core/safe-dom.js';
+import { getActiveClass, getClassYm, getEffectiveAbsentDays, getMonthAbsentDates, mutateRoster } from '../../core/roster-db.js';
+import { escHtml, formatCsvWithBom } from '../../core/safe-dom.js';
 import { classifyChildGrowth } from '../../core/who-growth.js';
 
-export function formatCsvWithBom(rows) {
-  const esc = (v) => {
-    const s = String(v ?? '');
-    const safe = typeof v !== 'number' && (/^\s*[=+\-@]/.test(s) || /^[\t\r\n]/.test(s)) ? `'${s}` : s;
-    return `"${safe.replace(/"/g, '""')}"`;
-  };
-  return '\uFEFF' + rows.map((r) => r.map(esc).join(',')).join('\r\n');
-}
+export { formatCsvWithBom };
 
 function downloadCsvWithBom(filename, rows) {
   const blob = new Blob([formatCsvWithBom(rows)], { type: 'text/csv;charset=utf-8;' });
@@ -23,20 +17,16 @@ function downloadCsvWithBom(filename, rows) {
 
 export function mount(container, { showToast }) {
   function renderSlipHtml(cls, st, i) {
-    const defSess = Number.isFinite(Number(cls.totalSessions)) ? Math.max(0, Number(cls.totalSessions)) : 8;
-    const safeTutorSess = Number.isFinite(Number(st.tutorSessions)) ? Math.max(0, Number(st.tutorSessions)) : defSess;
     const bodyLine =
       cls.level === 'mamnon'
-        ? `<div>• Ăn ngủ: <b>${escHtml(st.mnEat || 'Ăn ngoan')}</b> • <b>${escHtml(st.mnSleep || 'Ngủ ngoan')}</b></div>`
-        : cls.level === 'daythem'
-          ? `<div>• Số buổi: <b>${safeTutorSess}</b> | Bài test: <b>${escHtml(st.math || '-')}</b></div>`
-          : `<div>• Mức đánh giá: <b>${escHtml(st.levelCode || 'T')}</b> | Toán: <b>${escHtml(st.math || '-')}</b> | Tiếng Việt: <b>${escHtml(st.viet || '-')}</b></div>`;
+        ? `<div>• Sinh hoạt: <b>${escHtml(st.mnEat || 'Ăn ngoan')}</b> • <b>${escHtml(st.mnSleep || 'Ngủ ngoan')}</b> (★ ${st.stars || 0})</div>`
+        : `<div>• Mức TT27: <b>${escHtml(st.levelCode || 'T')}</b> | Toán: <b>${escHtml(st.math || '-')}</b> | TV: <b>${escHtml(st.viet || '-')}</b>${st.eng ? ` | TA: <b>${escHtml(st.eng)}</b>` : ''}</div>`;
     return `<div class="edu-print-slip">
       <div style="font-weight:700;font-size:12px;border-bottom:1px solid #000;padding-bottom:4px;margin-bottom:6px;">${escHtml(cls.schoolName.toUpperCase())} • ${escHtml(cls.className.toUpperCase())} (Phiếu #${i + 1})</div>
-      <div style="font-weight:700;font-size:15px;margin-bottom:6px;">Học sinh: ${escHtml(st.name)}</div>
+      <div style="font-weight:700;font-size:15px;margin-bottom:6px;">Học sinh: ${escHtml(st.name)} <span style="font-weight:400;font-size:12px;">(Tổ ${st.groupNo || 1})</span></div>
       ${bodyLine}
       <div style="margin-top:4px;">• Nhận xét của cô: ${escHtml(st.comment || '')}</div>
-      <div style="margin-top:8px;text-align:right;font-style:italic;font-size:12px;">GV: ${escHtml(cls.teacherName)}</div>
+      <div style="margin-top:8px;text-align:right;font-style:italic;font-size:12px;">GVCN: ${escHtml(cls.teacherName)}</div>
     </div>`;
   }
 
@@ -58,18 +48,18 @@ export function mount(container, { showToast }) {
     container.innerHTML = `
       <section class="zaui-card" data-webmcp-tool="export_classroom_excel_and_a4_print_slips">
         <div class="zaui-card-title">
-          <span>1. Xuất File Excel & In A4 Họp Phụ Huynh (${escHtml(cls.className)} • T${escHtml(ym.slice(5, 7))})</span>
-          <span style="font-size:13px;color:var(--teal-save);font-weight:600;">4 phiếu / 1 trang A4 chuẩn nét cắt</span>
+          <span>1. Sổ Trường Excel & In A4 Họp Phụ Huynh (${escHtml(cls.className)} • T${escHtml(ym.slice(5, 7))})</span>
+          <span style="font-size:13px;color:var(--teal-save);font-weight:600;">Chuẩn vnEdu/SMAS & 4 phiếu / tờ A4</span>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:10px;">
           <button type="button" class="zaui-btn zaui-btn-primary" id="exp-tt27-csv">
-            ${svgIcon('download', 17)} ${cls.level === 'mamnon' ? 'Tải Sổ Theo Dõi & Cân Đo (.CSV Excel)' : 'Tải Bảng Nhận Xét & Điểm (.CSV Excel)'}
+            ${svgIcon('download', 17)} ${cls.level === 'mamnon' ? 'Tải Sổ Theo Dõi & Cân Đo (.CSV Excel)' : 'Tải Bảng Nhận Xét TT27 & Điểm (.CSV Excel)'}
           </button>
-          <button type="button" class="zaui-btn" id="exp-fee-csv">
-            ${svgIcon('download', 17)} Tải Bảng Kê Thu Học Phí T${escHtml(ym.slice(5, 7))} (.CSV)
+          <button type="button" class="zaui-btn" id="exp-att-csv">
+            ${svgIcon('download', 17)} Tải Sổ Điểm Danh & Sao T${escHtml(ym.slice(5, 7))} (.CSV)
           </button>
           <button type="button" class="zaui-btn" id="btn-mix-all">✨ Trộn Nhận Xét Không Trùng</button>
-          <button type="button" class="zaui-btn" id="btn-print-a4">${svgIcon('printer', 17)} In A4 Trắng Đen (Ngắt Chuẩn 4 Phiếu / Tờ)</button>
+          <button type="button" class="zaui-btn" id="btn-print-a4">${svgIcon('printer', 17)} In A4 Trắng Đen (4 Phiếu / Tờ)</button>
         </div>
       </section>
 
@@ -126,34 +116,28 @@ export function mount(container, { showToast }) {
     container.querySelector('#exp-tt27-csv').addEventListener('click', () => {
       const fresh = getActiveClass();
       const rows = [
-        ['STT', 'Họ và tên', 'Ngày sinh', 'Giới tính', 'Mức Đánh Giá', 'Điểm Toán/Test', 'Điểm Tiếng Việt', 'Nhận xét gửi Phụ huynh', 'Cân nặng (kg)', 'Chiều cao (cm)', 'Z-Score WHO', 'Phân loại WHO'],
+        ['STT', 'Họ và tên', 'Ngày sinh', 'Giới tính', 'Tổ', 'Sao thi đua', 'Mức TT27', 'Toán', 'Tiếng Việt', 'Tiếng Anh', 'Phẩm chất & Năng lực', 'Nhận xét GVCN', 'Cân nặng (kg)', 'Chiều cao (cm)', 'Z-Score WHO', 'Phân loại WHO'],
         ...fresh.students.map((s, idx) => {
           const w = classifyChildGrowth({ weightKg: s.weightKg, heightCm: s.heightCm, dob: s.dob, gender: s.gender, measuredStandingUnder24m: Boolean(fresh.measuredStandingUnder24m) });
-          return [idx + 1, s.name, s.dob || '', s.gender || '', s.levelCode || 'T', s.math || '', s.viet || '', s.comment || '', s.weightKg || '', s.heightCm || '', w.zScore ?? '', w.label];
+          return [idx + 1, s.name, s.dob || '', s.gender || '', `Tổ ${s.groupNo || 1}`, s.stars || 0, s.levelCode || 'T', s.math || '', s.viet || '', s.eng || '', s.competency || '', s.comment || '', s.weightKg || '', s.heightCm || '', w.zScore ?? '', w.label];
         }),
       ];
-      downloadCsvWithBom(`So_Tong_Hop_${fresh.className.replace(/\s+/g, '_')}.csv`, rows);
-      showToast('Đã tải bảng Excel chuẩn dấu UTF-8!');
+      downloadCsvWithBom(`So_Nhan_Xet_TT27_${fresh.className.replace(/\s+/g, '_')}.csv`, rows);
+      showToast('Đã tải Sổ Nhận Xét Thông Tư 27 & Cân Đo chuẩn dấu UTF-8!');
     });
 
-    container.querySelector('#exp-fee-csv').addEventListener('click', () => {
+    container.querySelector('#exp-att-csv').addEventListener('click', () => {
       const fresh = getActiveClass(), curYm = getClassYm(fresh);
-      const base = Number.isFinite(Number(fresh.baseTuition)) ? Math.max(0, Number(fresh.baseTuition)) : 0;
-      const meal = Number.isFinite(Number(fresh.mealPerDay)) ? Math.max(0, Number(fresh.mealPerDay)) : 0;
-      const days = Number.isFinite(Number(fresh.mealDays)) ? Math.max(0, Number(fresh.mealDays)) : 22;
-      const defSess = Number.isFinite(Number(fresh.totalSessions)) ? Math.max(0, Number(fresh.totalSessions)) : 8;
-      const rate = Number.isFinite(Number(fresh.sessionRate)) ? Math.max(0, Number(fresh.sessionRate)) : 120000;
       const rows = [
-        ['STT', 'Họ và tên', 'Zalo Phụ huynh', 'Học phí', 'Số buổi nghỉ', 'Tiền ăn bán trú', 'Điều chỉnh riêng', 'Tổng phải thu'],
+        ['STT', 'Họ và tên', 'Tổ', 'Sao khen thưởng', 'Số buổi nghỉ trong tháng', 'Ngày nghỉ chi tiết', 'Zalo Phụ huynh'],
         ...fresh.students.map((s, idx) => {
-          const abs = getEffectiveAbsentDays(fresh, s, curYm), eat = s.hasBoarding !== false ? Math.max(0, days - abs) : 0, adj = Number(s.feeAdjust) || 0;
-          const sess = Number.isFinite(Number(s.tutorSessions)) ? Math.max(0, Number(s.tutorSessions)) : defSess;
-          const total = fresh.level === 'daythem' ? Math.max(0, sess * rate + adj) : Math.max(0, base + eat * meal + adj);
-          return [idx + 1, s.name, s.parentZalo || '', fresh.level === 'daythem' ? sess * rate : base, abs, fresh.level === 'daythem' ? 0 : eat * meal, adj, total];
+          const abs = getEffectiveAbsentDays(fresh, s, curYm);
+          const dates = getMonthAbsentDates(fresh, s.id, curYm).join(', ');
+          return [idx + 1, s.name, `Tổ ${s.groupNo || 1}`, s.stars || 0, abs, dates || 'Đi học đủ', s.parentZalo || ''];
         }),
       ];
-      downloadCsvWithBom(`Bang_Thu_${curYm}_${fresh.className.replace(/\s+/g, '_')}.csv`, rows);
-      showToast('Đã tải bảng kê thu học phí khớp 100% với mã VietQR!');
+      downloadCsvWithBom(`So_Diem_Danh_${curYm}_${fresh.className.replace(/\s+/g, '_')}.csv`, rows);
+      showToast('Đã tải Sổ Điểm Danh & Tích Sao tháng chuẩn UTF-8!');
     });
 
     container.querySelector('#btn-mix-all').addEventListener('click', () => {

@@ -1,4 +1,4 @@
-// Shared Local-First ClassRosterDB v2 (IndexedDB Primary + Snapshot + Undo Stack)
+// Shared Local-First ClassRosterDB v3 (Pure School Classes + Isolated Extra-Class Store)
 import {
   getClassYm,
   getEffectiveAbsentDays,
@@ -23,8 +23,9 @@ export {
   toggleAttendanceOnDate,
 };
 
-const STORAGE_KEY = 'edu_minhtilab_roster_v2';
-const LEGACY_KEY = 'edu_minhtilab_roster_v1';
+const STORAGE_KEY = 'edu_minhtilab_roster_v3';
+const LEGACY_V2 = 'edu_minhtilab_roster_v2';
+const LEGACY_V1 = 'edu_minhtilab_roster_v1';
 const IDB_NAME = 'EduMinhTiLabDB';
 const IDB_STORE = 'roster_state';
 
@@ -36,7 +37,10 @@ const listeners = new Set();
 function safeReadLocal() {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return null;
-    const raw = window.localStorage.getItem(STORAGE_KEY) || window.localStorage.getItem(LEGACY_KEY);
+    const raw =
+      window.localStorage.getItem(STORAGE_KEY) ||
+      window.localStorage.getItem(LEGACY_V2) ||
+      window.localStorage.getItem(LEGACY_V1);
     return raw ? migrateRosterState(JSON.parse(raw)) : null;
   } catch (_) {
     return null;
@@ -113,6 +117,11 @@ export function getActiveClass() {
   return st.classes.find((c) => c.id === st.activeClassId) || st.classes[0];
 }
 
+export function getActiveExtraClass() {
+  const st = getRosterState();
+  return st.extraClasses.find((e) => e.id === st.activeExtraId) || st.extraClasses[0];
+}
+
 export function subscribeRoster(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);
@@ -155,18 +164,33 @@ export function parseBulkStudentLines(rawText = '') {
     name: parts[0],
     dob: parts[1] || '',
     gender: parts[2] || '',
+    groupNo: (idx % 4) + 1,
+    stars: 0,
     parentZalo: parts[3] || '',
     privateNote: parts[4] || '',
     levelCode: 'T',
     math: '9',
     viet: '9',
+    eng: '9',
+    competency: 'Tự giác học tập, lễ phép và hòa đồng cùng bạn',
     comment: pickNonDuplicateComment('T', idx),
     absentDays: 0,
-    hasBoarding: true,
-    feeAdjust: 0,
-    feeAdjustNote: '',
-    tutorSessions: 8,
     weightKg: '',
     heightCm: '',
+  }));
+}
+
+export function parseBulkExtraStudents(rawText = '', defaultSess = 8) {
+  return parseTsvRows(rawText).map((parts, idx) => ({
+    id: `ex_${Date.now()}_${idx}`,
+    name: parts[0],
+    parentZalo: parts[1] || '',
+    privateNote: parts[2] || '',
+    attendedSessions: defaultSess,
+    testScore: '9.0',
+    hwStatus: 'Làm đủ BTVN',
+    comment: 'Em nắm chắc kiến thức trọng tâm và làm bài tập đầy đủ.',
+    feeAdjust: 0,
+    feeAdjustNote: '',
   }));
 }

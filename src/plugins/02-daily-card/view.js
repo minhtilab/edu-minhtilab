@@ -5,6 +5,16 @@ import { getActiveClass, mutateRoster } from '../../core/roster-db.js';
 import { escHtml } from '../../core/safe-dom.js';
 import { DAILY_PRESETS } from '../../core/seed-data.js';
 
+function buildHonorRollLines(cls, fallbackLines) {
+  const top = [...cls.students].sort((a, b) => (b.stars || 0) - (a.stars || 0)).slice(0, 5);
+  if (!top.length || !top.some((s) => (s.stars || 0) > 0)) return fallbackLines;
+  const names = top.filter((s) => (s.stars || 0) > 0).map((s) => `${s.name} (${s.stars}★)`).join(', ');
+  return [
+    `Gương mặt tiêu biểu dẫn đầu Sao thi đua tuần này: ${names}.`,
+    ...fallbackLines,
+  ];
+}
+
 export function mount(container, { showToast }) {
   const cls = getActiveClass();
   const presets = DAILY_PRESETS[cls.level] || DAILY_PRESETS.tieuhoc;
@@ -32,7 +42,7 @@ export function mount(container, { showToast }) {
                    .map(([code, lbl]) => `<button type="button" class="zaui-seg-pill ${cls.textbook === code ? 'is-active' : ''}" style="min-height:32px;padding:4px 11px;font-size:12.5px;" data-sgk="${code}">${lbl}</button>`)
                    .join('')}
                </div>`
-            : `<span style="font-size:13px;font-weight:500;color:var(--ink-muted);">1 chạm đổi nội dung gợi ý</span>`
+            : `<span style="font-size:13px;font-weight:500;color:var(--ink-muted);">1 chạm đổi mẫu thông báo Mầm non</span>`
         }
       </div>
       <div class="bw-circle-grid">
@@ -64,7 +74,7 @@ export function mount(container, { showToast }) {
             <input id="dc-title" class="zaui-input" value="${escHtml(`${activePreset.title} — ${cls.className.toUpperCase()}`)}" />
           </label>
           <label class="zaui-field">
-            <span class="zaui-label">Nội dung dặn dò (Tối đa 10 mục, chiều cao ảnh tự co giãn vừa khít)</span>
+            <span class="zaui-label">Nội dung gửi nhóm phụ huynh (Tối đa 10 mục, chiều cao ảnh tự co giãn)</span>
             <textarea id="dc-lines" class="zaui-textarea" rows="6">${escHtml(initLines)}</textarea>
           </label>
         </div>
@@ -90,8 +100,7 @@ export function mount(container, { showToast }) {
           </button>
         </div>
       </section>
-    </div>
-  `;
+    </div>`;
 
   const canvas = container.querySelector('#dc-canvas');
   const inpSub = container.querySelector('#dc-sub');
@@ -100,10 +109,7 @@ export function mount(container, { showToast }) {
   const bwBtn = container.querySelector('#toggle-bw-btn');
 
   function redraw() {
-    const lines = inpLines.value
-      .split(/\r?\n/)
-      .map((s) => s.replace(/^[-•*+]\s*/, '').trim())
-      .filter(Boolean);
+    const lines = inpLines.value.split(/\r?\n/).map((s) => s.replace(/^[-•*+]\s*/, '').trim()).filter(Boolean);
     renderStandardCard(canvas, {
       topHeader: `${cls.schoolName} • ${cls.className}`,
       subHeader: inpSub.value,
@@ -142,7 +148,8 @@ export function mount(container, { showToast }) {
       accentColor = found.fg;
       inpSub.value = found.subtitle;
       inpTitle.value = `${found.title} — ${cls.className.toUpperCase()}`;
-      inpLines.value = found.lines.join('\n');
+      const rawLines = found.id === 'saotuan' ? buildHonorRollLines(getActiveClass(), found.lines) : found.lines;
+      inpLines.value = rawLines.join('\n');
       redraw();
     });
   });

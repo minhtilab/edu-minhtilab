@@ -5,14 +5,14 @@ export function renderFeedbackBoxHtml() {
   return `
     <section class="zaui-card">
       <div class="zaui-card-title">
-        <span>4. Góp ý thêm mẫu phiếu mới (1 giây)</span>
+        <span>3. Góp ý thêm mẫu phiếu mới (1 giây)</span>
         <span style="font-size:12px;color:var(--teal-save);font-weight:600;">Ẩn danh & Bảo mật</span>
       </div>
       <div class="zaui-form-stack">
         <input type="text" id="fb-hp-inp" autocomplete="off" tabindex="-1" style="display:none;" />
         <label class="zaui-field">
-          <span class="zaui-label">Cô muốn thêm mẫu phiếu hoặc cải tiến điểm nào?</span>
-          <textarea id="fb-msg-inp" class="zaui-textarea" rows="3" maxlength="800" style="min-height:76px;" placeholder="Ví dụ: Thêm mẫu giấy mời lễ tổng kết năm học hoặc sổ thu quỹ lớp..."></textarea>
+          <span class="zaui-label">Cô muốn thêm mẫu phiếu hoặc kỹ năng đứng lớp nào?</span>
+          <textarea id="fb-msg-inp" class="zaui-textarea" rows="3" maxlength="800" style="min-height:76px;" placeholder="Ví dụ: Thêm mẫu phiếu đọc sách mùa hè, giấy khen sao tháng hoặc sơ đồ chỗ ngồi..."></textarea>
         </label>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;">
           <label class="zaui-field" style="flex:1;min-width:180px;">
@@ -49,8 +49,7 @@ export function bindFeedbackBoxEvents(container, showToast) {
     try {
       const canCallApi = typeof location !== 'undefined' && /^https?:$/i.test(location.protocol) && location.hostname.includes('minhtilab.com');
       if (canCallApi) {
-        const endpoint = 'https://edu.minhtilab.com/api/feedback';
-        const res = await fetch(endpoint, {
+        const res = await fetch('https://edu.minhtilab.com/api/feedback', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
