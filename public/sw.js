@@ -1,5 +1,5 @@
 // Offline-First Service Worker for Sổ Cô Giáo (edu.minhtilab.com)
-const CACHE_NAME = 'edu-minhtilab-v2';
+const CACHE_NAME = 'edu-minhtilab-v2.3';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -36,7 +36,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-First for immutable fonts and icons
   if (url.pathname.startsWith('/fonts/') || url.pathname.startsWith('/icons/')) {
     event.respondWith(
       caches.match(request).then((hit) => hit || fetch(request).then((res) => {
@@ -50,7 +49,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-While-Revalidate for HTML/CSS/JS app shell (HTML fallback strictly for navigations)
   event.respondWith(
     caches.match(request).then((cached) => {
       const net = fetch(request)

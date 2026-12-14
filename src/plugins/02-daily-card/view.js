@@ -126,8 +126,9 @@ export function mount(container, { showToast }) {
         if (c) c.textbook = sgk;
       });
       container.querySelectorAll('[data-sgk]').forEach((x) => x.classList.toggle('is-active', x.dataset.sgk === sgk));
+      const clsUp = cls.className.trim().toUpperCase();
       inpSub.value = `BỘ SÁCH ${tpl.name.toUpperCase()} • DẶN DÒ HẰNG NGÀY`;
-      inpTitle.value = `PHIẾU DẶN DÒ LỚP ${cls.className.toUpperCase()}`;
+      inpTitle.value = /^LỚP\b/.test(clsUp) ? `PHIẾU DẶN DÒ ${clsUp}` : `PHIẾU DẶN DÒ LỚP ${clsUp}`;
       inpLines.value = tpl.lines.join('\n');
       redraw();
     })

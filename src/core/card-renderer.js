@@ -200,13 +200,14 @@ export function renderStandardCard(canvas, spec) {
   ctx.fillStyle = bw ? '#000000' : '#dbe5f1';
   ctx.fillRect(boxX, footerY, boxW, 2);
 
-  ctx.fillStyle = '#0f172a';
-  ctx.font = '700 22px "Be Vietnam Pro", sans-serif';
-  ctx.fillText(spec.footerSign || '', boxX + 2, footerY + 38, bw ? boxW - 8 : boxW - 250);
-
+  const brand = 'Sổ Cô Giáo • edu.minhtilab.com';
+  ctx.font = '600 17px "Be Vietnam Pro", sans-serif';
+  const brandW = bw ? 0 : Math.ceil(ctx.measureText(brand).width);
   if (!bw) {
     ctx.fillStyle = '#64748b';
-    ctx.font = '600 17.5px "Be Vietnam Pro", sans-serif';
-    ctx.fillText('Sổ Cô Giáo • edu.minhtilab.com', boxX + boxW - 246, footerY + 38);
+    ctx.fillText(brand, boxX + boxW - brandW - 2, footerY + 38);
   }
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '700 21px "Be Vietnam Pro", sans-serif';
+  ctx.fillText(spec.footerSign || '', boxX + 2, footerY + 38, bw ? boxW - 8 : boxW - brandW - 44);
 }
