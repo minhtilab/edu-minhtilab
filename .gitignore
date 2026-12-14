@@ -1,8 +1,11 @@
+node_modules
 node_modules/
+dist
 dist/
 .env
 .env.*
 .dev.vars
 *.pem
 *.key
+.wrangler
 .wrangler/
