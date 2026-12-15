@@ -1,4 +1,4 @@
-// Roster v5 Schema Migration: Grade-2 eNetViet/CSDL Compatibility + Pure Pedagogical Classes vs Isolated Extra-Class
+// Roster v5/v6 Schema Migration: Grade-2 eNetViet/CSDL Compatibility + Multi-Theme Chibi + Isolated Extra-Class
 import { normalizeExcelDob, sanitizeStudentV5Fields } from './grade2-tt27.js';
 import { normNfc } from './safe-dom.js';
 import { CUBBY_AVATARS, createDefaultExtraClass, createInitialSeedState, pickNonDuplicateComment } from './seed-data.js';
@@ -116,6 +116,7 @@ function sanitizeSchoolClass(c, cIdx, curYm, isV1) {
     grade: parsedGrade,
     isSampleSeed: Boolean(c.isSampleSeed),
     textbook: ['kntt', 'canhdieu', 'ctst'].includes(c.textbook) ? c.textbook : 'kntt',
+    chibiTheme: ['pink_aodai', 'sunflower_aodai', 'bear_bunny', 'astro_star'].includes(c.chibiTheme) ? c.chibiTheme : 'pink_aodai',
     schoolName: normNfc(c.schoolName || 'Trường Tiểu học'),
     className: normNfc(c.className || `Lớp ${parsedGrade}A`),
     teacherName: normNfc(c.teacherName || 'Cô giáo chủ nhiệm'),

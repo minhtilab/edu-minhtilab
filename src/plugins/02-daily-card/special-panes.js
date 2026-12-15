@@ -103,6 +103,7 @@ export function renderSpecialEditorHtml(cardKind, cls, state) {
 }
 
 export function drawSpecialCardToCanvas(canvas, cardKind, cls, state) {
+  const chibiTheme = cls.chibiTheme || 'pink_aodai';
   if (cardKind === 'schedule') {
     const cols = ['THỨ HAI', 'THỨ BA', 'THỨ TƯ', 'THỨ NĂM', 'THỨ SÁU'];
     if (cls.level === 'mamnon') {
@@ -111,14 +112,14 @@ export function drawSpecialCardToCanvas(canvas, cardKind, cls, state) {
         return { label: lbl.trim(), cells: (rest || '').split('|').map((s) => s.trim()).slice(0, 5) };
       });
       renderGridScheduleCard(canvas, {
-        signBadge: 'Thực đơn', ribbonDate: `${state.schedSub} • ${cls.className.toUpperCase()}`, teacherName: cls.teacherName,
+        chibiTheme, signBadge: 'Thực đơn', ribbonDate: `${state.schedSub} • ${cls.className.toUpperCase()}`, teacherName: cls.teacherName,
         colHeaders: cols, sections: [{ title: 'BỮA ĂN', headBg: '#059669', tint: '#f0fdf4', border: '#86efac', rows }],
         wishText: 'Chúc các bé yêu ăn ngon miệng, mau lớn!',
       });
     } else {
       const parseSec = (raw) => raw.split(/\r?\n/).filter(Boolean).map((ln, idx) => ({ label: `Tiết ${idx + 1}`, cells: ln.split('|').map((s) => s.trim()).slice(0, 5) }));
       renderGridScheduleCard(canvas, {
-        signBadge: 'Lịch học', ribbonDate: `${state.schedSub} • ${cls.className.toUpperCase()}`, teacherName: cls.teacherName,
+        chibiTheme, signBadge: 'Lịch học', ribbonDate: `${state.schedSub} • ${cls.className.toUpperCase()}`, teacherName: cls.teacherName,
         colHeaders: cols,
         sections: [
           { title: 'SÁNG', headBg: '#059669', tint: '#f0fdf4', border: '#86efac', compact: true, rows: parseSec(state.tkbAm) },
@@ -133,7 +134,7 @@ export function drawSpecialCardToCanvas(canvas, cardKind, cls, state) {
   if (cardKind === 'holiday') {
     const [yStr, mStr] = (state.holYm || '2026-12').split('-');
     renderHolidayCalendarCard(canvas, {
-      signBadge: state.holBadge || 'Nghỉ lễ',
+      chibiTheme, signBadge: state.holBadge || 'Nghỉ lễ',
       ribbonDate: `THÔNG BÁO ${cls.schoolName.toUpperCase()} • ${cls.className.toUpperCase()}`,
       teacherName: cls.teacherName,
       year: Number(yStr) || 2026, month: Number(mStr) || 12,
@@ -147,5 +148,5 @@ export function drawSpecialCardToCanvas(canvas, cardKind, cls, state) {
     const m = String(s.dob || '').match(/^\d{1,2}[\/\-.](\d{1,2})/);
     return m && Number(m[1]) === Number(state.bdayMonth);
   }).map((s) => ({ name: s.nickname ? `${s.name} (${s.nickname})` : s.name, dob: s.dob, avatar: s.avatar || '🎂' }));
-  renderBirthdayMonthCard(canvas, { month: state.bdayMonth, className: cls.className, teacherName: cls.teacherName, kids, wishText: state.bdayWish });
+  renderBirthdayMonthCard(canvas, { chibiTheme, month: state.bdayMonth, className: cls.className, teacherName: cls.teacherName, kids, wishText: state.bdayWish });
 }

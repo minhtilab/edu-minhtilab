@@ -1,5 +1,6 @@
-// Interactive Vietnamese 4-Group Double-Desk Seating Chart (Teacher's Podium Bottom-Right View + Chibi PNG Export)
+// Interactive Vietnamese 4-Group Double-Desk Seating Chart (Teacher's Podium Bottom-Right View + Ultra-HD Chibi PNG Export)
 import { copyOrShareCard, roundBox } from '../../core/card-primitives.js';
+import { ensureChibiImagesLoaded, getChibiTheme } from '../../core/chibi-assets.js';
 import { drawKawaiiMeadowFooter, drawKawaiiTopScene } from '../../core/chibi-character.js';
 import { svgIcon } from '../../core/icons.js';
 import { getActiveClass, mutateRoster } from '../../core/roster-db.js';
@@ -60,8 +61,7 @@ export function bindSeatingMapEvents(container, seatState, rerender, showToast) 
     btn.addEventListener('click', () => {
       const clickedId = btn.dataset.seatId;
       if (!seatState.swapId) {
-        seatState.swapId = clickedId;
-        rerender();
+        seatState.swapId = clickedId; rerender();
         showToast('Hãy chạm vào học sinh thứ 2 để đổi chỗ ngồi!');
         return;
       }
@@ -73,13 +73,11 @@ export function bindSeatingMapEvents(container, seatState, rerender, showToast) 
         const i1 = c.students.findIndex((s) => s.id === firstId), i2 = c.students.findIndex((s) => s.id === clickedId);
         if (i1 >= 0 && i2 >= 0) {
           const g1 = c.students[i1].groupNo;
-          c.students[i1].groupNo = c.students[i2].groupNo;
-          c.students[i2].groupNo = g1;
+          c.students[i1].groupNo = c.students[i2].groupNo; c.students[i2].groupNo = g1;
           const tmp = c.students[i1]; c.students[i1] = c.students[i2]; c.students[i2] = tmp;
         }
       }, { undoLabel: 'Đã đổi chỗ ngồi 2 học sinh' });
-      rerender();
-      showToast('Đã đổi chỗ ngồi thành công!');
+      rerender(); showToast('Đã đổi chỗ ngồi thành công!');
     })
   );
 
@@ -89,46 +87,46 @@ export function bindSeatingMapEvents(container, seatState, rerender, showToast) 
       const c = st.classes.find((x) => x.id === st.activeClassId);
       const boys = c.students.filter((s) => s.gender === 'Nam'), girls = c.students.filter((s) => s.gender !== 'Nam');
       const mixed = [];
-      const maxL = Math.max(boys.length, girls.length);
-      for (let i = 0; i < maxL; i++) { if (girls[i]) mixed.push(girls[i]); if (boys[i]) mixed.push(boys[i]); }
+      for (let i = 0; i < Math.max(boys.length, girls.length); i++) { if (girls[i]) mixed.push(girls[i]); if (boys[i]) mixed.push(boys[i]); }
       mixed.forEach((s, idx) => { s.groupNo = (Math.floor(idx / 2) % 4) + 1; });
       c.students = mixed;
     }, { undoLabel: 'Đã xếp bàn đôi xen kẽ Nam – Nữ' });
-    rerender();
-    showToast('Đã tự động xếp bàn đôi xen kẽ Nam – Nữ cho 4 Tổ!');
+    rerender(); showToast('Đã tự động xếp bàn đôi xen kẽ Nam – Nữ cho 4 Tổ!');
   });
 
   const pngBtn = container.querySelector('#btn-seat-png');
   if (pngBtn) pngBtn.addEventListener('click', async () => {
+    await ensureChibiImagesLoaded();
     const cls = getActiveClass(), cv = container.querySelector('#seat-export-canvas');
-    const W = 1360, H = 1040, ctx = cv.getContext('2d');
+    const themeId = cls.chibiTheme || 'pink_aodai', theme = getChibiTheme(themeId);
+    const W = 1520, H = 1160, ctx = cv.getContext('2d');
     cv.width = W; cv.height = H;
-    ctx.fillStyle = '#fffdf7'; ctx.fillRect(0, 0, W, H);
-    drawKawaiiTopScene(ctx, W, { signText: 'Sơ đồ lớp', ribbonText: `SƠ ĐỒ CHỖ NGỒI 4 TỔ • ${cls.className.toUpperCase()} (${cls.schoolName.toUpperCase()})`, teacherName: cls.teacherName, signFill: '#0284c7' });
+    ctx.fillStyle = theme.cardBg; ctx.fillRect(0, 0, W, H);
+    drawKawaiiTopScene(ctx, W, { themeId, cardBg: theme.cardBg, signText: 'Sơ đồ lớp', ribbonText: `SƠ ĐỒ CHỖ NGỒI 4 TỔ • ${cls.className.toUpperCase()} (${cls.schoolName.toUpperCase()})`, teacherName: cls.teacherName, signFill: '#0284c7' });
 
     const byG = [1, 2, 3, 4].map((g) => cls.students.filter((s) => (s.groupNo || 1) === g));
     const maxP = Math.max(2, ...byG.map((a) => Math.ceil(a.length / 2)));
-    const colW = 308, startX = 40;
+    const colW = 346, startX = 42;
     byG.forEach((list, g) => {
-      const x = startX + g * (colW + 16), y = 286, h = 560;
-      roundBox(ctx, x, y, colW, h, 22); ctx.fillStyle = GROUP_BG[g]; ctx.fill(); ctx.strokeStyle = GROUP_BD[g]; ctx.lineWidth = 3; ctx.stroke();
-      ctx.fillStyle = '#122359'; ctx.textAlign = 'center'; ctx.font = '800 24px "Baloo 2", sans-serif';
-      ctx.fillText(`TỔ ${g + 1}`, x + colW / 2, y + 34);
-      const deskH = Math.min(82, Math.floor((h - 60) / maxP) - 8);
+      const x = startX + g * (colW + 18), y = 338, h = 584;
+      roundBox(ctx, x, y, colW, h, 26); ctx.fillStyle = GROUP_BG[g]; ctx.fill(); ctx.strokeStyle = GROUP_BD[g]; ctx.lineWidth = 3.5; ctx.stroke();
+      ctx.fillStyle = '#122359'; ctx.textAlign = 'center'; ctx.font = '800 28px "Baloo 2", sans-serif';
+      ctx.fillText(`TỔ ${g + 1}`, x + colW / 2, y + 38);
+      const deskH = Math.min(88, Math.floor((h - 66) / maxP) - 8);
       for (let p = maxP - 1, row = 0; p >= 0; p--, row++) {
-        const dy = y + 52 + row * (deskH + 8);
-        roundBox(ctx, x + 12, dy, colW - 24, deskH, 14); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.stroke();
+        const dy = y + 56 + row * (deskH + 8);
+        roundBox(ctx, x + 12, dy, colW - 24, deskH, 16); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.stroke();
         [list[p * 2], list[p * 2 + 1]].forEach((st, side) => {
-          ctx.fillStyle = st ? '#0f172a' : '#cbd5e1'; ctx.font = '700 18px "Baloo 2", sans-serif';
+          ctx.fillStyle = st ? '#0f172a' : '#cbd5e1'; ctx.font = '700 20px "Baloo 2", sans-serif';
           const short = st ? `${st.avatar || ''} ${st.name.split(' ').slice(-2).join(' ')}` : 'Trống';
-          ctx.fillText(short, x + 16 + side * ((colW - 32) / 2) + (colW - 32) / 4, dy + deskH / 2 + 6, (colW - 44) / 2);
+          ctx.fillText(short, x + 16 + side * ((colW - 32) / 2) + (colW - 32) / 4, dy + deskH / 2 + 7, (colW - 44) / 2);
         });
       }
     });
-    roundBox(ctx, W - 430, 858, 390, 52, 16); ctx.fillStyle = '#e0f2fe'; ctx.fill(); ctx.strokeStyle = '#0284c7'; ctx.stroke();
-    ctx.fillStyle = '#0369a1'; ctx.font = '800 22px "Baloo 2", sans-serif';
-    ctx.fillText(`BÀN GIÁO VIÊN: ${cls.teacherName}`, W - 235, 891, 365);
-    drawKawaiiMeadowFooter(ctx, W, H, 'Lớp học đoàn kết – Chăm ngoan!');
+    roundBox(ctx, W - 470, 934, 428, 56, 18); ctx.fillStyle = '#e0f2fe'; ctx.fill(); ctx.strokeStyle = '#0284c7'; ctx.stroke();
+    ctx.fillStyle = '#0369a1'; ctx.font = '800 24px "Baloo 2", sans-serif';
+    ctx.fillText(`BÀN GIÁO VIÊN: ${cls.teacherName}`, W - 256, 970, 400);
+    drawKawaiiMeadowFooter(ctx, W, H, 'Lớp học đoàn kết – Chăm ngoan!', themeId);
     showToast(await copyOrShareCard(cv, `So_Do_Cho_Ngoi_${cls.className.replace(/\s+/g, '_')}.png`, 'download'));
   });
 }

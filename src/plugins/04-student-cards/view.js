@@ -1,5 +1,6 @@
-// Individual Kawaii Chibi Student Cards View (Praise, Bé Ngoan, Medicine Log & Periodic TT27/WHO — 0% Tuition/QR)
+// Individual Kawaii Chibi Student Cards View v6.0 (4 Watercolor Themes, Praise, Bé Ngoan, Medicine Log & TT27 — 0% Tuition/QR)
 import { copyOrShareCard, renderStandardCard } from '../../core/card-renderer.js';
+import { CHIBI_THEME_LIST } from '../../core/chibi-assets.js';
 import { composeDistinctClassComments } from '../../core/comment-composer.js';
 import { svgIcon } from '../../core/icons.js';
 import { getActiveClass, mutateRoster } from '../../core/roster-db.js';
@@ -25,6 +26,7 @@ export function mount(container, { showToast, routeParams = {} }) {
     const activeStudent = cls.students[selectedIdx];
     const copiedIds = copiedMap[subMode] || copiedMap.weekly;
     const shortName = activeStudent.name.split(' ').slice(-1)[0];
+    const curTheme = cls.chibiTheme || 'pink_aodai';
     const tab1Label = cls.level === 'mamnon' ? '🌸 1. Phiếu Bé Ngoan & Ăn Ngủ' : '🌸 1. Phiếu Khen Chibi Tuần';
     const tab2Label = cls.level === 'mamnon' ? '📊 2. Sổ Bé Ngoan & WHO' : '📘 2. Kết Quả Định Kỳ (TT27)';
 
@@ -86,6 +88,9 @@ export function mount(container, { showToast, routeParams = {} }) {
             <span style="font-size:12.5px;color:var(--zalo-blue);font-weight:700;">${activeStudent.parentZalo ? `Zalo: ${escHtml(activeStudent.parentZalo)}` : `Bé ${selectedIdx + 1}/${cls.students.length}`}</span>
           </div>
           ${renderStudentEditorFieldsHtml(cls, activeStudent, subMode)}
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;" role="group" aria-label="Chọn mẫu nhân vật Chibi">
+            ${CHIBI_THEME_LIST.map((th) => `<button type="button" class="zaui-seg-pill ${curTheme === th.id && !bwPrint ? 'is-active' : ''}" style="min-height:30px;padding:3px 9px;font-size:12px;" data-chibi-theme="${th.id}">${escHtml(th.label)}</button>`).join('')}
+          </div>
           <div class="edu-canvas-mat">
             <canvas id="st-canvas" style="width:100%;height:auto;border-radius:10px;display:block;"></canvas>
           </div>
@@ -105,6 +110,11 @@ export function mount(container, { showToast, routeParams = {} }) {
     redrawCanvas();
 
     container.querySelectorAll('[data-submode]').forEach((b) => b.addEventListener('click', () => { subMode = b.dataset.submode; render(); }));
+    container.querySelectorAll('[data-chibi-theme]').forEach((b) => b.addEventListener('click', () => {
+      bwPrint = false;
+      mutateRoster((st) => { st.classes.find((x) => x.id === st.activeClassId).chibiTheme = b.dataset.chibiTheme; });
+      render();
+    }));
     container.querySelector('#st-bw-btn').addEventListener('click', () => { bwPrint = !bwPrint; render(); });
     const incBtn = container.querySelector('#st-inc-score-btn');
     if (incBtn) incBtn.addEventListener('click', () => { includeScores = !includeScores; render(); });

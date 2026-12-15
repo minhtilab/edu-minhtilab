@@ -1,4 +1,4 @@
-// Kawaii Chibi Pedagogical Card Builders for Main School Classes (Grade-2 TT27 Strict Compliance + Preschool — 0% Tuition/QR)
+// Kawaii Chibi Pedagogical Card Builders for Main School Classes (Grade-2 TT27 Strict Compliance + 4 Chibi Themes — 0% Tuition/QR)
 import { getClassYm, getEffectiveAbsentDays, getTodayIso } from '../../core/roster-db.js';
 import { formatVnFullDate, pickNonDuplicateComment } from '../../core/seed-data.js';
 import { stripAccentsAscii } from '../../core/vietqr-emv.js';
@@ -13,11 +13,12 @@ export function buildStudentCardSpec(cls, st, idx, { subMode = 'weekly', bwPrint
   const ribbonDate = `${formatVnFullDate(getTodayIso())} • ${cls.className}`;
   const nick = st.nickname ? ` (Bé ${st.nickname})` : '';
   const studentBanner = `🌸 Dành tặng: ${st.name}${nick} • Tổ ${st.groupNo || 1}`;
+  const chibiTheme = cls.chibiTheme || 'pink_aodai';
 
   if (cls.level === 'mamnon') {
     if (subMode === 'medicine') {
       return {
-        topHeader: `${cls.schoolName} • ${cls.className}`,
+        chibiTheme, topHeader: `${cls.schoolName} • ${cls.className}`,
         subHeader: `PHIẾU XÁC NHẬN CHO BÉ UỐNG THUỐC TẠI LỚP • #${String(idx + 1).padStart(2, '0')}`,
         title: `XÁC NHẬN ĐÃ UỐNG THUỐC: ${st.name.toUpperCase()}`,
         signBadge: 'Uống thuốc', signFill: '#0284c7', ribbonDate,
@@ -43,7 +44,7 @@ export function buildStudentCardSpec(cls, st, idx, { subMode = 'weekly', bwPrint
         ? `Thể chất chuẩn WHO: Nặng *${st.weightKg}kg* • Cao *${st.heightCm}cm* (BMI ${who.bmi} — ${who.label})`
         : 'Thể chất chuẩn WHO: Đang cập nhật đợt cân đo định kỳ của lớp';
       return {
-        topHeader: `${cls.schoolName} • ${cls.className}`,
+        chibiTheme, topHeader: `${cls.schoolName} • ${cls.className}`,
         subHeader: `PHIẾU ĐÁNH GIÁ PHÁT TRIỂN THÁNG ${ym.slice(5, 7)}/${ym.slice(0, 4)} • #${String(idx + 1).padStart(2, '0')}`,
         title: `SỔ BÉ NGOAN & THỂ CHẤT: ${st.name.toUpperCase()}`,
         signBadge: 'Sổ Bé Ngoan', signFill: '#059669',
@@ -62,7 +63,7 @@ export function buildStudentCardSpec(cls, st, idx, { subMode = 'weekly', bwPrint
     }
 
     return {
-      topHeader: `${cls.schoolName} • ${cls.className}`,
+      chibiTheme, topHeader: `${cls.schoolName} • ${cls.className}`,
       subHeader: `PHIẾU KHEN BÉ NGOAN & NHẬT KÝ ĂN NGỦ • #${String(idx + 1).padStart(2, '0')}`,
       title: `${st.mnStar !== false ? 'PHIẾU BÉ NGOAN' : 'NHẬT KÝ BÉ'}: ${st.name.toUpperCase()}`,
       signBadge: st.mnStar !== false ? 'Bé Ngoan' : 'Nhật ký bé', signFill: '#ee2a7b', ribbonDate,
@@ -81,7 +82,7 @@ export function buildStudentCardSpec(cls, st, idx, { subMode = 'weekly', bwPrint
 
   if (subMode === 'weekly') {
     return {
-      topHeader: `${cls.schoolName} • ${cls.className}`,
+      chibiTheme, topHeader: `${cls.schoolName} • ${cls.className}`,
       subHeader: `THIỆP KHEN & RÈN LUYỆN HÀNG TUẦN • TỔ ${st.groupNo || 1} • #${String(idx + 1).padStart(2, '0')}`,
       title: `PHIẾU KHEN TUẦN — ${st.name.toUpperCase()}`,
       signBadge: 'Phiếu khen', signFill: '#ee2a7b', ribbonDate, studentBanner,
@@ -114,7 +115,7 @@ export function buildStudentCardSpec(cls, st, idx, { subMode = 'weekly', bwPrint
   lines.push(`Nhận xét của GVCN: ${st.comment || pickNonDuplicateComment(st.levelCode, idx)}`);
 
   return {
-    topHeader: `${cls.schoolName} • ${cls.className}`,
+    chibiTheme, topHeader: `${cls.schoolName} • ${cls.className}`,
     subHeader: `PHIẾU KẾT QUẢ ĐỊNH KỲ RIÊNG • #${String(idx + 1).padStart(2, '0')}`,
     title: `PHIẾU BÁO KẾT QUẢ — ${st.name.toUpperCase()}`,
     signBadge: 'Kết quả học', signFill: '#0068ff', ribbonDate, studentBanner,

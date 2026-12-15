@@ -1,4 +1,4 @@
-// Bundles modular edu-minhtilab v5.0 source into a single self-contained Canvas preview HTML
+// Bundles modular edu-minhtilab v6.0 source + inline base64 Kawaii Chibi WebP sprites into a single Canvas HTML
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -9,6 +9,11 @@ const cssAll = [
   fs.readFileSync('src/styles/brightwheel-components.css', 'utf8'),
   fs.readFileSync('src/styles/print-and-modals.css', 'utf8'),
 ].join('\n');
+
+const inlineChibiAssets = {
+  themes: `data:image/webp;base64,${fs.readFileSync('public/chibi/themes-hd.webp').toString('base64')}`,
+  stickers: `data:image/webp;base64,${fs.readFileSync('public/chibi/stickers-hd.webp').toString('base64')}`,
+};
 
 function stripModuleSyntax(code) {
   return code
@@ -31,6 +36,7 @@ function wrapPlugin(varName, dirName, extraFiles = []) {
 }
 
 const coreJs = [
+  `window.__CHIBI_INLINE_ASSETS = ${JSON.stringify(inlineChibiAssets)};`,
   stripModuleSyntax(fs.readFileSync('src/core/icons.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/safe-dom.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/viet-banks.js', 'utf8')),
@@ -49,6 +55,7 @@ const coreJs = [
   stripModuleSyntax(fs.readFileSync('src/core/column-mapper.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/smart-staging.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/staging-modal-ui.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/chibi-assets.js', 'utf8').replace(/import\.meta/g, '({})')),
   stripModuleSyntax(fs.readFileSync('src/core/card-primitives.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/chibi-character.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/chibi-stickers.js', 'utf8')),
@@ -71,7 +78,7 @@ const html = `<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Sổ Cô Giáo v5.0 — Sổ Chủ Nhiệm Lớp 2, eNetViet & Kawaii Chibi (edu.minhtilab.com)</title>
+    <title>Sổ Cô Giáo v6.0 — Kawaii Chibi Ultra-HD, Lớp 2 & eNetViet (edu.minhtilab.com)</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=Mali:wght@700&display=swap" />
     <style>
 ${cssAll}
@@ -91,4 +98,4 @@ ${coreJs}
 
 fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
 fs.writeFileSync(OUT_PATH, html, 'utf8');
-console.log(`BUNDLED CANVAS PREVIEW v5.0: ${OUT_PATH} (${html.length} bytes)`);
+console.log(`BUNDLED CANVAS PREVIEW v6.0: ${OUT_PATH} (${html.length} bytes)`);

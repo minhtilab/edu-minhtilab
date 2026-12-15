@@ -1,4 +1,5 @@
-// Canvas 2D Primitives (Long-Token Safe Wrap), Theme Palettes & Safari/Firefox/Zalo Share Helper
+// Canvas 2D Primitives (Long-Token Safe Wrap), Theme Palettes & Safari/Firefox/Zalo Gesture-Safe Share Helper
+import { waitForCanvasChibiReady } from './chibi-assets.js';
 import { escHtml, isZaloWebView } from './safe-dom.js';
 
 export function wrapLines(ctx, text, maxWidth) {
@@ -36,12 +37,13 @@ export function wrapLines(ctx, text, maxWidth) {
 }
 
 export function roundBox(ctx, x, y, w, h, r) {
+  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
   ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
   ctx.closePath();
 }
 
@@ -93,18 +95,20 @@ function openZaloHoldSheet(blob, filename) {
 }
 
 export async function copyOrShareCard(canvas, filename, mode = 'auto') {
-  const blobPromise = new Promise((res) => canvas.toBlob(res, 'image/png', 0.92));
+  const blobPromise = waitForCanvasChibiReady(canvas).then(
+    () => new Promise((res) => canvas.toBlob(res, 'image/png', 0.95))
+  );
 
   if ((mode === 'copy' || mode === 'auto') && navigator.clipboard && window.ClipboardItem && !isZaloWebView()) {
     try {
       await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blobPromise })]);
-      return 'Đã sao chép ảnh! Cô sang Zalo bấm Ctrl + V (hoặc Dán) để gửi ngay.';
+      return 'Đã sao chép ảnh nét cao! Cô sang Zalo bấm Ctrl + V (hoặc Dán) để gửi ngay.';
     } catch (_) {
       try {
         const resolved = await blobPromise;
         if (resolved) {
           await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': resolved })]);
-          return 'Đã sao chép ảnh! Cô sang Zalo bấm Ctrl + V (hoặc Dán) để gửi ngay.';
+          return 'Đã sao chép ảnh nét cao! Cô sang Zalo bấm Ctrl + V (hoặc Dán) để gửi ngay.';
         }
       } catch (__) {}
     }

@@ -1,5 +1,6 @@
-// Kawaii Chibi Zalo & eNetViet Card Studio: Daily Homework (Cô Linh Style), Timetable/Menu, Holiday Calendar & Birthdays
+// Kawaii Chibi Zalo & eNetViet Card Studio v6.0: 4 Watercolor Chibi Themes, Dynamic 1..8-Row Layout & Daily Specials
 import { copyOrShareCard, renderStandardCard } from '../../core/card-renderer.js';
+import { CHIBI_THEME_LIST } from '../../core/chibi-assets.js';
 import { shortTeacherBookLabel } from '../../core/chibi-character.js';
 import { SGK_DAILY_TEMPLATES } from '../../core/comment-composer.js';
 import { svgIcon } from '../../core/icons.js';
@@ -39,6 +40,7 @@ export function mount(container, { showToast }) {
 
   function render() {
     const curCls = getActiveClass();
+    const curTheme = curCls.chibiTheme || 'pink_aodai';
     container.innerHTML = `
       <section class="zaui-card" data-webmcp-tool="render_daily_classroom_notice_card">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
@@ -64,17 +66,17 @@ export function mount(container, { showToast }) {
         <section class="zaui-card">
           <div class="zaui-card-title">
             <span>Soạn nội dung (100% chuẩn chính tả Tiếng Việt)</span>
-            <span style="font-size:12px;color:#be185d;font-weight:700;">Tự tô đỏ từ trong (ngoặc) & tên môn</span>
+            <span style="font-size:12px;color:#be185d;font-weight:700;">Co giãn tự động 1..8 bài</span>
           </div>
           ${cardKind === 'daily' ? `
             ${renderDailyIngestToolbarHtml(curCls)}
             <div class="zaui-form-stack">
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                 <label class="zaui-field"><span class="zaui-label">Chữ trên bảng gỗ treo</span><input id="dc-sign" class="zaui-input" value="${escHtml(state.signBadge)}" placeholder="Dặn dò" /></label>
-                <label class="zaui-field"><span class="zaui-label">Tên cô trên bìa sổ xanh</span><input id="dc-book" class="zaui-input" value="${escHtml(state.teacherShort)}" placeholder="Cô Linh" /></label>
+                <label class="zaui-field"><span class="zaui-label">Tên cô trên bìa sổ</span><input id="dc-book" class="zaui-input" value="${escHtml(state.teacherShort)}" placeholder="Cô Linh" /></label>
               </div>
-              <label class="zaui-field"><span class="zaui-label">Băng hồng Thứ / Ngày</span><input id="dc-sub" class="zaui-input" value="${escHtml(state.ribbonDate)}" /></label>
-              <label class="zaui-field"><span class="zaui-label">Các bông hoa dặn dò (Cô duyệt hoặc gõ *từ khóa* / (Bài 28) để tô đỏ nổi bật)</span>
+              <label class="zaui-field"><span class="zaui-label">Băng Thứ / Ngày</span><input id="dc-sub" class="zaui-input" value="${escHtml(state.ribbonDate)}" /></label>
+              <label class="zaui-field"><span class="zaui-label">Các mục dặn dò (Mỗi dòng 1 khung • Gõ 3 dòng tự co khít 3 khung, không để trắng!)</span>
                 <textarea id="dc-lines" class="zaui-textarea" rows="5">${escHtml(state.linesRaw)}</textarea>
               </label>
               <label class="zaui-field"><span class="zaui-label">Lời chúc viết tay dưới bãi cỏ</span><input id="dc-wish" class="zaui-input" value="${escHtml(state.wishText)}" /></label>
@@ -83,8 +85,11 @@ export function mount(container, { showToast }) {
 
         <section class="zaui-card">
           <div class="zaui-card-title">
-            <span>Xem trước thẻ Kawaii Chibi gửi Zalo & eNetViet</span>
-            <span style="font-size:13px;color:var(--teal-save);font-weight:700;">0% lỗi dấu Tiếng Việt</span>
+            <span>Mẫu hoạ sĩ Kawaii Chibi Ultra-HD</span>
+            <span style="font-size:12.5px;color:var(--teal-save);font-weight:700;">1440px sắc nét • 0% lỗi dấu</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;" role="group" aria-label="Chọn mẫu nhân vật Chibi">
+            ${CHIBI_THEME_LIST.map((th) => `<button type="button" class="zaui-seg-pill ${curTheme === th.id && !(cardKind === 'daily' && bwPrint) ? 'is-active' : ''}" style="min-height:32px;padding:4px 10px;font-size:12.5px;" data-chibi-theme="${th.id}">${escHtml(th.label)}</button>`).join('')}
           </div>
           <div class="edu-canvas-mat">
             <canvas id="dc-canvas" style="width:100%;height:auto;border-radius:12px;display:block;"></canvas>
@@ -109,7 +114,7 @@ export function mount(container, { showToast }) {
         title: `${state.signBadge.toUpperCase()} — ${cNow.className.toUpperCase()}`,
         subHeader: state.ribbonDate, lines, wishText: state.wishText,
         footerSign: `Trân trọng — ${cNow.teacherName} (${cNow.className})`,
-        accentColor: activePreset.fg, bwPrint,
+        accentColor: activePreset.fg, chibiTheme: cNow.chibiTheme || 'pink_aodai', bwPrint,
       });
     };
 
@@ -117,6 +122,11 @@ export function mount(container, { showToast }) {
 
     bindDailyIngestAndEnetViet(container, { cls: curCls, state, onUpdated: render, showToast });
     container.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => { cardKind = b.dataset.kind; render(); }));
+    container.querySelectorAll('[data-chibi-theme]').forEach((b) => b.addEventListener('click', () => {
+      bwPrint = false;
+      mutateRoster((st) => { st.classes.find((x) => x.id === st.activeClassId).chibiTheme = b.dataset.chibiTheme; });
+      render();
+    }));
     container.querySelector('#toggle-bw-btn')?.addEventListener('click', () => { bwPrint = !bwPrint; render(); });
     container.querySelectorAll('[data-preset]').forEach((btn) => btn.addEventListener('click', () => {
       const found = presets.find((p) => p.id === btn.dataset.preset);

@@ -1,5 +1,5 @@
-// Offline-First Service Worker for Sổ Cô Giáo v5.0 (edu.minhtilab.com + On-Demand jsDelivr Parser Cache)
-const CACHE_NAME = 'edu-minhtilab-v5.0';
+// Offline-First Service Worker for Sổ Cô Giáo v6.0 (edu.minhtilab.com + Kawaii Chibi HD Atlases + jsDelivr Cache)
+const CACHE_NAME = 'edu-minhtilab-v6.0';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -12,6 +12,8 @@ const PRECACHE_URLS = [
   '/fonts/baloo2-700.woff2',
   '/fonts/baloo2-800.woff2',
   '/fonts/mali-700.woff2',
+  '/chibi/themes-hd.webp',
+  '/chibi/stickers-hd.webp',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-512-maskable.png',
@@ -40,7 +42,12 @@ self.addEventListener('fetch', (event) => {
   const isCdnLib = url.hostname === 'cdn.jsdelivr.net';
   if (!isCdnLib && url.origin !== self.location.origin) return;
 
-  if (isCdnLib || url.pathname.startsWith('/fonts/') || url.pathname.startsWith('/icons/')) {
+  if (
+    isCdnLib ||
+    url.pathname.startsWith('/fonts/') ||
+    url.pathname.startsWith('/icons/') ||
+    url.pathname.startsWith('/chibi/')
+  ) {
     event.respondWith(
       caches.match(request).then((hit) => hit || fetch(request).then((res) => {
         if (res.ok) {

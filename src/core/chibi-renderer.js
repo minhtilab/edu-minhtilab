@@ -1,57 +1,62 @@
-// Kawaii Chibi Card Renderer (Snug Auto-Height + Plump 40px Baloo 2 + Auto-Red Study Keywords + Stickers)
+// Kawaii Chibi Ultra-HD 1440px Card Renderer v6.0: Plump 2-Line Centered Typography, Full-Bleed Banners & Dynamic 1..8-Row Height
 import { copyOrShareCard, roundBox, wrapLines } from './card-primitives.js';
+import { getChibiTheme, registerCanvasChibiJob } from './chibi-assets.js';
 import { drawKawaiiMeadowFooter, drawKawaiiTopScene } from './chibi-character.js';
 import { detectStickerKind, drawFlowerBadge, drawSubjectSticker } from './chibi-stickers.js';
 import { drawRealQrOnCanvas } from './qr-matrix.js';
 
 export { wrapLines, copyOrShareCard };
 
-const ROW_THEMES = [
-  { bg: '#fff8c9', border: '#e9c46a', stitch: '#d4a338', flower: '#ffb703', ring: '#d97706' },
-  { bg: '#e7f4ff', border: '#90caf9', stitch: '#5fa8e8', flower: '#f45b9a', ring: '#db2777' },
-  { bg: '#eefbe1', border: '#b5e08b', stitch: '#84c14b', flower: '#70c11c', ring: '#4d7c0f' },
-  { bg: '#f7ebfd', border: '#d8b4f8', stitch: '#b77ee8', flower: '#b066f8', ring: '#7e22ce' },
-];
-
 const RED_PAT = /(\*[^*]+\*|\([^)]+\)|“[^”]+”|"[^"]+"|★\s*\d+\s*(?:Sao|Hoa)[^\s,.]*|\b\d+\s+(?:dòng(?:\s+thơ)?|bài(?:\s+tập)?|câu|trang|buổi|phút|điểm)(?:\s+(?:cuối|đầu|tiếp))?|Tiếng Việt|Toán|Tiếng Anh|Tự nhiên\s*&\s*Xã hội|Khoa học|Đạo đức|Hoa Bé Ngoan|Hoàn thành xuất sắc|Hoàn thành tốt)/giu;
 
 export function tokenizeHighlightedLine(text = '') {
-  const clean = String(text || '').trim();
-  const segments = [];
+  const clean = String(text || '').trim(), segments = [];
   let last = 0;
   for (const m of clean.matchAll(RED_PAT)) {
-    if (m.index > last) segments.push({ text: clean.slice(last, m.index), hi: false });
+    if (m.index > last) segments.push({ text: clean.slice(last, m.index), hi: false, grp: 0 });
     const raw = m[0].startsWith('*') && m[0].endsWith('*') ? m[0].slice(1, -1) : m[0];
-    segments.push({ text: raw, hi: true });
+    const grp = /^(\(|“|")/.test(raw) && raw.length <= 28 ? m.index + 1 : 0;
+    segments.push({ text: raw, hi: true, grp });
     last = m.index + m[0].length;
   }
-  if (last < clean.length) segments.push({ text: clean.slice(last), hi: false });
-
+  if (last < clean.length) segments.push({ text: clean.slice(last), hi: false, grp: 0 });
   const words = [];
   for (const seg of segments) {
-    for (const p of seg.text.split(/(\s+)/)) if (p) words.push({ text: p, hi: seg.hi });
+    for (const p of seg.text.split(/(\s+)/)) if (p) words.push({ text: p, hi: seg.hi, grp: seg.grp });
   }
   return words;
 }
 
-function layoutRichWords(ctx, text, maxW) {
-  const tokens = tokenizeHighlightedLine(text);
+function trimLineTokens(arr) {
+  let s = 0, e = arr.length;
+  while (s < e && /^\s+$/.test(arr[s].text)) s++;
+  while (e > s && /^\s+$/.test(arr[e - 1].text)) e--;
+  return arr.slice(s, e);
+}
+
+export function layoutRichWords(ctx, text, maxW) {
+  const raw = tokenizeHighlightedLine(text), units = [];
+  for (let i = 0; i < raw.length; i++) {
+    if (raw[i].grp > 0) {
+      const g = raw[i].grp, chunk = [raw[i]];
+      while (i + 1 < raw.length && raw[i + 1].grp === g) chunk.push(raw[++i]);
+      const joined = chunk.map((x) => x.text).join('');
+      if (ctx.measureText(joined).width <= maxW * 0.82) { units.push({ text: joined, hi: chunk[0].hi }); continue; }
+      units.push(...chunk);
+    } else units.push(raw[i]);
+  }
   const lines = [];
   let cur = [], curW = 0;
-  for (const tk of tokens) {
+  for (const tk of units) {
     if (/^\s+$/.test(tk.text) && !cur.length) continue;
     const w = ctx.measureText(tk.text).width;
     if (cur.length && curW + w > maxW && !/^\s+$/.test(tk.text)) {
-      lines.push(cur);
-      cur = [tk];
-      curW = w;
-    } else {
-      cur.push(tk);
-      curW += w;
-    }
+      lines.push(trimLineTokens(cur)); cur = [tk]; curW = w;
+    } else { cur.push(tk); curW += w; }
   }
-  if (cur.length) lines.push(cur);
-  return lines.length ? lines : [[{ text: '', hi: false }]];
+  if (cur.length) lines.push(trimLineTokens(cur));
+  const clean = lines.filter((l) => l.length);
+  return clean.length ? clean : [[{ text: '', hi: false }]];
 }
 
 function inferShortSignTitle(spec) {
@@ -67,109 +72,115 @@ function inferShortSignTitle(spec) {
   return 'Thông báo';
 }
 
+function chooseRowTypography(count, maxChars) {
+  if (maxChars > 130) return { fontPx: 41, lineH: 52, minBoxH: 188 };
+  if (maxChars > 86 || count >= 5) return { fontPx: 47, lineH: 58, minBoxH: 194 };
+  if (count <= 3) return { fontPx: 60, lineH: 71, minBoxH: 220 };
+  return { fontPx: 58, lineH: 68, minBoxH: 208 };
+}
+
 export function renderKawaiiCard(canvas, spec) {
-  const W = 1080;
-  const ctx = canvas.getContext('2d');
-  const hasQr = Boolean(spec.qrPayload);
-  const bullets = (spec.lines || []).filter((s) => String(s).trim()).slice(0, 10);
+  registerCanvasChibiJob(canvas, () => renderKawaiiCard(canvas, spec));
+  const W = 1440, ctx = canvas.getContext('2d');
+  const themeId = spec.chibiTheme || 'pink_aodai', theme = getChibiTheme(themeId);
+  const hasQr = Boolean(spec.qrPayload), hasStu = Boolean(spec.studentBanner);
+  const rawBullets = (spec.lines || []).map((s) => String(s).trim()).filter(Boolean).slice(0, 10);
+  const bullets = rawBullets.length ? rawBullets : ['Cô nhập nội dung dặn dò ở khung bên trái nhé!'];
 
-  canvas.width = W;
-  canvas.height = 1350;
-  ctx.font = '800 39px "Baloo 2", "Be Vietnam Pro", sans-serif';
+  const typo = chooseRowTypography(bullets.length, Math.max(...bullets.map((b) => b.length), 10));
+  const fontSpec = `800 ${typo.fontPx}px "Baloo 2", "Be Vietnam Pro", sans-serif`;
+  const rowX = 30, rowW = W - 60, safeLeft = rowX + 188, safeRight = rowX + rowW - 252;
+  const safeMaxW = safeRight - safeLeft, opticalCenterX = Math.round((safeLeft + safeRight) / 2);
 
-  const rowX = 40, rowW = W - 80, textMaxW = rowW - 306;
+  canvas.width = W; canvas.height = 1400; ctx.font = fontSpec;
   const measured = bullets.map((line) => {
-    const richLines = layoutRichWords(ctx, line, textMaxW);
-    const boxH = Math.max(158, richLines.length * 50 + 50);
-    return { line, richLines, boxH, sticker: detectStickerKind(line) };
+    const wrapW = line.length <= 44 && line.length >= 24 ? Math.round(safeMaxW * 0.76) : safeMaxW;
+    const richLines = layoutRichWords(ctx, line, wrapW);
+    return { line, richLines, boxH: Math.max(typo.minBoxH, richLines.length * typo.lineH + 54), sticker: detectStickerKind(line) };
   });
 
-  const gap = 18;
-  const rowsH = measured.reduce((sum, r) => sum + r.boxH + gap, 0);
-  const stuBanH = spec.studentBanner ? 66 : 0;
-  const qrH = hasQr ? 258 : 0;
-  const H = Math.max(980, 294 + stuBanH + rowsH + qrH + 132);
-  canvas.width = W;
-  canvas.height = H;
-
-  ctx.fillStyle = '#fffdf7';
-  ctx.fillRect(0, 0, W, H);
+  const gap = 18, topY = hasStu ? 378 : 340, qrH = hasQr ? 310 : 0;
+  const rowsTotalH = measured.reduce((sum, r, i) => sum + r.boxH + (i < measured.length - 1 ? gap : 0), 0);
+  const H = topY + rowsTotalH + qrH + 162;
+  canvas.width = W; canvas.height = H;
+  ctx.fillStyle = theme.cardBg; ctx.fillRect(0, 0, W, H);
 
   drawKawaiiTopScene(ctx, W, {
-    signText: inferShortSignTitle(spec),
+    themeId, cardBg: theme.cardBg, signText: inferShortSignTitle(spec),
+    mascotOffsetY: hasStu ? 34 : 6,
     ribbonText: spec.ribbonDate || spec.subHeader || spec.topHeader || '',
     teacherName: spec.teacherShort || spec.footerSign?.replace(/^.*[:—]\s*/, '') || 'Cô Giáo',
-    signFill: spec.signFill || (spec.accentColor === '#059669' ? '#059669' : '#ee2a7b'),
+    signFill: spec.signFill || (spec.accentColor === '#059669' ? '#059669' : theme.signFill),
   });
 
-  let y = 294;
-  if (spec.studentBanner) {
-    roundBox(ctx, 160, y - 4, W - 320, 56, 28);
-    ctx.fillStyle = '#fff0f6'; ctx.fill();
-    ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.save();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#be185d';
-    ctx.font = '800 31px "Baloo 2", "Be Vietnam Pro", sans-serif';
-    ctx.fillText(spec.studentBanner, W / 2, y + 25, W - 350);
-    ctx.restore();
-    y += 66;
+  if (hasStu) {
+    const cleanStu = String(spec.studentBanner).replace(/^[^\p{L}\d★#]+/u, '').trim();
+    const sx = 376, sw = W - 448, sy = 300;
+    roundBox(ctx, sx, sy, sw, 64, 32);
+    ctx.fillStyle = theme.ribbonBg; ctx.fill(); ctx.strokeStyle = theme.ribbonBd; ctx.lineWidth = 3.8; ctx.stroke();
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#be185d'; ctx.font = '800 36px "Baloo 2", "Be Vietnam Pro", sans-serif';
+    ctx.fillText(`★ ${cleanStu}`, sx + sw / 2, sy + 33, sw - 44); ctx.restore();
   }
 
-  ctx.font = '800 39px "Baloo 2", "Be Vietnam Pro", sans-serif';
+  let y = topY;
   measured.forEach((item, idx) => {
-    const th = ROW_THEMES[idx % ROW_THEMES.length];
-    roundBox(ctx, rowX, y, rowW, item.boxH, 42);
-    ctx.fillStyle = th.bg; ctx.fill();
-    ctx.strokeStyle = th.border; ctx.lineWidth = 3.5; ctx.stroke();
+    const th = theme.rows[idx % theme.rows.length];
+    const rowG = ctx.createLinearGradient(0, y, 0, y + item.boxH);
+    rowG.addColorStop(0, th.bgTop); rowG.addColorStop(1, th.bgBot);
 
     ctx.save();
-    ctx.setLineDash([10, 8]);
-    roundBox(ctx, rowX + 9, y + 9, rowW - 18, item.boxH - 18, 34);
-    ctx.strokeStyle = th.stitch; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.shadowColor = 'rgba(90, 53, 29, 0.08)'; ctx.shadowOffsetY = 5; ctx.shadowBlur = 10;
+    roundBox(ctx, rowX, y, rowW, item.boxH, 58); ctx.fillStyle = rowG; ctx.fill();
     ctx.restore();
 
+    roundBox(ctx, rowX, y, rowW, item.boxH, 58);
+    ctx.strokeStyle = th.border; ctx.lineWidth = 4.4; ctx.stroke();
+    ctx.save(); ctx.setLineDash([13, 10]);
+    roundBox(ctx, rowX + 11, y + 11, rowW - 22, item.boxH - 22, 48);
+    ctx.strokeStyle = th.stitch; ctx.lineWidth = 2.8; ctx.stroke(); ctx.restore();
+
     const midY = y + item.boxH / 2;
-    drawFlowerBadge(ctx, rowX + 78, midY, idx + 1, th.flower, th.ring);
+    drawFlowerBadge(ctx, rowX + 98, midY, idx + 1, th.flower, th.ring);
 
-    const blockH = item.richLines.length * 49;
-    let ty = midY - blockH / 2 + 36;
-    ctx.font = '800 39px "Baloo 2", "Be Vietnam Pro", sans-serif';
+    ctx.save();
+    ctx.font = fontSpec; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+    let ty = midY - (item.richLines.length * typo.lineH) / 2 + typo.lineH / 2 + 2;
     for (const rLine of item.richLines) {
-      let tx = rowX + 152;
+      const lineW = rLine.reduce((acc, tk) => acc + ctx.measureText(tk.text).width, 0);
+      let tx = opticalCenterX - lineW / 2;
       for (const tk of rLine) {
-        ctx.fillStyle = tk.hi ? '#d61c38' : '#122359';
-        ctx.fillText(tk.text, tx, ty);
-        tx += ctx.measureText(tk.text).width;
+        const w = ctx.measureText(tk.text).width;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)'; ctx.lineWidth = 6.5; ctx.strokeText(tk.text, tx, ty);
+        ctx.fillStyle = tk.hi ? '#d61c38' : '#122359'; ctx.fillText(tk.text, tx, ty);
+        tx += w;
       }
-      ty += 49;
+      ty += typo.lineH;
     }
+    ctx.restore();
 
-    drawSubjectSticker(ctx, rowX + rowW - 88, midY, item.sticker);
+    drawSubjectSticker(ctx, rowX + rowW - 122, midY, item.sticker, 236);
     y += item.boxH + gap;
   });
 
   if (hasQr) {
-    const qy = y + 2;
-    roundBox(ctx, rowX, qy, rowW, 240, 28);
-    ctx.fillStyle = '#f0fdfa'; ctx.fill();
-    ctx.strokeStyle = '#14b8a6'; ctx.lineWidth = 3.5; ctx.stroke();
-    if (spec.qrPayload.qrString) drawRealQrOnCanvas(ctx, rowX + 24, qy + 20, 200, spec.qrPayload.qrString);
-    const rows = [
+    const qy = y + 4;
+    roundBox(ctx, rowX, qy, rowW, 286, 36);
+    ctx.fillStyle = '#f0fdfa'; ctx.fill(); ctx.strokeStyle = '#14b8a6'; ctx.lineWidth = 4; ctx.stroke();
+    if (spec.qrPayload.qrString) drawRealQrOnCanvas(ctx, rowX + 32, qy + 23, 240, spec.qrPayload.qrString);
+    [
       ['Ngân hàng:', spec.qrPayload.bankLabel, false],
       ['Số tài khoản:', `${spec.qrPayload.account} (${spec.qrPayload.owner})`, false],
       ['Cần thanh toán:', spec.qrPayload.amountText, true],
       ['Nội dung CK:', spec.qrPayload.memo, false],
-    ];
-    rows.forEach(([lbl, val, hi], rIdx) => {
-      const ry = qy + 48 + rIdx * 50;
-      ctx.fillStyle = '#475569'; ctx.font = '700 22px "Baloo 2", sans-serif';
-      ctx.fillText(lbl, rowX + 248, ry);
+    ].forEach(([lbl, val, hi], rIdx) => {
+      const ry = qy + 58 + rIdx * 58;
+      ctx.fillStyle = '#475569'; ctx.font = '700 28px "Baloo 2", sans-serif'; ctx.fillText(lbl, rowX + 304, ry);
       ctx.fillStyle = hi ? '#d61c38' : '#122359';
-      ctx.font = hi ? '800 30px "Baloo 2", sans-serif' : '700 24px "Baloo 2", sans-serif';
-      ctx.fillText(String(val), rowX + 430, ry, rowW - 454);
+      ctx.font = hi ? '800 38px "Baloo 2", sans-serif' : '700 30px "Baloo 2", sans-serif';
+      ctx.fillText(String(val), rowX + 528, ry, rowW - 560);
     });
   }
 
-  drawKawaiiMeadowFooter(ctx, W, H, spec.wishText || 'Chúc các con học tốt!');
+  drawKawaiiMeadowFooter(ctx, W, H, spec.wishText || 'Chúc các con học tốt!', themeId);
 }
