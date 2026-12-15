@@ -76,6 +76,9 @@ function updateTopStatus(saveText = 'Đã tự lưu') {
   const titleEl = document.getElementById('edu-top-cls');
   const subEl = document.getElementById('edu-top-sub');
   const pillEl = document.getElementById('edu-save-pill');
+  const cNow = getActiveClass(), scEl = document.getElementById("edu-side-cls"), snEl = document.getElementById("edu-side-cnt");
+  if (scEl) scEl.textContent = cNow.className;
+  if (snEl) snEl.textContent = `${cNow.students.length} bé`;
   if (titleEl) titleEl.textContent = hdr.main;
   if (subEl) subEl.textContent = hdr.sub;
   if (pillEl) pillEl.innerHTML = `${svgIcon('check', 13)} ${escHtml(saveText)}`;
@@ -105,8 +108,8 @@ async function renderShell() {
 
         <button type="button" class="bw-sidebar-class-pill" data-nav-tab="settings" title="Đổi lớp chính trên trường">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-            <span style="font-weight:700;font-size:14px;">${escHtml(cls.className)}</span>
-            <span style="font-size:11.5px;background:rgba(255,255,255,0.2);padding:2px 8px;border-radius:999px;">${cls.students.length} bé</span>
+            <span id="edu-side-cls" style="font-weight:700;font-size:14px;">${escHtml(cls.className)}</span>
+            <span id="edu-side-cnt" style="font-size:11.5px;background:rgba(255,255,255,0.2);padding:2px 8px;border-radius:999px;">${cls.students.length} bé</span>
           </div>
           <div style="font-size:12px;color:rgba(219,234,254,0.9);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
             ${escHtml(cls.schoolName)}
