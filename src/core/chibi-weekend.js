@@ -1,4 +1,4 @@
-// Standalone 2-Section Weekend Homework Kawaii Chibi Card Renderer v6.2 ([✓] Tasks + Scalloped Cloud ★ Next-Week Prep)
+// Standalone 2-Section Weekend Homework Kawaii Chibi Card Renderer v6.3 ([✓] Tasks + Scalloped Cloud ★ Next-Week Prep)
 import { roundBox } from './card-primitives.js';
 import { renderWeekendMonochrome } from './card-renderer.js';
 import { getChibiSheetsSync, getChibiTheme, registerCanvasChibiJob } from './chibi-assets.js';
@@ -48,7 +48,7 @@ function wrapWkRich(ctx, text, getMaxW, startY, lineH) {
   for (const tk of units) {
     if (/^\s+$/.test(tk.text) && !cur.length) continue;
     const w = ctx.measureText(tk.text).width;
-    if (cur.length && curW + w > getMaxW(curY) && !/^\s+$/.test(tk.text)) {
+    if (cur.length && curW + w > getMaxW(curY) && !/^\s+$/.test(tk.text) && !/^[.,!?;:…)]+$/.test(tk.text)) {
       lines.push(trimWk(cur)); cur = [tk]; curW = w; curY += lineH;
     } else { cur.push(tk); curW += w; }
   }
@@ -114,7 +114,7 @@ export function renderWeekendKawaiiCard(canvas, spec) {
 
   canvas.width = W; canvas.height = 1900; ctx.font = `800 ${uFontPx}px "Baloo 2", "Be Vietnam Pro", sans-serif`;
   const uMeasured = upper.map((ln) => {
-    const rLines = wrapWkRich(ctx, ln, () => (ln.length <= 42 && ln.length >= 24 ? uMaxW * 0.8 : uMaxW), 0, uLineH);
+    const rLines = wrapWkRich(ctx, ln, () => (ln.length <= 42 && ln.length >= 30 ? uMaxW * 0.82 : uMaxW), 0, uLineH);
     return { rLines, boxH: Math.max(uMinH, rLines.length * uLineH + 54), sticker: detectWeekendStickerKind(ln) };
   });
   const uTotalH = uMeasured.reduce((s, r, i) => s + r.boxH + (i < uMeasured.length - 1 ? gap : 0), 0);
@@ -210,4 +210,3 @@ export function renderWeekendKawaiiCard(canvas, spec) {
     ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(dx, dy, 7, 0, Math.PI * 2); ctx.fill();
   }
 }
-

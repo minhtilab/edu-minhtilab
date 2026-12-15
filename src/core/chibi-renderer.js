@@ -1,4 +1,4 @@
-// Kawaii Chibi Ultra-HD 1440px Card Renderer v6.0: Plump 2-Line Centered Typography, Full-Bleed Banners & Dynamic 1..8-Row Height
+// Kawaii Chibi Ultra-HD 1440px Card Renderer v6.3: Plump 2-Line Centered Typography, Full-Bleed Banners & Dynamic 1..8-Row Height
 import { copyOrShareCard, roundBox, wrapLines } from './card-primitives.js';
 import { getChibiTheme, registerCanvasChibiJob } from './chibi-assets.js';
 import { drawKawaiiMeadowFooter, drawKawaiiTopScene } from './chibi-character.js';
@@ -50,7 +50,7 @@ export function layoutRichWords(ctx, text, maxW) {
   for (const tk of units) {
     if (/^\s+$/.test(tk.text) && !cur.length) continue;
     const w = ctx.measureText(tk.text).width;
-    if (cur.length && curW + w > maxW && !/^\s+$/.test(tk.text)) {
+    if (cur.length && curW + w > maxW && !/^\s+$/.test(tk.text) && !/^[.,!?;:…)]+$/.test(tk.text)) {
       lines.push(trimLineTokens(cur)); cur = [tk]; curW = w;
     } else { cur.push(tk); curW += w; }
   }

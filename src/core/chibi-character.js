@@ -1,8 +1,6 @@
-// Painterly Kawaii Chibi Scene Compositor v6.0: Zero-Seam Sky/Meadow, Soft 3-Lobe Scalloped Wooden Board & Brush Heart
+// Painterly Kawaii Chibi Scene Compositor v6.3: Hand-Painted Watercolor Atlases, Soft Scalloped Wooden Board & Pastel Name Pill
 import { roundBox } from './card-primitives.js';
 import { getChibiSheetsSync, getChibiTheme } from './chibi-assets.js';
-
-const INK = '#4e2c16';
 
 export function shortTeacherBookLabel(rawName = '') {
   const clean = String(rawName || 'Cô Giáo').trim().replace(/\s+/g, ' ');
@@ -77,18 +75,19 @@ function drawScallopedWoodenBoard(ctx, wx, wy, ww, wh) {
   ctx.restore();
 }
 
-function drawTeacherNameBook(ctx, cx, cy, label, fillHex) {
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(0.08);
-  roundBox(ctx, -64, -42, 128, 86, 12);
-  ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
-  roundBox(ctx, -64, -34, 124, 80, 11);
-  ctx.fillStyle = fillHex; ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+function drawTeacherNamePill(ctx, cx, cy, label, theme) {
+  ctx.save();
   ctx.font = '800 30px "Baloo 2", "Be Vietnam Pro", sans-serif';
-  ctx.fillText(label, -2, -2, 108);
-  ctx.fillStyle = '#ff9ebb'; ctx.font = '800 21px "Baloo 2", sans-serif';
-  ctx.fillText('♥', -2, 24);
-  ctx.fillStyle = '#ffe5d4'; ctx.beginPath(); ctx.arc(-63, 7, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  const pw = Math.max(168, Math.min(246, Math.round(ctx.measureText(`♥ ${label}`).width + 44))), ph = 52;
+  const x = Math.round(cx - pw / 2), y = Math.round(cy - ph / 2);
+  ctx.shadowColor = 'rgba(90, 53, 29, 0.14)'; ctx.shadowOffsetY = 4; ctx.shadowBlur = 7;
+  roundBox(ctx, x, y, pw, ph, 26);
+  ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.strokeStyle = theme.ribbonBd; ctx.lineWidth = 3.6; ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = theme.signFill;
+  ctx.fillText(`♥ ${label}`, cx, cy + 2, pw - 22);
   ctx.restore();
 }
 
@@ -157,10 +156,10 @@ export function drawKawaiiTopScene(ctx, W, opts = {}) {
 
   if (themesImg) {
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(themesImg, theme.col * 360, 0, 360, 340, 6, mascotY, 376, 355);
+    ctx.drawImage(themesImg, theme.col * 360, 0, 360, 340, 6, mascotY - 12, 372, 351);
     ctx.restore();
   }
-  drawTeacherNameBook(ctx, 198, mascotY + 285, bookLabel, theme.bookFill);
+  drawTeacherNamePill(ctx, 192, mascotY + 314, bookLabel, theme);
 }
 
 export function drawKawaiiMeadowFooter(ctx, W, H, wishText = 'Chúc các con học tốt!', themeId = 'pink_aodai') {

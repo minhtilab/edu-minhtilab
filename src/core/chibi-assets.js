@@ -1,4 +1,4 @@
-// Kawaii Chibi Multi-Theme Registry & Loop-Proof 3-Atlas Loader (themes-hd, stickers-hd, weekend-hd)
+// Kawaii Chibi Multi-Theme Registry & Loop-Proof 3-Atlas Loader v6.3 (Hand-Painted Watercolor Atlases)
 export const CHIBI_THEMES = {
   pink_aodai: {
     id: 'pink_aodai', col: 0, label: '🌸 Cô Giáo Hồng',
@@ -115,9 +115,9 @@ export function ensureChibiImagesLoaded() {
   if (!loadPromise) {
     const hadT = Boolean(cachedThemesImg), hadS = Boolean(cachedStickersImg), hadW = Boolean(cachedWeekendImg);
     loadPromise = Promise.all([
-      cachedThemesImg ? Promise.resolve(cachedThemesImg) : loadOneBrowserImage(resolveAssetUrl('themes', '/chibi/themes-hd.webp')),
-      cachedStickersImg ? Promise.resolve(cachedStickersImg) : loadOneBrowserImage(resolveAssetUrl('stickers', '/chibi/stickers-hd.webp')),
-      cachedWeekendImg ? Promise.resolve(cachedWeekendImg) : loadOneBrowserImage(resolveAssetUrl('weekend', '/chibi/weekend-hd.webp')),
+      cachedThemesImg ? Promise.resolve(cachedThemesImg) : loadOneBrowserImage(resolveAssetUrl('themes', '/chibi/themes-hd.webp?v=6.3')),
+      cachedStickersImg ? Promise.resolve(cachedStickersImg) : loadOneBrowserImage(resolveAssetUrl('stickers', '/chibi/stickers-hd.webp?v=6.3')),
+      cachedWeekendImg ? Promise.resolve(cachedWeekendImg) : loadOneBrowserImage(resolveAssetUrl('weekend', '/chibi/weekend-hd.webp?v=6.3')),
     ]).then(([tImg, sImg, wImg]) => {
       if (tImg) cachedThemesImg = tImg;
       if (sImg) cachedStickersImg = sImg;

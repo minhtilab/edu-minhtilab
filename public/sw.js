@@ -1,5 +1,5 @@
-// Offline-First + Network-First HTML Navigation Service Worker for Sổ Cô Giáo v6.2.0 (3 Kawaii Chibi Atlases)
-const CACHE_NAME = 'edu-minhtilab-v6.2.0';
+// Offline-First + Network-First HTML Navigation Service Worker for Sổ Cô Giáo v6.3.0 (Watercolor Kawaii Chibi Atlases)
+const CACHE_NAME = 'edu-minhtilab-v6.3.0';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -12,9 +12,9 @@ const PRECACHE_URLS = [
   '/fonts/baloo2-700.woff2',
   '/fonts/baloo2-800.woff2',
   '/fonts/mali-700.woff2',
-  '/chibi/themes-hd.webp',
-  '/chibi/stickers-hd.webp',
-  '/chibi/weekend-hd.webp',
+  '/chibi/themes-hd.webp?v=6.3',
+  '/chibi/stickers-hd.webp?v=6.3',
+  '/chibi/weekend-hd.webp?v=6.3',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-512-maskable.png',

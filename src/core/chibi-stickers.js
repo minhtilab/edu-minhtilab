@@ -46,11 +46,9 @@ export function drawRoundedCheckBadge(ctx, cx, cy, fillTop = '#ff5d9e', fillBot 
   ctx.shadowColor = 'transparent';
   ctx.strokeStyle = borderHex; ctx.lineWidth = 4.2; ctx.stroke();
 
-  // Top glossy bevel arc
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x + 20, y + 12); ctx.lineTo(x + sz - 20, y + 12); ctx.stroke();
 
-  // Crisp Plump White Checkmark
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 14.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.beginPath(); ctx.moveTo(cx - 24, cy + 2); ctx.lineTo(cx - 5, cy + 22); ctx.lineTo(cx + 26, cy - 18); ctx.stroke();
   ctx.restore();
@@ -85,8 +83,9 @@ export function detectStickerKind(text = '') {
   if (hasVnTerm(t, 'bữa ăn|ăn hết|ăn trưa|ăn sáng|ăn ngoan|cơm|cháo|thực đơn|canh')) return 'food';
   if (hasVnTerm(t, 'giấc ngủ|ngủ trưa|ngủ sâu|chăn gối')) return 'sleep';
   if (hasVnTerm(t, 'đề\\s*\\d+|ôn tập|kiểm tra|đề ôn|luyện đề')) return 'exam';
+  if (hasVnTerm(t, 'chính tả|tập viết|rèn chữ|chữ viết')) return 'viet';
   if (hasVnTerm(t, 'luyện đọc|đọc lại|đọc thơ|thuộc lòng|kể chuyện|bài thơ|dòng thơ')) return 'reading';
-  if (hasVnTerm(t, 'tiếng việt|chính tả|tập viết|phiếu bài tập|rèn chữ|chữ viết')) return 'viet';
+  if (hasVnTerm(t, 'tiếng việt|phiếu bài tập')) return 'viet';
   if (hasVnTerm(t, 'toán|vbt|phép cộng|phép trừ|phép nhân|phép chia|tính nhẩm|bài\\s*\\d+')) return 'math';
   if (hasVnTerm(t, 'sao|khen|bé ngoan|hoa bé ngoan|vinh danh|tuyên dương|xuất sắc|hoàn thành tốt|tiến bộ|hăng hái')) return 'star';
   return 'backpack';
