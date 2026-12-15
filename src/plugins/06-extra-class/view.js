@@ -1,4 +1,4 @@
-// Standalone Extra-Class Workspace v7.1.1 (Aligned Copy Column, Isolated Backup, Test Cards & VietQR)
+// Standalone Extra-Class Workspace v7.1.2 (Keyboard-Accessible Rows, Aligned Copy Column, Isolated Backup & VietQR)
 import { copyOrShareCard, renderStandardCard } from '../../core/card-renderer.js';
 import { composeDistinctClassComments } from '../../core/comment-composer.js';
 import { svgIcon } from '../../core/icons.js';
@@ -81,7 +81,7 @@ export function mount(container, { showToast }) {
               const isDone = copiedIds.has(st.id);
               const subInfo = `${st.attendedSessions} buổi • Test ${st.testScore || '-'}${st.parentZalo ? ` • Zalo: ${st.parentZalo}` : ''}${st.privateNote ? ` • Riêng: ${st.privateNote}` : ''}`;
               return `<div class="bw-student-row ${i === selectedIdx ? 'is-selected' : ''}">
-                <div class="u-flex-row u-pointer" data-ext-pick="${i}">
+                <div class="u-flex-row u-pointer" role="button" tabindex="0" data-ext-pick="${i}">
                   <span class="bw-stt-badge u-tabular ${isDone ? 'is-done' : 'is-blue'}">${isDone ? svgIcon('check', 14) : String(i + 1).padStart(2, '0')}</span>
                   <div class="u-grow">
                     <div class="edu-st-name">${escHtml(st.name)}</div>
@@ -181,7 +181,11 @@ export function mount(container, { showToast }) {
       render(); showToast('Đã trộn lời nhận xét không trùng cho cả nhóm!');
     });
 
-    container.querySelectorAll('[data-ext-pick]').forEach((el) => el.addEventListener('click', () => { selectedIdx = Number(el.dataset.extPick); render(); }));
+    container.querySelectorAll('[data-ext-pick]').forEach((el) => {
+      const pick = () => { selectedIdx = Number(el.dataset.extPick); render(); };
+      el.addEventListener('click', pick);
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+    });
     container.querySelectorAll('[data-ext-edit]').forEach((b) => b.addEventListener('click', () => openExtraStudentModal(b.dataset.extEdit, render, showToast)));
     for (const [sel, key, isNum] of [['#ex-inp-sess', 'attendedSessions', true], ['#ex-inp-score', 'testScore'], ['#ex-inp-hw', 'hwStatus'], ['#ex-inp-adj', 'feeAdjust', true], ['#ex-inp-adjnote', 'feeAdjustNote'], ['#ex-inp-cmt', 'comment']]) {
       container.querySelector(sel)?.addEventListener('input', (e) => { mutateRoster((st) => { st.extraClasses.find((x) => x.id === st.activeExtraId).students[selectedIdx][key] = isNum ? Number(e.target.value) || 0 : e.target.value.slice(0, 600); }); redraw(); });

@@ -1,4 +1,4 @@
-/* Authentic Brightwheel Periwinkle Sidebar + Solid White Active Pill, Modals & A4 Print Pages v7.1 */
+/* Authentic Brightwheel Periwinkle Sidebar + Solid White Active Pill, Modals & A4 Print Pages v7.1.2 */
 .bw-sidebar-brand {
   display: flex;
   align-items: center;
@@ -36,8 +36,8 @@
   appearance: none;
   width: 100%;
   text-align: left;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1.5px solid rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.16);
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
   border-radius: 12px;
   padding: 10px 12px;
   margin-bottom: 18px;
@@ -48,8 +48,8 @@
 }
 
 .bw-sidebar-class-pill:hover {
-  background: rgba(255, 255, 255, 0.24);
-  border-color: rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.25);
+  border-color: #ffffff;
 }
 
 .bw-sidebar-count {
@@ -80,15 +80,15 @@
 }
 
 .bw-nav-divider {
-  border-top: 1px solid rgba(255, 255, 255, 0.24);
+  border-top: 1px solid rgba(255, 255, 255, 0.28);
   margin: 12px 6px 10px;
   padding-top: 12px;
 }
 
 .bw-nav-btn {
   appearance: none;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid rgba(255, 255, 255, 0.62);
+  background: rgba(255, 255, 255, 0.08);
   width: 100%;
   min-height: 43px;
   text-align: left;
@@ -108,8 +108,8 @@
 }
 
 .bw-nav-btn:hover {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.48);
+  background: rgba(255, 255, 255, 0.2);
+  border-color: #ffffff;
   color: #ffffff;
 }
 

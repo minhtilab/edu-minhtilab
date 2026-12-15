@@ -1,7 +1,14 @@
-// Cloudflare Worker v6.4: IPv6 /48 Fail-Closed Rate-Limiter, Post-Validation Global Upstream Budget & Stream Cap
+// Cloudflare Worker v7.1.2: IPv6 /48 Fail-Closed Rate-Limiter, Hardened /api/* Security Headers & Stream Cap
 const RATE_BUCKET = new Map();
 const MAX_RATE_KEYS = 10_000;
 const WINDOW_MS = 10 * 60 * 1000;
+const WORKER_SEC_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Cache-Control': 'no-store',
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+};
 
 export function scrubAccidentalPii(text = '') {
   return String(text ?? '').trim().slice(0, 800).replace(/\b\d{9,15}\b/g, '[CHE_SO]');
@@ -84,6 +91,7 @@ function isAllowedOriginForRequest(request) {
 function corsHeaders(request) {
   const origin = request.headers.get('Origin') || '';
   return {
+    ...WORKER_SEC_HEADERS,
     'Access-Control-Allow-Origin': isAllowedOriginForRequest(request) ? origin : 'https://edu.minhtilab.com',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
@@ -92,7 +100,7 @@ function corsHeaders(request) {
 }
 
 function jsonResp(body, status = 200, request = null) {
-  const headers = { 'Content-Type': 'application/json; charset=utf-8', Vary: 'Origin' };
+  const headers = { ...WORKER_SEC_HEADERS, 'Content-Type': 'application/json; charset=utf-8', Vary: 'Origin' };
   if (request && isAllowedOriginForRequest(request)) headers['Access-Control-Allow-Origin'] = request.headers.get('Origin');
   return new Response(JSON.stringify(body), { status, headers });
 }
@@ -201,6 +209,6 @@ export default {
     if (url.pathname === '/api/feedback') return handleFeedbackRequest(request, env);
     if (url.pathname === '/api/smart-ocr') return handleSmartOcrRequest(request, env);
     if (env?.ASSETS) return env.ASSETS.fetch(request);
-    return new Response('Not Found', { status: 404 });
+    return new Response('Not Found', { status: 404, headers: WORKER_SEC_HEADERS });
   },
 };

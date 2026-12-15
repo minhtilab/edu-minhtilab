@@ -1,4 +1,4 @@
-// 55-Inch Classroom TV Interactive View v7.0: Clean Semantic Tokens, Accessible Team Controls & Cohesive SVG Icons
+// 55-Inch Classroom TV Interactive View v7.1.2: Fixed Live <progress> Noise Meter, Clean Tokens & Accessible Team Controls
 import { svgIcon } from '../../core/icons.js';
 import { getActiveClass, getTodayIso, isAbsentOnDate, mutateRoster } from '../../core/roster-db.js';
 import { CLASS_SIGNALS, parseCustomQuizBoxes, playTvChime, renderTvModeBodyHtml } from './tv-games.js';
@@ -80,7 +80,7 @@ export function mount(container, { showToast }) {
         }
         const bar = container.querySelector('#tv-noise-bar'), badge = container.querySelector('#tv-noise-lbl');
         if (bar && badge) {
-          bar.style.width = `${noiseDb}%`;
+          bar.value = noiseDb;
           badge.textContent = noiseDb < 38 ? `Lớp rất trật tự (${quietStars} Sao yên lặng)` : noiseDb < 68 ? 'Hơi rì rầm rồi nhé…' : 'Cô mời cả lớp giữ trật tự nào!';
         }
         micRaf = requestAnimationFrame(loop);

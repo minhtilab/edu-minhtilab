@@ -1,4 +1,4 @@
-// Homeroom Roster Hub v7.0: 4-Tile Quick Ribbon, 1-Line Search+Tools Bar, Divided Rows & IME-Safe Vietnamese Live Search
+// Homeroom Roster Hub v7.1.2: 4-Tile Quick Ribbon, 1-Line Search+Tools Bar, Divided Rows & IME-Safe Vietnamese Live Search
 import { svgIcon } from '../../core/icons.js';
 import {
   getActiveClass, getClassYm, getMonthAbsentDates, getTodayIso,
@@ -116,7 +116,7 @@ export function mount(container, { navigateTab, showToast }) {
         <div class="edu-roster-toolbar">
           <div class="edu-search-wrap">
             <span class="edu-search-icon">${svgIcon('search', 16)}</span>
-            <input type="search" id="roster-search-inp" class="zaui-input edu-search-inp" aria-label="Tìm học sinh trong lớp" value="${escHtml(query)}" placeholder="Tìm nhanh họ tên bé, SĐT eNetViet, Mã định danh, Tổ 1–4 hoặc Zalo…" />
+            <input type="search" id="roster-search-inp" class="zaui-input edu-search-inp" aria-label="Tìm học sinh trong lớp" value="${escHtml(query)}" placeholder="Tìm họ tên bé, SĐT eNetViet, Mã ĐD, Tổ 1–4…" />
           </div>
           <div class="u-flex-actions">
             <button type="button" class="zaui-btn zaui-btn-sm ${toolState.mode === 'seating' ? 'zaui-btn-soft' : ''}" aria-expanded="${toolState.mode === 'seating'}" data-quick-action="seating">${svgIcon('users', 14)} Sơ đồ chỗ</button>

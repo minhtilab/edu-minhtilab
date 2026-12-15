@@ -1,4 +1,4 @@
-// Safe HTML Escaping, Unicode NFC, Accessible Dialog Wiring, CSV Formula Guard, TSV Parser & Zalo Detector
+// Safe HTML Escaping, Unicode NFC, Focus-Trapped Accessible Dialog Wiring, CSV Formula Guard, TSV Parser & Zalo Detector v7.1.2
 export function normNfc(val = '') {
   return String(val ?? '').normalize('NFC');
 }
@@ -17,12 +17,30 @@ export function isZaloWebView(ua) {
   return /\bZalo\b|ZaloTheme|ZaloPC/i.test(agent);
 }
 
+const FOCUSABLE_SEL = 'a[href], button:not(:disabled), input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+
 export function wireDialogModal(wrap, onBeforeClose) {
   const prevFocus = typeof document !== 'undefined' ? document.activeElement : null;
   wrap.setAttribute('role', 'dialog');
   wrap.setAttribute('aria-modal', 'true');
+  if (!wrap.hasAttribute('aria-label') && !wrap.hasAttribute('aria-labelledby')) {
+    const titleTxt = wrap.querySelector('h2, h3, .zaui-card-title, .u-sheet-title')?.textContent?.trim();
+    wrap.setAttribute('aria-label', titleTxt || 'Hộp thoại Sổ Cô Giáo');
+  }
   let closed = false;
-  const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+  const onKey = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.key === 'Tab') {
+      const nodes = [...wrap.querySelectorAll(FOCUSABLE_SEL)].filter((el) => !el.closest('.u-hidden'));
+      if (!nodes.length) return;
+      const first = nodes[0], last = nodes[nodes.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !wrap.contains(document.activeElement))) {
+        e.preventDefault(); last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !wrap.contains(document.activeElement))) {
+        e.preventDefault(); first.focus();
+      }
+    }
+  };
   function close() {
     if (closed) return;
     closed = true;

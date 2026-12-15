@@ -1,4 +1,5 @@
-// MinhTiLab Edu Shell v7.1.1 — Brightwheel Periwinkle Studio + CSP-Clean Service Worker Registration
+// MinhTiLab Edu Shell v7.1.2 — Brightwheel Periwinkle Studio, Bilingual /en/ SSG Bridge & CSP-Clean SW
+import { resolveInitialRouteBridge } from './core/geo-bridge.js';
 import { svgIcon } from './core/icons.js';
 import { getRegisteredPlugins } from './core/registry.js';
 import {
@@ -80,6 +81,7 @@ function updateTopStatus(saveText = 'Đã tự lưu') {
 
 async function renderShell() {
   if (typeof activeUnmount === 'function') { try { activeUnmount(); } catch (_) {} activeUnmount = null; }
+  if (typeof document !== 'undefined' && document.documentElement) document.documentElement.lang = 'vi';
   const cls = getActiveClass();
   const currentPlugin = plugins.find((p) => p.id === activeTabId) || plugins[0];
   const schoolPlugins = plugins.filter((p) => !p.isSettings && !p.isExtraClass);
@@ -110,7 +112,7 @@ async function renderShell() {
         <nav class="u-grow">
           <div class="bw-nav-section-lbl">LỚP CHÍNH TRÊN TRƯỜNG</div>
           ${schoolPlugins.map((p) => `
-            <button type="button" class="bw-nav-btn ${p.id === currentPlugin.id ? 'is-active' : ''}" data-nav-tab="${escHtml(p.id)}">
+            <button type="button" class="bw-nav-btn ${p.id === currentPlugin.id ? 'is-active' : ''}" ${p.id === currentPlugin.id ? 'aria-current="page"' : ''} data-nav-tab="${escHtml(p.id)}">
               ${svgIcon(p.icon, 18)}
               <span>${escHtml(p.navLabel.vi)}</span>
             </button>`).join('')}
@@ -118,7 +120,7 @@ async function renderShell() {
           ${extraPlugin ? `
             <div class="bw-nav-divider">
               <div class="bw-nav-section-lbl">CHỨC NĂNG RIÊNG</div>
-              <button type="button" class="bw-nav-btn ${extraPlugin.id === currentPlugin.id ? 'is-active' : ''}" data-nav-tab="${escHtml(extraPlugin.id)}">
+              <button type="button" class="bw-nav-btn ${extraPlugin.id === currentPlugin.id ? 'is-active' : ''}" ${extraPlugin.id === currentPlugin.id ? 'aria-current="page"' : ''} data-nav-tab="${escHtml(extraPlugin.id)}">
                 ${svgIcon(extraPlugin.icon, 18)}
                 <span>${escHtml(extraPlugin.navLabel.vi)}</span>
               </button>
@@ -127,7 +129,7 @@ async function renderShell() {
 
         ${settingsPlugin ? `
           <div class="bw-nav-divider">
-            <button type="button" class="bw-nav-btn ${settingsPlugin.id === currentPlugin.id ? 'is-active' : ''}" data-nav-tab="${escHtml(settingsPlugin.id)}">
+            <button type="button" class="bw-nav-btn ${settingsPlugin.id === currentPlugin.id ? 'is-active' : ''}" ${settingsPlugin.id === currentPlugin.id ? 'aria-current="page"' : ''} data-nav-tab="${escHtml(settingsPlugin.id)}">
               ${svgIcon(settingsPlugin.icon, 18)}
               <span>${escHtml(settingsPlugin.navLabel.vi)}</span>
             </button>
@@ -149,6 +151,7 @@ async function renderShell() {
             <span id="edu-save-pill" class="edu-autosave-pill" role="status" aria-live="polite">${svgIcon('check', 13)} Đã tự lưu</span>
             ${extraPlugin && currentPlugin.id !== 'extra-class' ? `<button type="button" class="zaui-btn zaui-btn-sm u-mobile-only" data-nav-tab="extra-class">${svgIcon('graduation', 15)} Học thêm</button>` : ''}
             <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-soft" id="btn-top-feedback">${svgIcon('chat', 15)} Góp ý</button>
+            <a href="/en/" class="zaui-btn zaui-btn-sm" title="English Architecture & Privacy Overview">EN</a>
             ${currentPlugin.id !== 'settings' ? `<button type="button" class="zaui-btn zaui-btn-sm u-mobile-only" data-nav-tab="settings">${svgIcon('settings', 15)} Cài đặt</button>` : ''}
           </div>
         </header>
@@ -160,7 +163,7 @@ async function renderShell() {
 
     <nav class="edu-bottom-nav" aria-label="Điều hướng di động">
       ${schoolPlugins.map((p) => `
-        <button type="button" class="edu-tab-btn ${p.id === currentPlugin.id ? 'is-active' : ''}" data-nav-tab="${escHtml(p.id)}">
+        <button type="button" class="edu-tab-btn ${p.id === currentPlugin.id ? 'is-active' : ''}" ${p.id === currentPlugin.id ? 'aria-current="page"' : ''} data-nav-tab="${escHtml(p.id)}">
           ${svgIcon(p.icon, 18)}
           <span>${escHtml(p.mobileLabel || p.navLabel.vi)}</span>
         </button>`).join('')}
@@ -209,4 +212,8 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator && location.pr
   });
 }
 
-initRosterDb().then(() => renderShell());
+initRosterDb().then(() => {
+  const bridge = resolveInitialRouteBridge(root, plugins, (tabId) => navigateTab(tabId));
+  activeTabId = bridge.initialTabId;
+  if (!bridge.holdEnglishDoc) renderShell();
+});

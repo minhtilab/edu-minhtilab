@@ -1,13 +1,13 @@
-// 1-Second Web-to-Telegram Teacher Feedback Box v7.1.1 (Baseline-Aligned Submit Row & Touch-Safe Chips)
+// 1-Second Web-to-Telegram Teacher Feedback Box v7.1.2 (Baseline-Aligned Submit Row & Clean Prompt Chips)
 import { svgIcon } from '../../core/icons.js';
 import { getActiveClass } from '../../core/roster-db.js';
 import { escHtml } from '../../core/safe-dom.js';
 
 const PILOT_CHIPS = [
-  'File Excel eNetViet/CSDL trường tôi có cột khác...',
-  'Muốn thêm mẫu phiếu Chibi mới cho Lớp 2...',
-  'Chỗ này bấm trên điện thoại cần gọn hơn...',
-  'Dùng thử cho Lớp 2 rất tiện, cô thích phần...',
+  'File Excel eNetViet/CSDL trường tôi có cột khác:',
+  'Muốn thêm mẫu phiếu Chibi mới cho Lớp 2:',
+  'Chỗ này bấm trên điện thoại cần gọn hơn:',
+  'Dùng thử cho Lớp 2 rất tiện, cô thích phần:',
 ];
 
 export function renderFeedbackBoxHtml() {
@@ -24,7 +24,7 @@ export function renderFeedbackBoxHtml() {
         <input type="text" id="fb-hp-inp" autocomplete="off" tabindex="-1" aria-hidden="true" class="u-hidden" />
         <label class="zaui-field">
           <span class="zaui-label">Cô muốn chỉnh sửa gì để sát nhất với việc chủ nhiệm ở trường?</span>
-          <textarea id="fb-msg-inp" class="zaui-textarea" rows="3" maxlength="800" placeholder="Cô bấm chọn gợi ý bên trên hoặc gõ vài dòng góp ý thực tế nhé..."></textarea>
+          <textarea id="fb-msg-inp" class="zaui-textarea" rows="3" maxlength="800" placeholder="Cô bấm chọn gợi ý bên trên hoặc gõ vài dòng góp ý thực tế nhé…"></textarea>
         </label>
         <div class="u-flex-end-bottom">
           <label class="zaui-field u-grow">
@@ -55,7 +55,7 @@ export function bindFeedbackBoxEvents(container, showToast) {
     const message = (msgEl?.value || '').trim();
     if (message.length < 4) { showToast('Cô hãy bấm 1 gợi ý hoặc gõ vài chữ góp ý nhé!'); return; }
 
-    sendBtn.disabled = true; sendBtn.textContent = 'Đang gửi...';
+    sendBtn.disabled = true; sendBtn.textContent = 'Đang gửi…';
     const cls = getActiveClass();
     try {
       const canCallApi =

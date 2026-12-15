@@ -1,22 +1,24 @@
-// Chrome Built-in AI (Gemini Nano / Prompt API) On-Device Desktop Engine v6.5 — $0 Key, 0-Byte Network Upload, Desktop-Only Guarded
+// Chrome Built-in AI (Gemini Nano / Prompt API) On-Device Desktop Engine v7.1.2 — Memoized Zero-Warning Probe & Desktop Guard
 import { isZaloWebView } from './safe-dom.js';
 
 const CA_MAX_B64_LEN = 2_800_000;
 const CA_VI_DIACRITIC_RE = /[ăâđêôơưáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]/iu;
 const CA_EN_DRIFT_RE = /\b(?:student|progress|excellent|hardworking|classroom|homework|teacher|here is|rewritten)\b/i;
 const CA_FORBIDDEN_OUT_RE = /https?:\/\/|\b\d{8,15}\b|chuyển\s*khoản|học\s*phí|\bstk\b|vietqr/iu;
+const CA_PROBE_TEXT = { expectedInputs: [{ type: 'text', languages: ['en'] }], expectedOutputs: [{ type: 'text', languages: ['en'] }] };
+const CA_PROBE_IMG = { expectedInputs: [{ type: 'text', languages: ['en'] }, { type: 'image' }], expectedOutputs: [{ type: 'text', languages: ['en'] }] };
 const CA_OCR_SCHEMA = {
   type: 'object', required: ['grid', 'lines'], additionalProperties: false,
   properties: { grid: { type: 'array', items: { type: 'array', items: { type: 'string' } } }, lines: { type: 'array', items: { type: 'string' } } },
 };
 const CA_COMMENT_SCHEMA = { type: 'object', required: ['comment'], additionalProperties: false, properties: { comment: { type: 'string' } } };
 const CA_HOMEWORK_SCHEMA = { type: 'object', required: ['lines'], additionalProperties: false, properties: { lines: { type: 'array', items: { type: 'string' } } } };
+let caProbeMemo = { api: null, ua: '', tp: -1, promise: null };
 
 export function isDesktopBrowserEnv(nav = globalThis.navigator) {
   const ua = String(nav?.userAgent || '');
   if (!ua || isZaloWebView(ua) || /Android|iPhone|iPad|iPod|Mobile|CriOS|FxiOS|EdgiOS/i.test(ua)) return false;
-  if (/Macintosh/i.test(ua) && Number(nav?.maxTouchPoints || 0) > 1) return false;
-  return true;
+  return !(/Macintosh/i.test(ua) && Number(nav?.maxTouchPoints || 0) > 1);
 }
 
 export function sanitizeAiPlainText(val = '', maxLen = 280) {
@@ -42,60 +44,46 @@ async function caSafeAvailability(api, opts, ms = 2200) {
   let timer = null;
   try {
     const call = typeof api.availability === 'function' ? api.availability(opts) : api.capabilities?.();
-    const res = await Promise.race([
-      Promise.resolve(call),
-      new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('CA_PROBE_TIMEOUT')), ms); }),
-    ]);
+    const res = await Promise.race([Promise.resolve(call), new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('CA_PROBE_TIMEOUT')), ms); })]);
     return caNormState(res);
   } catch (_) { return 'unavailable'; }
   finally { clearTimeout(timer); }
 }
 
-export async function probeChromeLocalAiStatus(nav = globalThis.navigator) {
-  const isDesktop = isDesktopBrowserEnv(nav);
-  const api = isDesktop ? caGetApi() : null;
-  if (!isDesktop) {
-    return {
-      isDesktop: false, supported: false, textState: 'unavailable', visionState: 'unavailable',
-      labelVi: '⚪ Đang mở trên Điện thoại / iPad / Zalo: Tính năng AI Chrome chỉ chạy trên Máy Tính (hệ thống tự dùng bộ công cụ Offline chuẩn).',
-    };
+export function probeChromeLocalAiStatus(nav = globalThis.navigator, forceRefresh = false) {
+  if (!isDesktopBrowserEnv(nav)) {
+    return Promise.resolve({ isDesktop: false, supported: false, textState: 'unavailable', visionState: 'unavailable', labelVi: '⚪ Đang mở trên Điện thoại / iPad / Zalo: Tính năng AI Chrome chỉ chạy trên Máy Tính (hệ thống tự dùng bộ công cụ Offline chuẩn).' });
   }
+  const api = caGetApi(), ua = String(nav?.userAgent || ''), tp = Number(nav?.maxTouchPoints || 0);
   if (!api) {
-    return {
-      isDesktop: true, supported: false, textState: 'unavailable', visionState: 'unavailable',
-      labelVi: '⚪ Trình duyệt máy tính này chưa bật sẵn Gemini Nano (cần Chrome Máy Tính bản 138+/148+ • Hệ thống tự dùng bộ trộn câu & OCR Offline chuẩn).',
-    };
+    return Promise.resolve({ isDesktop: true, supported: false, textState: 'unavailable', visionState: 'unavailable', labelVi: '⚪ Trình duyệt máy tính này chưa bật sẵn Gemini Nano (cần Chrome Máy Tính bản 138+/148+ • Hệ thống tự dùng bộ trộn câu & OCR Offline chuẩn).' });
   }
-  let textState = await caSafeAvailability(api, { expectedInputs: [{ type: 'text' }], expectedOutputs: [{ type: 'text' }] });
-  if (textState === 'unavailable') textState = await caSafeAvailability(api, undefined);
-  const visionState = await caSafeAvailability(api, { expectedInputs: [{ type: 'text' }, { type: 'image' }], expectedOutputs: [{ type: 'text' }] });
-  const supported = textState !== 'unavailable' || visionState !== 'unavailable';
-  const labelVi = textState === 'available'
-    ? `🟢 Chrome Máy Tính đã sẵn sàng AI cục bộ miễn phí 0đ (${visionState === 'available' ? 'Đọc ảnh + Viết nhận xét' : 'Viết nhận xét & Dặn dò'} • 0% gửi mạng)`
-    : supported
-      ? '🟡 Chrome Máy Tính hỗ trợ AI miễn phí — Cô bấm nút Kích hoạt bên dưới để trình duyệt tải sẵn về máy (1 lần duy nhất).'
-      : '⚪ Máy tính chưa đủ điều kiện phần cứng/dung lượng cho Chrome Gemini Nano — Hệ thống tự dùng bộ công cụ Offline chuẩn.';
-  return { isDesktop: true, supported, textState, visionState, labelVi };
+  if (!forceRefresh && caProbeMemo.promise && caProbeMemo.api === api && caProbeMemo.ua === ua && caProbeMemo.tp === tp) return caProbeMemo.promise;
+  const promise = (async () => {
+    const textState = await caSafeAvailability(api, CA_PROBE_TEXT);
+    const visionState = textState !== 'unavailable' ? await caSafeAvailability(api, CA_PROBE_IMG) : 'unavailable';
+    const supported = textState !== 'unavailable' || visionState !== 'unavailable';
+    const labelVi = textState === 'available'
+      ? `🟢 Chrome Máy Tính đã sẵn sàng AI cục bộ miễn phí 0đ (${visionState === 'available' ? 'Đọc ảnh + Viết nhận xét' : 'Viết nhận xét & Dặn dò'} • 0% gửi mạng)`
+      : supported ? '🟡 Chrome Máy Tính hỗ trợ AI miễn phí — Cô bấm nút Kích hoạt bên dưới để trình duyệt tải sẵn về máy (1 lần duy nhất).'
+        : '⚪ Máy tính chưa đủ điều kiện phần cứng/dung lượng cho Chrome Gemini Nano — Hệ thống tự dùng bộ công cụ Offline chuẩn.';
+    return { isDesktop: true, supported, textState, visionState, labelVi };
+  })();
+  caProbeMemo = { api, ua, tp, promise };
+  return promise;
 }
 
 function caWithTimeout(promise, ms, onAbort) {
   let timer = null;
-  return Promise.race([
-    promise,
-    new Promise((_, rej) => { timer = setTimeout(() => { if (onAbort) onAbort(); rej(new Error('CA_TIMEOUT')); }, ms); }),
-  ]).finally(() => clearTimeout(timer));
+  return Promise.race([promise, new Promise((_, rej) => { timer = setTimeout(() => { if (onAbort) onAbort(); rej(new Error('CA_TIMEOUT')); }, ms); })]).finally(() => clearTimeout(timer));
 }
 
 function caMonitorOpts(onProgress) {
   if (!onProgress) return {};
-  return {
-    monitor(m) {
-      m?.addEventListener?.('downloadprogress', (e) => {
-        const ratio = e?.total > 0 ? e.loaded / e.total : (e?.loaded >= 0 && e?.loaded <= 1 ? e.loaded : 0.5);
-        onProgress(Math.max(0, Math.min(100, Math.round((Number(ratio) || 0) * 100))));
-      });
-    },
-  };
+  return { monitor(m) { m?.addEventListener?.('downloadprogress', (e) => {
+    const ratio = e?.total > 0 ? e.loaded / e.total : (e?.loaded >= 0 && e?.loaded <= 1 ? e.loaded : 0.5);
+    onProgress(Math.max(0, Math.min(100, Math.round((Number(ratio) || 0) * 100))));
+  }); } };
 }
 
 function caParseJsonLoose(rawText = '') {
@@ -108,15 +96,12 @@ export async function warmupChromeLocalAi(onProgress) {
   const st = await probeChromeLocalAiStatus();
   if (!st.isDesktop || !st.supported) return st;
   const api = caGetApi(), ac = new AbortController();
-  const opts = {
-    ...(st.visionState !== 'unavailable' ? { expectedInputs: [{ type: 'text' }, { type: 'image' }], expectedOutputs: [{ type: 'text' }] } : {}),
-    signal: ac.signal, ...caMonitorOpts(onProgress),
-  };
+  const opts = { ...(st.visionState !== 'unavailable' ? { expectedInputs: [{ type: 'text' }, { type: 'image' }], expectedOutputs: [{ type: 'text' }] } : {}), signal: ac.signal, ...caMonitorOpts(onProgress) };
   const createP = api.create(opts);
   createP.then((s) => { if (ac.signal.aborted) try { s?.destroy?.(); } catch (_) {} }, () => {});
   const session = await caWithTimeout(createP, 120_000, () => ac.abort());
   try { if (onProgress) onProgress(100); } finally { try { session?.destroy?.(); } catch (_) {} }
-  return probeChromeLocalAiStatus();
+  return probeChromeLocalAiStatus(globalThis.navigator, true);
 }
 
 function caDataUrlToBlob(dataUrl) {
@@ -142,22 +127,12 @@ export async function tryExtractDocViaChromeAi(safePreview, filename = 'anh_chup
     createP.then((s) => { if (ac.signal.aborted) try { s?.destroy?.(); } catch (_) {} }, () => {});
     session = await caWithTimeout(createP, 12_000, () => ac.abort());
     const promptTxt = 'Đọc chính xác văn bản Tiếng Việt có dấu trong ảnh lớp học này. Nếu là bảng danh sách, tách từng hàng và từng ô vào mảng "grid". Đưa các dòng văn bản rời vào mảng "lines". Chỉ trích xuất chữ thật có trong ảnh.';
-    const raw = await caWithTimeout(
-      session.prompt([{ role: 'user', content: [{ type: 'text', value: promptTxt }, { type: 'image', value: imgSource }] }], { responseConstraint: CA_OCR_SCHEMA, signal: ac.signal }),
-      25_000, () => ac.abort()
-    );
+    const raw = await caWithTimeout(session.prompt([{ role: 'user', content: [{ type: 'text', value: promptTxt }, { type: 'image', value: imgSource }] }], { responseConstraint: CA_OCR_SCHEMA, signal: ac.signal }), 25_000, () => ac.abort());
     const parsed = caParseJsonLoose(raw);
-    const grid = (Array.isArray(parsed?.grid) ? parsed.grid : []).filter(Array.isArray).slice(0, 200)
-      .map((r) => r.slice(0, 32).map((c) => sanitizeAiPlainText(c, 300))).filter((r) => r.some(Boolean));
-    const lines = (Array.isArray(parsed?.lines) ? parsed.lines : []).slice(0, 200)
-      .map((l) => sanitizeAiPlainText(l, 300)).filter((l) => l.length >= 2);
-    const hasReal = grid.some((r) => r.some((c) => /[\p{L}\p{N}]{2,}/u.test(c))) || lines.some((l) => /[\p{L}\p{N}]{2,}/u.test(l));
-    if (!hasReal) return null;
-    return {
-      kind: 'image', previewDataUrl: safePreview, filename, ocrEngine: 'chrome-nano',
-      sheets: [{ name: 'AI Chrome Máy Tính (0% gửi mạng)', path: '', grid, row1Numbers: grid.map((_, i) => i + 1) }],
-      activeSheetIdx: 0, lines: lines.length ? lines : grid.map((r) => r.join(' — ')),
-    };
+    const grid = (Array.isArray(parsed?.grid) ? parsed.grid : []).filter(Array.isArray).slice(0, 200).map((r) => r.slice(0, 32).map((c) => sanitizeAiPlainText(c, 300))).filter((r) => r.some(Boolean));
+    const lines = (Array.isArray(parsed?.lines) ? parsed.lines : []).slice(0, 200).map((l) => sanitizeAiPlainText(l, 300)).filter((l) => l.length >= 2);
+    if (!grid.some((r) => r.some((c) => /[\p{L}\p{N}]{2,}/u.test(c))) && !lines.some((l) => /[\p{L}\p{N}]{2,}/u.test(l))) return null;
+    return { kind: 'image', previewDataUrl: safePreview, filename, ocrEngine: 'chrome-nano', sheets: [{ name: 'AI Chrome Máy Tính (0% gửi mạng)', path: '', grid, row1Numbers: grid.map((_, i) => i + 1) }], activeSheetIdx: 0, lines: lines.length ? lines : grid.map((r) => r.join(' — ')) };
   } catch (_) { return null; }
   finally { try { imgSource?.close?.(); } catch (_) {} try { session?.destroy?.(); } catch (_) {} }
 }

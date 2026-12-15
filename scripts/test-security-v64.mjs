@@ -1,4 +1,4 @@
-// Adversarial Security Regression Suite v6.4.0 — Verifies Closure of All 20 Confirmed Findings + 3 Primitives + All Diff-Audit Fixes
+// Adversarial Security Regression Suite v7.1.2 — Verifies All 20 Confirmed Findings + 3 Primitives + Worker /api/* Security Headers
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
@@ -35,8 +35,9 @@ for (const [pkgPath, meta] of Object.entries(lockJson.packages || {})) {
 const wranglerCfg = fs.readFileSync('wrangler.jsonc', 'utf8');
 assert.ok(wranglerCfg.includes('"workers_dev": false') && wranglerCfg.includes('"preview_urls": false'));
 
-// 2. [F-3f6ee4677b, P2/F-3cbc42fc24, P3/F-1c9b3be4ec] SW Cache Normalization & Verified SHA-384 SRI Hashes (incl. Tesseract Worker & Core)
+// 2. [F-3f6ee4677b, P2/F-3cbc42fc24, P3/F-1c9b3be4ec] SW Cache v7.1.2 Normalization & Verified SHA-384 SRI Hashes
 const swCode = fs.readFileSync('public/sw.js', 'utf8');
+assert.ok(swCode.includes("CACHE_NAME = 'edu-minhtilab-v7.1.2'"));
 assert.ok(!swCode.includes('cdn.jsdelivr.net') && swCode.includes('const cleanKey = `${url.origin}${url.pathname}`') && swCode.includes('MAX_DYNAMIC_ENTRIES'));
 for (const [file, hashPrefix] of [
   ['src/core/doc-media-ingest.js', 'sha384-/1qUCSGwTur9vjf/z9lmu/'],
@@ -83,7 +84,7 @@ assert.equal(isCloudOcrOptedIn(), false);
   assert.throws(() => applyExtraBackupPayload(fullState, homeroomPkg), /INVALID_EXTRA_BACKUP/);
 }
 
-// 5. [F-f09a81aec5, F-2403c8625d] Worker IPv6 /48 Prefix, Fail-Closed Non-Evicting Limiter, Strict Origin & Stream Cap
+// 5. [F-f09a81aec5, F-2403c8625d, v7.1.2 Worker Headers] Worker IPv6 /48 Prefix, Limiter, Strict Origin, Stream Cap & API Security Headers
 assert.equal(normalizeRateKeyIp('2402:800:61c4:1234:aaaa:bbbb:cccc:0001'), '2402:0800:61c4::/48');
 assert.equal(normalizeRateKeyIp('2402:800:61c4:9999::1'), '2402:0800:61c4::/48');
 {
@@ -93,11 +94,24 @@ assert.equal(normalizeRateKeyIp('2402:800:61c4:9999::1'), '2402:0800:61c4::/48')
   assert.equal(checkRateLimit(victimKey, 2, t0 + 2), false);
   for (let i = 0; i < 600; i++) checkRateLimit(`flood_${i}`, 2, t0 + 3);
   assert.equal(checkRateLimit(victimKey, 2, t0 + 4), false);
-  assert.equal((await handleFeedbackRequest(new Request('https://edu.minhtilab.com/api/feedback', { method: 'POST', body: '{"message":"Test"}' }), {})).status, 403);
+
+  const fb403 = await handleFeedbackRequest(new Request('https://edu.minhtilab.com/api/feedback', { method: 'POST', body: '{"message":"Test"}' }), {});
+  assert.equal(fb403.status, 403);
+  assert.equal(fb403.headers.get('X-Content-Type-Options'), 'nosniff');
+  assert.equal(fb403.headers.get('X-Frame-Options'), 'DENY');
+  assert.equal(fb403.headers.get('Cache-Control'), 'no-store');
+  assert.equal(fb403.headers.get('Content-Security-Policy'), "default-src 'none'; frame-ancestors 'none'");
+
+  const fbOpt = await handleFeedbackRequest(new Request('https://edu.minhtilab.com/api/feedback', { method: 'OPTIONS', headers: { Origin: 'https://edu.minhtilab.com' } }), {});
+  assert.equal(fbOpt.status, 204);
+  assert.equal(fbOpt.headers.get('X-Content-Type-Options'), 'nosniff');
+
   assert.equal((await handleFeedbackRequest(new Request('https://edu.minhtilab.com/api/feedback', { method: 'POST', headers: { Origin: 'http://localhost:5173' }, body: '{"message":"Test"}' }), {})).status, 403);
   assert.equal((await handleFeedbackRequest(new Request('https://edu.minhtilab.com/api/feedback', { method: 'POST', headers: { Origin: 'https://edu.minhtilab.com', 'Sec-Fetch-Site': 'cross-site' }, body: '{"message":"Test"}' }), {})).status, 403);
   assert.equal((await handleFeedbackRequest(new Request('https://edu.minhtilab.com/api/feedback', { method: 'POST', headers: { Origin: 'https://edu.minhtilab.com', 'CF-Connecting-IP': '9.9.9.9' }, body: JSON.stringify({ message: 'A'.repeat(20_000) }) }), { TELEGRAM_BOT_TOKEN: 't', TELEGRAM_CHAT_ID: '1' })).status, 413);
-  assert.equal((await handleSmartOcrRequest(new Request('https://edu.minhtilab.com/api/smart-ocr', { method: 'POST', body: '{}' }), {})).status, 403);
+  const ocr403 = await handleSmartOcrRequest(new Request('https://edu.minhtilab.com/api/smart-ocr', { method: 'POST', body: '{}' }), {});
+  assert.equal(ocr403.status, 403);
+  assert.equal(ocr403.headers.get('X-Content-Type-Options'), 'nosniff');
 }
 
 // 6. [F-9f557e93fd, F-2127b3b6c6, F-4987a8363f] Prototype Pollution, Safe IDs & Bounded State Migration
@@ -158,4 +172,4 @@ assert.ok(csvOut.includes(`"Nguyễn Văn A;'=CMD()"`) && csvOut.includes(`"Em n
 assert.ok(csvOut.includes(`"' =WEBSERVICE(B2)"`) && csvOut.includes(`"'+SUM(1,2)"`) && csvOut.includes(`"'|calc"`));
 assert.equal(fs.readFileSync('scripts/generate-geo.mjs', 'utf8').includes('minhtilab-edu-indexnow-2026'), false);
 
-console.log('ALL V6.4.0 SECURITY HARDENING REGRESSION TESTS (20 FINDINGS + 3 PRIMITIVES + ALL DIFF-AUDIT FIXES) PASSED!');
+console.log('ALL V7.1.2 SECURITY HARDENING REGRESSION TESTS (20 FINDINGS + 3 PRIMITIVES + WORKER HEADERS) PASSED!');

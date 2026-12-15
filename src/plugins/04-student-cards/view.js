@@ -1,4 +1,4 @@
-// Individual Kawaii Chibi Student Cards View v7.1.1 (Aligned Copy Column, Framed Roster & Desktop Chrome AI Polisher)
+// Individual Kawaii Chibi Student Cards View v7.1.2 (Keyboard-Accessible Rows, Unclipped CTAs & Desktop Chrome AI Polisher)
 import { copyOrShareCard, renderStandardCard } from '../../core/card-renderer.js';
 import { CHIBI_THEME_LIST } from '../../core/chibi-assets.js';
 import { polishTeacherCommentViaChromeAi } from '../../core/chrome-local-ai.js';
@@ -65,7 +65,7 @@ export function mount(container, { showToast, routeParams = {} }) {
                 : `Tổ ${st.groupNo || 1} • ${st.stars || 0} sao • Mức ${st.levelCode || 'T'}${zaloHint}`;
               return `
               <div class="bw-student-row ${i === selectedIdx ? 'is-selected' : ''}">
-                <div class="u-flex-row u-pointer" data-pick-idx="${i}">
+                <div class="u-flex-row u-pointer" role="button" tabindex="0" data-pick-idx="${i}">
                   <span class="bw-stt-badge ${isDone ? 'is-done' : ''}">${isDone ? svgIcon('check', 15) : String(i + 1).padStart(2, '0')}</span>
                   <div class="u-grow">
                     <div class="edu-st-name">${escHtml(st.name)}${st.nickname ? `<span class="edu-st-nick">(${escHtml(st.nickname)})</span>` : ''}</div>
@@ -126,7 +126,11 @@ export function mount(container, { showToast, routeParams = {} }) {
       render(); showToast('Đã đánh dấu cả lớp Ăn ngoan – Ngủ ngoan (+1 Hoa Bé Ngoan)!');
     });
 
-    container.querySelectorAll('[data-pick-idx]').forEach((el) => el.addEventListener('click', () => { selectedIdx = Number(el.dataset.pickIdx); render(); }));
+    container.querySelectorAll('[data-pick-idx]').forEach((el) => {
+      const pick = () => { selectedIdx = Number(el.dataset.pickIdx); render(); };
+      el.addEventListener('click', pick);
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+    });
     container.querySelector('#st-prev-btn').addEventListener('click', () => { selectedIdx = (selectedIdx - 1 + cls.students.length) % cls.students.length; render(); });
     container.querySelectorAll('[data-tier-idx]').forEach((sel) => sel.addEventListener('change', (e) => {
       const i = Number(sel.dataset.tierIdx);
@@ -154,8 +158,7 @@ export function mount(container, { showToast, routeParams = {} }) {
       const curComp = container.querySelector('#cur-comp')?.value ?? activeStudent.competency ?? '';
       const myAbort = new AbortController();
       activeAiAbort = myAbort;
-      aiBtn.disabled = true;
-      aiBtn.textContent = 'AI Chrome PC đang viết…';
+      aiBtn.disabled = true; aiBtn.textContent = 'AI Chrome PC đang viết…';
       const res = await polishTeacherCommentViaChromeAi({
         level: cls.level, grade: cls.grade || 2, subMode, levelCode: activeStudent.levelCode || 'T',
         studentName: activeStudent.name, competency: curComp, draftComment: initialComment, externalSignal: myAbort.signal,
@@ -165,32 +168,16 @@ export function mount(container, { showToast, routeParams = {} }) {
       const freshCls = getActiveClass(), freshSt = freshCls.students[targetIdx];
       const curBox = container.querySelector('#cur-comment');
       if (freshCls.id !== targetClassId || !freshSt || freshSt.id !== targetStudentId) return;
-      if (curBox && curBox.value !== initialComment) {
-        showToast('Cô vừa gõ sửa nội dung nên hệ thống giữ nguyên chữ cô mới gõ!');
-        render();
-        return;
-      }
+      if (curBox && curBox.value !== initialComment) { showToast('Cô vừa gõ sửa nội dung nên hệ thống giữ nguyên chữ cô mới gõ!'); render(); return; }
       if (res.ok && res.comment) {
-        mutateRoster((st) => {
-          const s = st.classes.find((x) => x.id === targetClassId)?.students.find((x) => x.id === targetStudentId);
-          if (s) s.comment = res.comment;
-        }, { undoLabel: 'Đã trau chuốt nhận xét bằng AI Chrome' });
-        render();
-        showToast('Đã trau chuốt nhận xét bằng AI Chrome ngay trên máy tính (0% gửi mạng)!');
-        return;
+        mutateRoster((st) => { const s = st.classes.find((x) => x.id === targetClassId)?.students.find((x) => x.id === targetStudentId); if (s) s.comment = res.comment; }, { undoLabel: 'Đã trau chuốt nhận xét bằng AI Chrome' });
+        render(); showToast('Đã trau chuốt nhận xét bằng AI Chrome ngay trên máy tính (0% gửi mạng)!'); return;
       }
       const nextSeed = ((freshCls.commentSeed || 0) + 1 + (Date.now() % 17)) % 64;
-      const fallbackCmt = freshCls.level === 'mamnon'
-        ? composeDistinctClassComments(freshCls.students, 'mamnon', nextSeed)[targetIdx]
-        : pickNonDuplicateComment(freshSt.levelCode || 'T', targetIdx + nextSeed);
-      mutateRoster((st) => {
-        const s = st.classes.find((x) => x.id === targetClassId)?.students.find((x) => x.id === targetStudentId);
-        if (s && fallbackCmt) s.comment = fallbackCmt;
-      }, { undoLabel: 'Đã đổi câu nhận xét gợi ý mới' });
+      const fallbackCmt = freshCls.level === 'mamnon' ? composeDistinctClassComments(freshCls.students, 'mamnon', nextSeed)[targetIdx] : pickNonDuplicateComment(freshSt.levelCode || 'T', targetIdx + nextSeed);
+      mutateRoster((st) => { const s = st.classes.find((x) => x.id === targetClassId)?.students.find((x) => x.id === targetStudentId); if (s && fallbackCmt) s.comment = fallbackCmt; }, { undoLabel: 'Đã đổi câu nhận xét gợi ý mới' });
       render();
-      showToast(res.reason === 'NOT_DESKTOP'
-        ? 'Nút AI Chrome chỉ dùng trên Máy Tính PC/Laptop — Đã đổi sang câu gợi ý Offline mới cho cô!'
-        : 'Trình duyệt này chưa bật sẵn Chrome Gemini Nano (xem mục Cài Đặt trên PC) — Đã đổi sang câu gợi ý Offline mới!');
+      showToast(res.reason === 'NOT_DESKTOP' ? 'Nút AI Chrome chỉ dùng trên Máy Tính PC/Laptop — Đã đổi sang câu gợi ý Offline mới cho cô!' : 'Trình duyệt này chưa bật sẵn Chrome Gemini Nano (xem mục Cài Đặt trên PC) — Đã đổi sang câu gợi ý Offline mới!');
     });
 
     const doCopyStudent = async (idx, advance = false) => {

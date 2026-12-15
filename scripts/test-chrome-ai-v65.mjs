@@ -1,4 +1,4 @@
-// v6.5 Regression Suite: Chrome Desktop Built-in AI (Gemini Nano / Prompt API) — Desktop Gate, Zero-Upload OCR, PII Isolation & Race Safety
+// v6.5 + v7.1.2 Regression Suite: Chrome Desktop Built-in AI — Desktop Gate, Memoized Zero-Warning Probe, Zero-Upload OCR & PII Isolation
 import assert from 'node:assert/strict';
 import {
   isDesktopBrowserEnv, polishHomeworkLinesViaChromeAi, polishTeacherCommentViaChromeAi,
@@ -36,7 +36,7 @@ try {
   assert.equal(sanitizeAiPlainText('  =CMD("calc")\u202E\x07  Con chăm ngoan  '), 'CMD("calc") Con chăm ngoan');
   assert.equal(sanitizeAiPlainText('@SUM(A1:A5)'), 'SUM(A1:A5)');
 
-  // 3. Availability Probing: Mobile exclusion, Vision NotSupportedError isolation & Transitional Legacy API
+  // 3. Availability Probing: Mobile exclusion, Memoized Zero-Warning Language Opts & Vision Isolation
   const mobSt = await probeChromeLocalAiStatus(ANDROID_NAV);
   assert.equal(mobSt.isDesktop, false);
   assert.equal(mobSt.supported, false);
@@ -47,18 +47,23 @@ try {
   assert.equal(legacySt.supported, true);
   assert.equal(legacySt.textState, 'downloadable');
 
+  let availCalls = 0;
   setMockEnv(WIN_CHROME_NAV, {
     availability: async (opts) => {
+      availCalls++;
+      assert.deepEqual(opts?.expectedOutputs?.[0]?.languages, ['en']);
       if (opts?.expectedInputs?.some((x) => x.type === 'image')) throw new Error('NotSupportedError');
       return 'available';
     },
   });
   const textOnlySt = await probeChromeLocalAiStatus(WIN_CHROME_NAV);
+  const memoizedSt = await probeChromeLocalAiStatus(WIN_CHROME_NAV);
   assert.equal(textOnlySt.textState, 'available');
   assert.equal(textOnlySt.visionState, 'unavailable');
-  assert.equal(textOnlySt.supported, true);
+  assert.equal(memoizedSt.textState, 'available');
+  assert.equal(availCalls, 2, 'Repeated probeChromeLocalAiStatus on same LanguageModel must reuse memoized result');
 
-  // 4. User-Gesture Warmup Progress Normalization (both byte ratio and 0..1 ratio) + Session Cleanup
+  // 4. User-Gesture Warmup Progress Normalization (both byte ratio and 0..1 ratio) + Session Cleanup + Cache Refresh
   let warmDestroyed = 0, readyFlag = false;
   const pctLog = [];
   setMockEnv(WIN_CHROME_NAV, {
@@ -166,7 +171,7 @@ try {
   assert.equal(abortedRes.reason, 'ABORTED');
   assert.equal(cmtDestroyed, 2);
 
-  // 7. Homework Bullet Polisher & Explicit Desktop-Only UI Disclosures
+  // 7. Homework Bullet Polisher & Explicit Desktop-Only UI Disclosures + Unclipped Chip Labels
   setMockEnv(WIN_CHROME_NAV, {
     availability: async () => 'available',
     create: async () => ({
@@ -182,6 +187,7 @@ try {
   const medEditorHtml = renderStudentEditorFieldsHtml({ level: 'mamnon' }, { comment: 'Đã uống' }, 'medicine');
   const dailyToolbarHtml = renderDailyIngestToolbarHtml({ level: 'tieuhoc' }, 'daily');
   assert.ok(thEditorHtml.includes('btn-chrome-ai-cmt') && thEditorHtml.includes('Chỉ PC'));
+  assert.ok(thEditorHtml.includes('+ Con có ý thức tự giác học tập rất tốt'), 'Quick comment chips must render full Vietnamese sentence without mid-word slice');
   assert.equal(medEditorHtml.includes('btn-chrome-ai-cmt'), false);
   assert.ok(dailyToolbarHtml.includes('dc-chrome-ai-btn') && dailyToolbarHtml.includes('Chỉ PC'));
 } finally {
@@ -189,4 +195,4 @@ try {
   if (origLM === undefined) delete globalThis.LanguageModel; else globalThis.LanguageModel = origLM;
   if (origAi === undefined) delete globalThis.ai; else globalThis.ai = origAi;
 }
-console.log('ALL V6.5 CHROME BUILT-IN AI (DESKTOP-ONLY, ZERO-UPLOAD OCR, PII ISOLATION & ABORT SAFETY) TESTS PASSED!');
+console.log('ALL V7.1.2 CHROME BUILT-IN AI (MEMOIZED ZERO-WARNING PROBE, ZERO-UPLOAD OCR & PII ISOLATION) TESTS PASSED!');

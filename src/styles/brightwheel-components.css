@@ -1,9 +1,9 @@
-/* Brightwheel Quick-Action Cards, Framed Roster Grid & Tactile Resting Borders (WCAG 1.4.11 >= 3:1) v7.1.1 */
+/* Brightwheel Quick-Action Cards, Framed Roster Grid & Tactile Resting Borders (WCAG 1.4.11 >= 3:1) v7.1.2 */
 .edu-quick-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
-@media (max-width: 780px) { .edu-quick-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1120px) { .edu-quick-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .edu-roster-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
-.edu-roster-toolbar .edu-search-wrap { flex: 1; min-width: 240px; margin-bottom: 0; }
+.edu-roster-toolbar .edu-search-wrap { flex: 1; min-width: 260px; margin-bottom: 0; }
 
 .bw-circle-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 10px; }
 
@@ -33,23 +33,24 @@
 .bw-circle-label { font-size: 13.5px; font-weight: 700; color: var(--ink-main); line-height: 1.25; }
 
 .bw-workspace-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
-@media (min-width: 900px) {
-  .bw-workspace-split { grid-template-columns: minmax(0, 1.08fr) minmax(350px, 0.92fr); }
+@media (min-width: 1120px) {
+  .bw-workspace-split { grid-template-columns: minmax(0, 1.06fr) minmax(360px, 0.94fr); }
 }
 
 .zaui-btn {
   appearance: none; border: 1.5px solid var(--border-strong); background: #ffffff; color: var(--ink-main);
   min-height: 42px; padding: 7px 14px; border-radius: 10px; font-family: var(--font-sans);
-  font-size: 13.5px; font-weight: 650; white-space: nowrap;
+  font-size: 13.5px; font-weight: 650; white-space: nowrap; text-decoration: none;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   cursor: pointer; touch-action: manipulation;
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
+.zaui-btn.u-grow { flex: 1 1 auto; min-width: min(100%, max-content); white-space: normal; text-align: center; line-height: 1.25; }
 .zaui-btn:hover:not(:disabled) { border-color: var(--zalo-blue); background: var(--bg-hover); }
 .zaui-btn:disabled { opacity: 0.62; cursor: not-allowed; }
 
 .zaui-btn-primary { background: var(--zalo-blue); border-color: var(--zalo-blue-hover); color: #ffffff; }
-.zaui-btn-primary:hover:not(:disabled) { background: var(--zalo-blue-hover); border-color: #2e3b9e; }
+.zaui-btn-primary:hover:not(:disabled) { background: var(--zalo-blue-hover); border-color: #2e3b9e; color: #ffffff; }
 
 .zaui-btn-soft { background: var(--zalo-blue-soft); border-color: #6474e5; color: #2e3b9e; }
 .zaui-btn-soft:hover:not(:disabled) { background: #dfe5ff; border-color: var(--zalo-blue); }
@@ -61,11 +62,6 @@
 .zaui-btn-icon { min-width: 38px; min-height: 38px; padding: 6px; color: var(--ink-secondary); }
 .u-btn-copy-col { min-width: 114px; }
 
-@media (pointer: coarse) {
-  .zaui-btn, .zaui-btn-sm, .zaui-btn-icon, .zaui-seg-pill, .edu-chip, .edu-seat-slot, .zaui-input, .zaui-select { min-height: 44px; }
-  .zaui-btn-icon { min-width: 44px; }
-}
-
 .zaui-seg-row {
   display: inline-flex; flex-wrap: wrap; gap: 6px; padding: 5px;
   background: var(--bg-subtle); border: 1px solid var(--border-line); border-radius: 12px;
@@ -75,7 +71,7 @@
   appearance: none; border: 1.5px solid var(--border-strong); background: #ffffff; color: var(--ink-secondary);
   min-height: 36px; padding: 6px 13px; border-radius: 9px; font-family: var(--font-sans);
   font-size: 13px; font-weight: 650; white-space: nowrap;
-  display: inline-flex; align-items: center; gap: 6px; cursor: pointer; touch-action: manipulation;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; touch-action: manipulation;
   transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 .zaui-seg-pill:hover { border-color: var(--zalo-blue); color: var(--zalo-blue-hover); background: var(--bg-hover); }
@@ -87,8 +83,9 @@
 .edu-chip-row { display: flex; flex-wrap: wrap; gap: 7px; }
 .edu-chip {
   appearance: none; border: 1.5px solid var(--border-strong); background: #ffffff; color: var(--ink-secondary);
-  min-height: 36px; padding: 5px 12px; border-radius: 999px; font-family: var(--font-sans);
-  font-size: 12.5px; font-weight: 650; display: inline-flex; align-items: center; gap: 5px;
+  min-height: 36px; padding: 6px 12px; border-radius: 11px; font-family: var(--font-sans);
+  font-size: 12.5px; font-weight: 650; line-height: 1.35; text-align: left;
+  display: inline-flex; align-items: center; gap: 5px;
   cursor: pointer; touch-action: manipulation;
 }
 .edu-chip:hover, .edu-chip.is-active { background: var(--zalo-blue-soft); border-color: var(--zalo-blue); color: #2e3b9e; font-weight: 700; }
@@ -121,3 +118,12 @@
 .bw-stt-badge.is-cubby { font-size: 18px; }
 
 .edu-canvas-mat { background: var(--bg-subtle); border: 1.5px solid var(--border-line); border-radius: 14px; padding: 12px; }
+
+@media (max-width: 560px) {
+  .zaui-btn, .zaui-seg-pill { max-width: 100%; white-space: normal; text-align: center; line-height: 1.25; }
+}
+
+@media (pointer: coarse) {
+  .zaui-btn, .zaui-btn-sm, .zaui-btn-icon, .zaui-seg-pill, .edu-chip, .edu-seat-slot, .zaui-input, .zaui-select { min-height: 44px; }
+  .zaui-btn, .zaui-btn-sm, .zaui-btn-icon { min-width: 44px; }
+}

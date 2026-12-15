@@ -1,4 +1,4 @@
-// Build-Time SSG + 8-Gate GEO/WebMCP Engine v7.0 for https://edu.minhtilab.com (Unbroken h1->h2->h3 Hierarchy)
+// Build-Time SSG + 8-Gate GEO/WebMCP Engine v7.1.2 for https://edu.minhtilab.com (Unbroken h1->h2->h3 Hierarchy)
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -137,7 +137,7 @@ for (const p of plugins) {
     const faqHtml = S.faqs.map(([q, a]) => `<section><h3>${esc(q)}</h3><p>${esc(a)}</p></section>`).join('');
     const h2Spec = isVi ? 'Thông số & Cam kết bảo mật' : 'Specifications & Privacy Guarantees';
     const h2Faq = isVi ? 'Câu hỏi thường gặp' : 'Frequently Asked Questions';
-    const bodyHtml = `<main class="edu-main"><article class="zaui-card" data-webmcp-tool="${esc(p.seo.mcpTool.name)}"><h1>${esc(S.h1)}</h1><p>${esc(S.answerFirst)}</p><h2>${h2Spec}</h2><table class="edu-data-table"><thead><tr><th>Spec</th><th>Detail</th></tr></thead><tbody>${specRows}</tbody></table><h2>${h2Faq}</h2>${faqHtml}</article></main>`;
+    const bodyHtml = `<main class="edu-main"><article class="zaui-card" data-plugin-id="${esc(p.id)}" data-webmcp-tool="${esc(p.seo.mcpTool.name)}"><h1>${esc(S.h1)}</h1><p>${esc(S.answerFirst)}</p><h2>${h2Spec}</h2><table class="edu-data-table"><thead><tr><th>Spec</th><th>Detail</th></tr></thead><tbody>${specRows}</tbody></table><h2>${h2Faq}</h2>${faqHtml}</article></main>`;
     writeOut(
       `${lang}/${p.seo.slugs[lang]}/index.html`,
       injectPage({
@@ -154,7 +154,7 @@ writeOut('404.html', fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf8'))
 if (/^[A-Za-z0-9-]{16,128}$/.test(INDEXNOW_KEY)) writeOut(`${INDEXNOW_KEY}.txt`, `${INDEXNOW_KEY}\n`);
 
 const bots = ['Googlebot', 'Bingbot', 'Applebot', 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'Claude-SearchBot', 'GPTBot', 'ClaudeBot', 'Google-Extended'];
-writeOut('robots.txt', ['# MinhTiLab Edu GEO v7.0', ...bots.map((b) => `User-agent: ${b}\nAllow: /\nDisallow: /*?\n`), 'User-agent: *\nAllow: /\nDisallow: /*?\n', `Sitemap: ${fullUrl('sitemap.xml')}`, ''].join('\n'));
+writeOut('robots.txt', ['# MinhTiLab Edu GEO v7.1.2', ...bots.map((b) => `User-agent: ${b}\nAllow: /\nDisallow: /*?\n`), 'User-agent: *\nAllow: /\nDisallow: /*?\n', `Sitemap: ${fullUrl('sitemap.xml')}`, ''].join('\n'));
 
 const xml = sitemapEntries
   .map((e) => `  <url>\n    <loc>${e.loc}</loc>\n    <lastmod>${TODAY}</lastmod>\n    <xhtml:link rel="alternate" hreflang="en" href="${e.en}" />\n    <xhtml:link rel="alternate" hreflang="vi" href="${e.vi}" />\n    <xhtml:link rel="alternate" hreflang="x-default" href="${e.xDef}" />\n  </url>`)

@@ -1,4 +1,4 @@
-// School Homeroom Gradebook CSV, eNetViet/CSDL .xlsx Round-Trip Filler, WHO Growth Tracker & 6-Mode A4 Print Studio v7.1.1
+// School Homeroom Gradebook CSV, eNetViet/CSDL .xlsx Round-Trip Filler, WHO Growth Tracker & 6-Mode A4 Print Studio v7.1.2
 import { composeDistinctClassComments } from '../../core/comment-composer.js';
 import { svgIcon } from '../../core/icons.js';
 import {
@@ -93,8 +93,14 @@ export function mount(container, { showToast }) {
                   </div>
                 </div>
                 <div class="u-flex-actions">
-                  <input type="number" step="0.1" class="zaui-input u-w-num u-tabular" aria-label="Cân nặng kg của ${escHtml(st.name)}" placeholder="Kg" value="${escHtml(st.weightKg || '')}" data-w-idx="${i}" />
-                  <input type="number" step="0.5" class="zaui-input u-w-num u-tabular" aria-label="Chiều cao cm của ${escHtml(st.name)}" placeholder="Cm" value="${escHtml(st.heightCm || '')}" data-h-idx="${i}" />
+                  <label class="edu-unit-wrap">
+                    <input type="number" inputmode="decimal" step="0.1" class="zaui-input edu-unit-inp u-tabular" aria-label="Cân nặng kg của ${escHtml(st.name)}" placeholder="0.0" value="${escHtml(st.weightKg || '')}" data-w-idx="${i}" />
+                    <span class="edu-unit-sfx" aria-hidden="true">kg</span>
+                  </label>
+                  <label class="edu-unit-wrap">
+                    <input type="number" inputmode="decimal" step="0.5" class="zaui-input edu-unit-inp u-tabular" aria-label="Chiều cao cm của ${escHtml(st.name)}" placeholder="0" value="${escHtml(st.heightCm || '')}" data-h-idx="${i}" />
+                    <span class="edu-unit-sfx" aria-hidden="true">cm</span>
+                  </label>
                 </div>
               </div>`;
             }).join('')}

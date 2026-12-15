@@ -1,4 +1,4 @@
-// In-App Technology Introduction v7.0 (4 Real-World Teacher Data Sources Matrix, Desktop Chrome Built-in AI & Privacy FAQ)
+// In-App Technology Introduction v7.1.2 (4 Real-World Teacher Data Sources Matrix, Desktop Chrome Built-in AI & Privacy FAQ)
 import { svgIcon } from '../../core/icons.js';
 
 export const REAL_WORLD_INGEST_MATRIX = [
@@ -31,7 +31,7 @@ export function renderTechFaqSectionHtml() {
         <span>4. Giới Thiệu Công Nghệ Nạp Dữ Liệu Thực Tế & Tương Thích eNetViet / CSDL</span>
         <span class="edu-stat-pill is-blue">Cô duyệt nháp xong mới lưu</span>
       </div>
-      <div class="u-mb-12">
+      <div class="edu-table-scroll u-mb-12">
         <table class="edu-data-table">
           <thead>
             <tr>

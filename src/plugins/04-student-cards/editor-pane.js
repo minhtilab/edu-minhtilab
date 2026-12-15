@@ -1,4 +1,4 @@
-// Right-hand Pedagogical Student Editor Form v7.1.1 (Aligned Multi-Column Inputs + Desktop Chrome Local AI Polisher)
+// Right-hand Pedagogical Student Editor Form v7.1.2 (Full Unclipped Chips + Balanced Score/Preset Select Columns)
 import { COMMENT_CHIPS } from '../../core/comment-composer.js';
 import { validateGrade2Score } from '../../core/grade2-tt27.js';
 import { svgIcon } from '../../core/icons.js';
@@ -32,7 +32,7 @@ function renderCommentFieldHtml(label, val, allowAi) {
 
 export function renderStudentEditorFieldsHtml(cls, st, subMode) {
   const chipsHtml = getQuickChipsForLevel(cls, st)
-    .map((c) => `<button type="button" class="edu-chip" data-add-chip="${escHtml(c)}">+ ${escHtml(c.slice(0, 34))}…</button>`)
+    .map((c) => `<button type="button" class="edu-chip" data-add-chip="${escHtml(c)}">+ ${escHtml(c)}</button>`)
     .join('');
 
   if (cls.level === 'mamnon' && subMode === 'medicine') {
@@ -77,7 +77,7 @@ export function renderStudentEditorFieldsHtml(cls, st, subMode) {
       ${
         subMode === 'periodic'
           ? `<div>
-               <div class="u-grid-3">
+               <div class="u-grid-score-3">
                  <label class="zaui-field"><span class="zaui-label">Điểm Tiếng Việt (1–10)</span>
                    <input id="cur-viet" class="zaui-input u-tabular" inputmode="numeric" value="${escHtml(st.viet || '')}" placeholder="9" />
                  </label>

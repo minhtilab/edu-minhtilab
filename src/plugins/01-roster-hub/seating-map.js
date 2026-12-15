@@ -1,4 +1,4 @@
-// Interactive Vietnamese 4-Group Double-Desk Seating Chart v7.1.1 (Includes Header Close Button + Ultra-HD Chibi PNG Export)
+// Interactive Vietnamese 4-Group Double-Desk Seating Chart v7.1.2 (2-Line Names, Dashed Empty Slots & Ultra-HD Chibi PNG)
 import { copyOrShareCard, roundBox } from '../../core/card-primitives.js';
 import { ensureChibiImagesLoaded, getChibiTheme } from '../../core/chibi-assets.js';
 import { drawKawaiiMeadowFooter, drawKawaiiTopScene } from '../../core/chibi-character.js';
@@ -41,7 +41,7 @@ export function renderSeatingMapHtml(cls, swapSourceId) {
                     ${[a, b].map((slot) => slot ? `
                       <button type="button" class="edu-seat-slot ${swapSourceId === slot.st.id ? 'is-swapping' : ''}" data-seat-id="${escHtml(slot.st.id)}" title="Bấm để đổi chỗ: ${escHtml(slot.st.name)}">
                         ${escHtml(slot.st.name.split(' ').slice(-2).join(' '))}
-                      </button>` : `<div class="edu-seat-slot u-text-muted">Trống</div>`).join('')}
+                      </button>` : `<div class="edu-seat-slot is-empty u-text-muted">Trống</div>`).join('')}
                   </div>
                 </div>`).join('')}
             </div>`;
