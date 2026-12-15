@@ -1,5 +1,5 @@
-// Kawaii Chibi Ultra-HD 1440px Card Renderer v6.4: Linear-Time Highlighting & Bounded Canvas Height
-import { copyOrShareCard, roundBox, wrapLines } from './card-primitives.js';
+// Kawaii Chibi Ultra-HD 1440px Card Renderer v7.1.3: Left-Aligned Crisp Rows, Vector Subject Books & Mipmap Preview
+import { copyOrShareCard, presentCrispPreviewCanvas, roundBox, wrapLines } from './card-primitives.js';
 import { getChibiTheme, registerCanvasChibiJob } from './chibi-assets.js';
 import { drawKawaiiMeadowFooter, drawKawaiiTopScene } from './chibi-character.js';
 import { detectStickerKind, drawFlowerBadge, drawSubjectSticker } from './chibi-stickers.js';
@@ -74,9 +74,9 @@ function inferShortSignTitle(spec) {
 
 function chooseRowTypography(count, maxChars) {
   if (maxChars > 130) return { fontPx: 41, lineH: 52, minBoxH: 188 };
-  if (maxChars > 86 || count >= 5) return { fontPx: 47, lineH: 58, minBoxH: 194 };
-  if (count <= 3) return { fontPx: 60, lineH: 71, minBoxH: 220 };
-  return { fontPx: 58, lineH: 68, minBoxH: 208 };
+  if (maxChars > 86 || count >= 5) return { fontPx: 49, lineH: 60, minBoxH: 196 };
+  if (count <= 3) return { fontPx: 59, lineH: 70, minBoxH: 220 };
+  return { fontPx: 57, lineH: 68, minBoxH: 210 };
 }
 
 export function renderKawaiiCard(canvas, spec) {
@@ -89,13 +89,14 @@ export function renderKawaiiCard(canvas, spec) {
 
   const typo = chooseRowTypography(bullets.length, Math.max(...bullets.map((b) => b.length), 10));
   const fontSpec = `800 ${typo.fontPx}px "Baloo 2", "Be Vietnam Pro", sans-serif`;
-  const rowX = 30, rowW = W - 60, safeLeft = rowX + 188, safeRight = rowX + rowW - 252;
-  const safeMaxW = safeRight - safeLeft, opticalCenterX = Math.round((safeLeft + safeRight) / 2);
+  const rowX = 30, rowW = W - 60, safeLeft = rowX + 184, safeRight = rowX + rowW - 282;
+  const safeMaxW = safeRight - safeLeft;
 
   canvas.width = W; canvas.height = 1400; ctx.font = fontSpec;
   const measured = bullets.map((line) => {
-    const wrapW = line.length <= 44 && line.length >= 24 ? Math.round(safeMaxW * 0.76) : safeMaxW;
-    const richLines = layoutRichWords(ctx, line, wrapW);
+    const parenIdx = line.indexOf('(');
+    const wrapW = parenIdx >= 14 && line.length <= 54 ? Math.max(Math.round(safeMaxW * 0.72), ctx.measureText(line.slice(0, parenIdx).trim()).width + 18) : safeMaxW;
+    const richLines = layoutRichWords(ctx, line, Math.min(safeMaxW, wrapW));
     return { line, richLines, boxH: Math.max(typo.minBoxH, richLines.length * typo.lineH + 54), sticker: detectStickerKind(line) };
   });
 
@@ -141,25 +142,24 @@ export function renderKawaiiCard(canvas, spec) {
     ctx.strokeStyle = th.stitch; ctx.lineWidth = 2.8; ctx.stroke(); ctx.restore();
 
     const midY = y + item.boxH / 2;
-    drawFlowerBadge(ctx, rowX + 98, midY, idx + 1, th.flower, th.ring);
+    drawFlowerBadge(ctx, rowX + 96, midY, idx + 1, th.flower, th.ring);
 
     ctx.save();
     ctx.font = fontSpec; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.miterLimit = 2;
     let ty = midY - (item.richLines.length * typo.lineH) / 2 + typo.lineH / 2 + 2;
-    for (const rLine of item.richLines) {
-      const lineW = rLine.reduce((acc, tk) => acc + ctx.measureText(tk.text).width, 0);
-      let tx = opticalCenterX - lineW / 2;
+    item.richLines.forEach((rLine, lIdx) => {
+      let tx = safeLeft + (lIdx > 0 && rLine[0]?.text.startsWith('(') ? 14 : 0);
       for (const tk of rLine) {
         const w = ctx.measureText(tk.text).width;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)'; ctx.lineWidth = 6.5; ctx.strokeText(tk.text, tx, ty);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.90)'; ctx.lineWidth = 6.5; ctx.strokeText(tk.text, tx, ty);
         ctx.fillStyle = tk.hi ? '#d61c38' : '#122359'; ctx.fillText(tk.text, tx, ty);
         tx += w;
       }
       ty += typo.lineH;
-    }
+    });
     ctx.restore();
 
-    drawSubjectSticker(ctx, rowX + rowW - 122, midY, item.sticker, 236);
+    drawSubjectSticker(ctx, rowX + rowW - 144, midY, item.sticker, 242);
     y += item.boxH + gap;
   });
 
@@ -183,4 +183,5 @@ export function renderKawaiiCard(canvas, spec) {
   }
 
   drawKawaiiMeadowFooter(ctx, W, H, spec.wishText || 'Chúc các con học tốt!', themeId);
+  presentCrispPreviewCanvas(canvas);
 }

@@ -1,5 +1,5 @@
-// 3 Viral Classroom Visual Card Renderers v6.4: Bounded Dynamic Height Timetable / Menu, Holiday Calendar & Birthday Poster
-import { roundBox, wrapLines } from './card-primitives.js';
+// 3 Viral Classroom Visual Card Renderers v7.1.3: Bounded Dynamic Height Timetable / Menu, Holiday Calendar & Birthday Poster
+import { presentCrispPreviewCanvas, roundBox, wrapLines } from './card-primitives.js';
 import { getChibiTheme, registerCanvasChibiJob } from './chibi-assets.js';
 import { drawKawaiiMeadowFooter, drawKawaiiTopScene } from './chibi-character.js';
 
@@ -60,6 +60,7 @@ export function renderGridScheduleCard(canvas, opts) {
   }
 
   drawKawaiiMeadowFooter(ctx, W, H, wishText, chibiTheme);
+  presentCrispPreviewCanvas(canvas);
 }
 
 export function renderHolidayCalendarCard(canvas, opts) {
@@ -127,6 +128,7 @@ export function renderHolidayCalendarCard(canvas, opts) {
   });
 
   drawKawaiiMeadowFooter(ctx, W, H, wishText, chibiTheme);
+  presentCrispPreviewCanvas(canvas);
 }
 
 export function renderBirthdayMonthCard(canvas, opts) {
@@ -180,4 +182,5 @@ export function renderBirthdayMonthCard(canvas, opts) {
   });
 
   drawKawaiiMeadowFooter(ctx, W, H, wishText, chibiTheme);
+  presentCrispPreviewCanvas(canvas);
 }

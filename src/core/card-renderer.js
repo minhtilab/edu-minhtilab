@@ -1,5 +1,5 @@
-// Unified Card Renderer v6.4: Kawaii Chibi Default + Crisp B&W School Laser Print Mode (Bounded Canvas Height)
-import { copyOrShareCard, getCardPalette, roundBox, wrapLines } from './card-primitives.js';
+// Unified Card Renderer v7.1.3: Kawaii Chibi Default + Crisp B&W School Laser Print Mode (Bounded Canvas Height & Mipmap Preview)
+import { copyOrShareCard, getCardPalette, presentCrispPreviewCanvas, roundBox, wrapLines } from './card-primitives.js';
 import { renderKawaiiCard } from './chibi-renderer.js';
 import { drawRealQrOnCanvas } from './qr-matrix.js';
 
@@ -47,6 +47,7 @@ export function renderWeekendMonochrome(canvas, spec) {
   }
   ctx.fillRect(boxX, H - 82, boxW, 2);
   ctx.font = '700 21px "Be Vietnam Pro", sans-serif'; ctx.fillText(String(spec.footerSign || '').slice(0, 140), boxX, H - 46);
+  presentCrispPreviewCanvas(canvas);
 }
 
 export function renderStandardCard(canvas, spec) {
@@ -117,4 +118,5 @@ export function renderStandardCard(canvas, spec) {
   }
   ctx.fillStyle = '#000000'; ctx.fillRect(boxX, footerY, boxW, 2);
   ctx.font = '700 22px "Be Vietnam Pro", sans-serif'; ctx.fillText(String(spec.footerSign || '').slice(0, 140), boxX + 2, footerY + 38, boxW - 12);
+  presentCrispPreviewCanvas(canvas);
 }

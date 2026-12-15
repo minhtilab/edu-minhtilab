@@ -1,4 +1,4 @@
-// Canvas 2D Primitives (Long-Token Safe Wrap), Theme Palettes & Safari/Firefox/Zalo Gesture-Safe Share Helper
+// Canvas 2D Primitives (Long-Token Safe Wrap), Multi-Step Mipmap Preview & Safari/Firefox/Zalo Gesture-Safe Share Helper
 import { waitForCanvasChibiReady } from './chibi-assets.js';
 import { escHtml, isZaloWebView, wireDialogModal } from './safe-dom.js';
 
@@ -45,6 +45,62 @@ export function roundBox(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, rr);
   ctx.arcTo(x, y, x + w, y, rr);
   ctx.closePath();
+}
+
+export function presentCrispPreviewCanvas(canvas) {
+  if (!canvas) return;
+  canvas.__hdCanvas = null;
+  if (typeof document === 'undefined' || !canvas.isConnected) return;
+  const cssW = canvas.clientWidth || 0;
+  if (!cssW) {
+    if (typeof requestAnimationFrame === 'function' && !canvas.__rafMip) {
+      canvas.__rafMip = 1;
+      requestAnimationFrame(() => {
+        canvas.__rafMip = 0;
+        if (canvas.isConnected && !canvas.__hdCanvas && canvas.clientWidth > 0) presentCrispPreviewCanvas(canvas);
+      });
+    }
+    return;
+  }
+  const dpr = Math.min(3, Math.max(1, (typeof window !== 'undefined' && window.devicePixelRatio) || 1));
+  const srcW = canvas.width, srcH = canvas.height, targetW = Math.round(cssW * dpr);
+  if (targetW < 120 || targetW >= srcW * 0.86) return;
+
+  const hd = document.createElement('canvas');
+  hd.width = srcW; hd.height = srcH;
+  hd.getContext('2d').drawImage(canvas, 0, 0);
+  canvas.__hdCanvas = hd;
+
+  let cur = hd, curW = srcW, curH = srcH;
+  while (curW > targetW * 1.65) {
+    const nw = Math.max(targetW, Math.round(curW * 0.5)), nh = Math.max(1, Math.round((srcH * nw) / srcW));
+    const step = document.createElement('canvas');
+    step.width = nw; step.height = nh;
+    const sctx = step.getContext('2d');
+    sctx.imageSmoothingEnabled = true; sctx.imageSmoothingQuality = 'high';
+    sctx.drawImage(cur, 0, 0, curW, curH, 0, 0, nw, nh);
+    cur = step; curW = nw; curH = nh;
+  }
+  const targetH = Math.max(1, Math.round((srcH * targetW) / srcW));
+  canvas.width = targetW; canvas.height = targetH;
+  const dctx = canvas.getContext('2d');
+  dctx.imageSmoothingEnabled = true; dctx.imageSmoothingQuality = 'high';
+  dctx.drawImage(cur, 0, 0, curW, curH, 0, 0, targetW, targetH);
+  if (typeof ResizeObserver === 'function' && !canvas.__mipRo) {
+    const ro = new ResizeObserver(() => {
+      if (!canvas.isConnected) { ro.disconnect(); canvas.__mipRo = null; return; }
+      const src = canvas.__hdCanvas;
+      if (!src || !canvas.clientWidth) return;
+      const nextW = Math.round(canvas.clientWidth * Math.min(3, Math.max(1, window.devicePixelRatio || 1)));
+      if (Math.abs(nextW - canvas.width) >= 8) {
+        canvas.width = src.width; canvas.height = src.height;
+        canvas.getContext('2d').drawImage(src, 0, 0);
+        presentCrispPreviewCanvas(canvas);
+      }
+    });
+    ro.observe(canvas);
+    canvas.__mipRo = ro;
+  }
 }
 
 export function getCardPalette(accentHex = '#0068ff', bw = false) {
@@ -96,7 +152,7 @@ function openZaloHoldSheet(blob, filename) {
 
 export async function copyOrShareCard(canvas, filename, mode = 'auto') {
   const blobPromise = waitForCanvasChibiReady(canvas).then(
-    () => new Promise((res) => canvas.toBlob(res, 'image/png', 0.95))
+    () => new Promise((res) => (canvas.__hdCanvas || canvas).toBlob(res, 'image/png', 0.95))
   );
 
   if ((mode === 'copy' || mode === 'auto') && navigator.clipboard && window.ClipboardItem && !isZaloWebView()) {

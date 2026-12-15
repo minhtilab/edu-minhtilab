@@ -57,7 +57,7 @@ const toks = tokenizeHighlightedLine('Luyện đọc lại bài “ Mẹ ” và
 assert.ok(toks.some((t) => t.hi && t.text === 'Mẹ') && toks.some((t) => t.hi && t.text === 'cuối'));
 for (const [txt, exp] of [
   ['Hoàn thành VBT Toán ( Bài 28 )', 'math'], ['Luyện đọc lại bài “ Mẹ ”', 'reading'],
-  ['Hoàn thành phiếu bài tập Tiếng Việt.', 'viet'], ['Hoàn thành đề ôn tập Toán (Đề 1).', 'exam'],
+  ['Hoàn thành phiếu bài tập Tiếng Việt.', 'viet'], ['Hoàn thành vở Tập viết (trang 31).', 'writing'], ['Viết hai khổ thơ vào vở Dặn dò.', 'notebook_heart'], ['Hoàn thành đề ôn tập Toán (Đề 1).', 'exam'],
   ['Đạt 5 Sao thi đua', 'star'], ['Thực đơn cơm trưa', 'food'], ['Uống sữa buổi xế', 'milk'],
   ['Cho bé uống thuốc', 'medicine'], ['Ngủ trưa sâu giấc', 'sleep'], ['Mang đủ đồ dùng', 'backpack'],
 ]) {

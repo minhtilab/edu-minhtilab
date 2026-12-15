@@ -1,5 +1,5 @@
-// Offline-First + Normalized Cache-Key Service Worker for Sổ Cô Giáo v7.1.2 (Same-Origin Only, Bounded Cache)
-const CACHE_NAME = 'edu-minhtilab-v7.1.2';
+// Offline-First + Normalized Cache-Key Service Worker for Sổ Cô Giáo v7.1.3 (Same-Origin Only, Bounded Cache)
+const CACHE_NAME = 'edu-minhtilab-v7.1.3';
 const MAX_DYNAMIC_ENTRIES = 48;
 const PRECACHE_URLS = [
   '/',

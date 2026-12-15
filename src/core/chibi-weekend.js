@@ -1,5 +1,5 @@
-// Standalone 2-Section Weekend Homework Kawaii Chibi Card Renderer v6.4 (Linear-Time Regex & Bounded Height)
-import { roundBox } from './card-primitives.js';
+// Standalone 2-Section Weekend Homework Kawaii Chibi Card Renderer v7.1.3 (Crisp Vector Books & Mipmap Preview)
+import { presentCrispPreviewCanvas, roundBox } from './card-primitives.js';
 import { renderWeekendMonochrome } from './card-renderer.js';
 import { getChibiSheetsSync, getChibiTheme, registerCanvasChibiJob } from './chibi-assets.js';
 import { drawKawaiiMeadowFooter } from './chibi-character.js';
@@ -110,7 +110,7 @@ export function renderWeekendKawaiiCard(canvas, spec) {
 
   const dense = upper.length + prep.length >= 7;
   const uFontPx = dense ? 49 : 57, uLineH = dense ? 60 : 68, uMinH = dense ? 188 : 210, pFontPx = dense ? 43 : 49, pLineH = dense ? 54 : 61;
-  const rowX = 30, rowW = W - 60, textX = rowX + 178, uMaxW = rowW - 426, topY = 350, gap = 20;
+  const rowX = 30, rowW = W - 60, textX = rowX + 178, uMaxW = rowW - 456, topY = 350, gap = 20;
 
   canvas.width = W; canvas.height = 1900; ctx.font = `800 ${uFontPx}px "Baloo 2", "Be Vietnam Pro", sans-serif`;
   const uMeasured = upper.map((ln) => {
@@ -154,7 +154,7 @@ export function renderWeekendKawaiiCard(canvas, spec) {
     ctx.save(); ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     let ty = midY - (it.rLines.length * uLineH) / 2 + uLineH / 2 + 2;
     it.rLines.forEach((rLn, lIdx) => {
-      let tx = textX + (lIdx > 0 && rLn[0]?.text.startsWith('(') ? 24 : 0);
+      let tx = textX + (lIdx > 0 && rLn[0]?.text.startsWith('(') ? 20 : 0);
       for (const tk of rLn) {
         const w = ctx.measureText(tk.text).width;
         ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 6; ctx.strokeText(tk.text, tx, ty);
@@ -163,11 +163,11 @@ export function renderWeekendKawaiiCard(canvas, spec) {
       ty += uLineH;
     });
     ctx.restore();
-    drawWeekendSticker(ctx, rowX + rowW - 126, midY, it.sticker, 238);
+    drawWeekendSticker(ctx, rowX + rowW - 142, midY, it.sticker, 242);
     y += it.boxH + gap;
   });
 
-  if (!prep.length) { drawKawaiiMeadowFooter(ctx, W, H, spec.wishText || 'Chúc các con cuối tuần vui vẻ!', wkTheme === 'student_duo' ? 'pink_aodai' : wkTheme); return; }
+  if (!prep.length) { drawKawaiiMeadowFooter(ctx, W, H, spec.wishText || 'Chúc các con cuối tuần vui vẻ!', wkTheme === 'student_duo' ? 'pink_aodai' : wkTheme); presentCrispPreviewCanvas(canvas); return; }
 
   ctx.fillStyle = '#7ed147';
   ctx.beginPath(); ctx.moveTo(0, H - 230); ctx.quadraticCurveTo(W * 0.5, H - 140, W, H - 235); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
@@ -209,4 +209,5 @@ export function renderWeekendKawaiiCard(canvas, spec) {
     for (let i = 0; i < 5; i++) { const a = (i * Math.PI * 2) / 5; ctx.beginPath(); ctx.arc(dx + Math.cos(a) * 12, dy + Math.sin(a) * 12, 8, 0, Math.PI * 2); ctx.fill(); }
     ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(dx, dy, 7, 0, Math.PI * 2); ctx.fill();
   }
+  presentCrispPreviewCanvas(canvas);
 }

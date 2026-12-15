@@ -1,4 +1,4 @@
-// Kawaii Chibi Multi-Theme Registry & Loop-Proof 3-Atlas Loader v6.4 (Hand-Painted Watercolor Atlases)
+// Kawaii Chibi Multi-Theme Registry & Loop-Proof 3-Atlas Loader v7.1.3 (Hand-Painted Mascot Atlases + Vector Book Registry)
 export const CHIBI_THEMES = {
   pink_aodai: {
     id: 'pink_aodai', col: 0, label: '🌸 Cô Giáo Hồng',
@@ -61,8 +61,8 @@ export function getChibiTheme(themeId) {
 }
 
 export const STICKER_ATLAS_MAP = {
-  math: [0, 0], reading: [1, 0], viet: [2, 0], exam: [3, 0], star: [4, 0],
-  food: [0, 1], milk: [1, 1], medicine: [2, 1], sleep: [3, 1], backpack: [4, 1],
+  math: [0, 0], reading: [1, 0], viet: [2, 0], writing: [2, 0], notebook_heart: [2, 0],
+  exam: [3, 0], star: [4, 0], food: [0, 1], milk: [1, 1], medicine: [2, 1], sleep: [3, 1], backpack: [4, 1],
 };
 
 export const WEEKEND_ATLAS_MAP = {
