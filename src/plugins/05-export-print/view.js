@@ -1,9 +1,10 @@
-// School Homeroom Gradebook CSV, WHO Growth Tracker & Multi-Mode A4 Print Studio (Worksheets, Labels, 20-Star Cards & Meeting Slips)
+// School Homeroom Gradebook CSV, eNetViet/CSDL .xlsx Round-Trip Filler, WHO Growth Tracker & 6-Mode A4 Print Studio
 import { composeDistinctClassComments } from '../../core/comment-composer.js';
 import { svgIcon } from '../../core/icons.js';
 import { getActiveClass, getClassYm, getEffectiveAbsentDays, getMonthAbsentDates, mutateRoster } from '../../core/roster-db.js';
 import { escHtml, formatCsvWithBom } from '../../core/safe-dom.js';
 import { classifyChildGrowth } from '../../core/who-growth.js';
+import { bindCsdlRoundTripEvents, renderCsdlRoundTripCardHtml } from './csdl-roundtrip.js';
 import { buildA4PreviewHtml, buildA4PrintPagesHtml } from './worksheet-maker.js';
 
 export { formatCsvWithBom };
@@ -18,16 +19,15 @@ const PRINT_MODES = [
 ];
 
 function downloadCsvWithBom(filename, rows) {
-  const blob = new Blob([formatCsvWithBom(rows)], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(new Blob([formatCsvWithBom(rows)], { type: 'text/csv;charset=utf-8;' }));
   const a = document.createElement('a');
   a.href = url; a.download = filename; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
 export function mount(container, { showToast }) {
-  let printKind = 'slips';
-  let wsSeed = 0;
+  let printKind = 'slips', wsSeed = 0;
+  const rtState = { patchedU8: null, matchedCount: 0, outName: '', summary: '' };
 
   function syncPrintSheet(cls) {
     const host = document.getElementById('edu-print-sheet');
@@ -39,14 +39,15 @@ export function mount(container, { showToast }) {
     syncPrintSheet(cls);
 
     container.innerHTML = `
+      ${cls.level === 'tieuhoc' ? renderCsdlRoundTripCardHtml(cls, rtState) : ''}
       <section class="zaui-card" data-webmcp-tool="export_classroom_excel_and_a4_print_slips">
         <div class="zaui-card-title">
           <span>1. Xuất Sổ Excel Trường & Xưởng In Phiếu Học Liệu A4 (${escHtml(cls.className)} • T${escHtml(ym.slice(5, 7))})</span>
-          <span style="font-size:13px;color:var(--teal-save);font-weight:600;">Chuẩn vnEdu/SMAS & Máy in Canon 2900</span>
+          <span style="font-size:13px;color:var(--teal-save);font-weight:600;">Chuẩn CSDL/eNetViet & Máy in Canon 2900</span>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
           <button type="button" class="zaui-btn zaui-btn-primary" id="exp-tt27-csv">
-            ${svgIcon('download', 16)} ${cls.level === 'mamnon' ? 'Tải Sổ Theo Dõi & Cân Đo (.CSV)' : 'Tải Bảng Nhận Xét TT27 & Điểm (.CSV)'}
+            ${svgIcon('download', 16)} ${cls.level === 'mamnon' ? 'Tải Sổ Theo Dõi & Cân Đo (.CSV)' : `Tải Bảng Nhận Xét TT27 Khối ${cls.grade || 2} (.CSV)`}
           </button>
           <button type="button" class="zaui-btn" id="exp-att-csv">${svgIcon('download', 16)} Tải Điểm Danh & Sao T${escHtml(ym.slice(5, 7))} (.CSV)</button>
           <button type="button" class="zaui-btn" id="btn-mix-all">✨ Trộn Nhận Xét Không Trùng</button>
@@ -98,31 +99,33 @@ export function mount(container, { showToast }) {
         </section>
       </div>`;
 
+    bindCsdlRoundTripEvents(container, rtState, render, showToast);
     container.querySelectorAll('[data-pkind]').forEach((b) => b.addEventListener('click', () => { printKind = b.dataset.pkind; render(); }));
-    const wsBtn = container.querySelector('#btn-new-ws');
-    if (wsBtn) wsBtn.addEventListener('click', () => { wsSeed = (wsSeed + 1) % 50; render(); showToast(`Đã sinh Đề bài tập mới #${wsSeed + 1}!`); });
-
-    const standChk = container.querySelector('#who-standing-chk');
-    if (standChk) standChk.addEventListener('change', (e) => { mutateRoster((st) => { st.classes.find((x) => x.id === st.activeClassId).measuredStandingUnder24m = e.target.checked; }); render(); });
+    container.querySelector('#btn-new-ws')?.addEventListener('click', () => { wsSeed = (wsSeed + 1) % 50; render(); showToast(`Đã sinh Đề bài tập mới #${wsSeed + 1}!`); });
+    container.querySelector('#who-standing-chk')?.addEventListener('change', (e) => { mutateRoster((st) => { st.classes.find((x) => x.id === st.activeClassId).measuredStandingUnder24m = e.target.checked; }); render(); });
 
     container.querySelector('#exp-tt27-csv').addEventListener('click', () => {
-      const fresh = getActiveClass();
+      const fresh = getActiveClass(), isG12 = (fresh.grade || 2) <= 2;
+      const headers = isG12
+        ? ['STT', 'Mã định danh Bộ GD&ĐT', 'Họ và tên', 'Ngày sinh', 'Giới tính', 'SĐT eNetViet', 'Mức TT27', 'Điểm Tiếng Việt', 'Điểm Toán', 'TN&XH (Mức)', 'Phẩm chất & Năng lực', 'Nhận xét GVCN', 'Cân nặng (kg)', 'Chiều cao (cm)', 'Phân loại WHO']
+        : ['STT', 'Mã định danh Bộ GD&ĐT', 'Họ và tên', 'Ngày sinh', 'Giới tính', 'SĐT eNetViet', 'Mức TT27', 'Tiếng Việt', 'Toán', 'Tiếng Anh', 'Phẩm chất & Năng lực', 'Nhận xét GVCN', 'Cân nặng (kg)', 'Chiều cao (cm)', 'Phân loại WHO'];
       const rows = [
-        ['STT', 'Họ và tên', 'Ngày sinh', 'Giới tính', 'Tổ', 'Sao thi đua', 'Mức TT27', 'Toán', 'Tiếng Việt', 'Tiếng Anh', 'Phẩm chất & Năng lực', 'Nhận xét GVCN', 'Cân nặng (kg)', 'Chiều cao (cm)', 'Z-Score WHO', 'Phân loại WHO'],
+        headers,
         ...fresh.students.map((s, idx) => {
           const w = classifyChildGrowth({ weightKg: s.weightKg, heightCm: s.heightCm, dob: s.dob, gender: s.gender, measuredStandingUnder24m: Boolean(fresh.measuredStandingUnder24m) });
-          return [idx + 1, s.name, s.dob || '', s.gender || '', `Tổ ${s.groupNo || 1}`, s.stars || 0, s.levelCode || 'T', s.math || '', s.viet || '', s.eng || '', s.competency || '', s.comment || '', s.weightKg || '', s.heightCm || '', w.zScore ?? '', w.label];
+          const mid = isG12 ? (s.subjectsTHC?.tnxh || s.levelCode || 'T') : (s.eng || '');
+          return [idx + 1, s.moetId || '', s.name, s.dob || '', s.gender || '', s.parentPhone || '', s.levelCode || 'T', s.viet || '', s.math || '', mid, s.competency || '', s.comment || '', s.weightKg || '', s.heightCm || '', w.label];
         }),
       ];
-      downloadCsvWithBom(`So_Nhan_Xet_TT27_${fresh.className.replace(/\s+/g, '_')}.csv`, rows);
-      showToast('Đã tải Sổ Nhận Xét Thông Tư 27 & Cân Đo chuẩn dấu UTF-8!');
+      downloadCsvWithBom(`So_TT27_CSDL_${fresh.className.replace(/\s+/g, '_')}.csv`, rows);
+      showToast('Đã tải Bảng Nhận Xét Thông Tư 27 khớp Mã định danh CSDL chuẩn UTF-8!');
     });
 
     container.querySelector('#exp-att-csv').addEventListener('click', () => {
       const fresh = getActiveClass(), curYm = getClassYm(fresh);
       const rows = [
-        ['STT', 'Họ và tên', 'Tổ', 'Sao khen thưởng', 'Số buổi nghỉ trong tháng', 'Ngày nghỉ chi tiết', 'Zalo Phụ huynh'],
-        ...fresh.students.map((s, idx) => [idx + 1, s.name, `Tổ ${s.groupNo || 1}`, s.stars || 0, getEffectiveAbsentDays(fresh, s, curYm), getMonthAbsentDates(fresh, s.id, curYm).join(', ') || 'Đi học đủ', s.parentZalo || '']),
+        ['STT', 'Mã định danh Bộ GD&ĐT', 'Họ và tên', 'Tổ', 'Sao khen thưởng', 'Số buổi nghỉ', 'Ngày nghỉ chi tiết', 'SĐT eNetViet', 'Zalo Phụ huynh'],
+        ...fresh.students.map((s, idx) => [idx + 1, s.moetId || '', s.name, `Tổ ${s.groupNo || 1}`, s.stars || 0, getEffectiveAbsentDays(fresh, s, curYm), getMonthAbsentDates(fresh, s.id, curYm).join(', ') || 'Đi học đủ', s.parentPhone || '', s.parentZalo || '']),
       ];
       downloadCsvWithBom(`So_Diem_Danh_${curYm}_${fresh.className.replace(/\s+/g, '_')}.csv`, rows);
       showToast('Đã tải Sổ Điểm Danh & Tích Sao tháng chuẩn UTF-8!');

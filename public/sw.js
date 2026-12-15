@@ -1,5 +1,5 @@
-// Offline-First Service Worker for Sổ Cô Giáo v4.0 (edu.minhtilab.com)
-const CACHE_NAME = 'edu-minhtilab-v4.0';
+// Offline-First Service Worker for Sổ Cô Giáo v5.0 (edu.minhtilab.com + On-Demand jsDelivr Parser Cache)
+const CACHE_NAME = 'edu-minhtilab-v5.0';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -35,11 +35,12 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
-    return;
-  }
+  if (request.method !== 'GET' || url.pathname.startsWith('/api/')) return;
 
-  if (url.pathname.startsWith('/fonts/') || url.pathname.startsWith('/icons/')) {
+  const isCdnLib = url.hostname === 'cdn.jsdelivr.net';
+  if (!isCdnLib && url.origin !== self.location.origin) return;
+
+  if (isCdnLib || url.pathname.startsWith('/fonts/') || url.pathname.startsWith('/icons/')) {
     event.respondWith(
       caches.match(request).then((hit) => hit || fetch(request).then((res) => {
         if (res.ok) {

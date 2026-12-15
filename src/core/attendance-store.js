@@ -1,12 +1,10 @@
-// Roster v4 Schema Migration: Pure Pedagogical School Classes (Cubby Avatars, Seating, Team Scores, Medicine) vs Extra-Class
+// Roster v5 Schema Migration: Grade-2 eNetViet/CSDL Compatibility + Pure Pedagogical Classes vs Isolated Extra-Class
+import { normalizeExcelDob, sanitizeStudentV5Fields } from './grade2-tt27.js';
 import { normNfc } from './safe-dom.js';
 import { CUBBY_AVATARS, createDefaultExtraClass, createInitialSeedState, pickNonDuplicateComment } from './seed-data.js';
 
 export function getTodayIso(now = new Date()) {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
 function sanitizeAttendanceMap(rawAtt) {
@@ -30,9 +28,7 @@ function sanitizeOverridesMap(rawOv) {
     if (!/^\d{4}-\d{2}$/.test(ym) || !byStu || typeof byStu !== 'object') continue;
     out[ym] = {};
     for (const [sid, val] of Object.entries(byStu)) {
-      if (Number.isFinite(Number(val)) && Number(val) >= 0) {
-        out[ym][sid] = Math.min(31, Math.round(Number(val)));
-      }
+      if (Number.isFinite(Number(val)) && Number(val) >= 0) out[ym][sid] = Math.min(31, Math.round(Number(val)));
     }
   }
   return out;
@@ -86,7 +82,7 @@ function sanitizeSchoolClass(c, cIdx, curYm, isV1) {
       name: normNfc(s.name || `Học sinh ${sIdx + 1}`),
       nickname: normNfc(s.nickname || ''),
       avatar: normNfc(s.avatar || CUBBY_AVATARS[sIdx % CUBBY_AVATARS.length]),
-      dob: normNfc(s.dob || ''),
+      dob: normalizeExcelDob(normNfc(s.dob || '')),
       gender: normNfc(s.gender || ''),
       groupNo: Math.min(8, Math.max(1, Math.round(Number(s.groupNo) || ((sIdx % 4) + 1)))),
       stars: Math.min(999, Math.max(0, Math.round(Number(s.stars) || 0))),
@@ -108,16 +104,20 @@ function sanitizeSchoolClass(c, cIdx, curYm, isV1) {
       medTime: normNfc(s.medTime || '10h30 (Sau ăn)'),
       weightKg: normNfc(s.weightKg ?? ''),
       heightCm: normNfc(s.heightCm ?? ''),
+      ...sanitizeStudentV5Fields(s),
     };
   });
 
   const rawTeams = Array.isArray(c.teamScores) && c.teamScores.length === 4 ? c.teamScores : [10, 10, 10, 10];
+  const parsedGrade = Math.min(5, Math.max(1, Math.round(Number(c.grade) || 2)));
   return {
     id: String(c.id || `cls_${cIdx}`),
     level: c.level === 'mamnon' ? 'mamnon' : 'tieuhoc',
+    grade: parsedGrade,
+    isSampleSeed: Boolean(c.isSampleSeed),
     textbook: ['kntt', 'canhdieu', 'ctst'].includes(c.textbook) ? c.textbook : 'kntt',
     schoolName: normNfc(c.schoolName || 'Trường Tiểu học'),
-    className: normNfc(c.className || `Lớp ${cIdx + 1}`),
+    className: normNfc(c.className || `Lớp ${parsedGrade}A`),
     teacherName: normNfc(c.teacherName || 'Cô giáo chủ nhiệm'),
     measuredStandingUnder24m: Boolean(c.measuredStandingUnder24m),
     commentSeed: Number(c.commentSeed) || 0,
@@ -133,9 +133,7 @@ function sanitizeSchoolClass(c, cIdx, curYm, isV1) {
 }
 
 export function migrateRosterState(raw) {
-  if (!raw || (!Array.isArray(raw.classes) && !Array.isArray(raw.extraClasses))) {
-    return createInitialSeedState();
-  }
+  if (!raw || (!Array.isArray(raw.classes) && !Array.isArray(raw.extraClasses))) return createInitialSeedState();
   const curYm = getTodayIso().slice(0, 7);
   const isV1 = !raw.schemaVersion || Number(raw.schemaVersion) < 2;
   const rawClasses = Array.isArray(raw.classes) ? raw.classes : [];
@@ -154,18 +152,15 @@ export function migrateRosterState(raw) {
     .filter((c) => c && c.level !== 'daythem')
     .slice(0, 5)
     .map((c, idx) => sanitizeSchoolClass(c, idx, curYm, false));
-
   const extraClasses = (migratedExtra.length ? migratedExtra : [createDefaultExtraClass()]).map(sanitizeExtraClass);
-  const activeExists = classes.some((c) => c.id === raw.activeClassId);
-  const extraExists = extraClasses.some((e) => e.id === raw.activeExtraId);
 
   return {
-    schemaVersion: 4,
+    schemaVersion: 5,
     updatedAt: Number(raw.updatedAt) || Date.now(),
-    activeClassId: activeExists ? raw.activeClassId : classes[0].id,
+    activeClassId: classes.some((c) => c.id === raw.activeClassId) ? raw.activeClassId : classes[0].id,
     deletedClasses,
     classes,
-    activeExtraId: extraExists ? raw.activeExtraId : extraClasses[0].id,
+    activeExtraId: extraClasses.some((e) => e.id === raw.activeExtraId) ? raw.activeExtraId : extraClasses[0].id,
     extraClasses,
   };
 }
@@ -175,22 +170,18 @@ export function getClassYm(cls) {
 }
 
 export function isAbsentOnDate(cls, studentId, dateIso = getTodayIso()) {
-  const ym = dateIso.slice(0, 7), day = dateIso.slice(8, 10);
-  const arr = cls?.attendance?.[ym]?.[studentId];
-  return Array.isArray(arr) && arr.includes(day);
+  const arr = cls?.attendance?.[dateIso.slice(0, 7)]?.[studentId];
+  return Array.isArray(arr) && arr.includes(dateIso.slice(8, 10));
 }
 
 export function getMonthAbsentDates(cls, studentId, ym = getClassYm(cls)) {
   const arr = cls?.attendance?.[ym]?.[studentId];
-  const days = Array.isArray(arr) ? arr : [];
-  const mm = ym.slice(5, 7);
-  return [...days].sort().map((d) => `${d}/${mm}`);
+  return [...(Array.isArray(arr) ? arr : [])].sort().map((d) => `${d}/${ym.slice(5, 7)}`);
 }
 
 export function getEffectiveAbsentDays(cls, student, ym = getClassYm(cls)) {
   const ov = cls?.absentOverrides?.[ym]?.[student.id];
-  if (Number.isFinite(ov) && ov >= 0) return ov;
-  return getMonthAbsentDates(cls, student.id, ym).length;
+  return Number.isFinite(ov) && ov >= 0 ? ov : getMonthAbsentDates(cls, student.id, ym).length;
 }
 
 export function setEffectiveAbsentDays(cls, student, count, ym = getClassYm(cls)) {
@@ -206,8 +197,7 @@ export function toggleAttendanceOnDate(cls, student, dateIso = getTodayIso()) {
   cls.activeYm = ym;
   if (!cls.attendance || typeof cls.attendance !== 'object') cls.attendance = {};
   if (!cls.attendance[ym]) cls.attendance[ym] = {};
-  const prev = Array.isArray(cls.attendance[ym][student.id]) ? cls.attendance[ym][student.id] : [];
-  const cur = new Set(prev);
+  const cur = new Set(Array.isArray(cls.attendance[ym][student.id]) ? cls.attendance[ym][student.id] : []);
   if (cur.has(day)) cur.delete(day); else cur.add(day);
   cls.attendance[ym][student.id] = [...cur].sort();
   if (cls.absentOverrides?.[ym]) delete cls.absentOverrides[ym][student.id];

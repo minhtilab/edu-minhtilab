@@ -1,34 +1,49 @@
-// 1-Second Web-to-Telegram Teacher Feedback Box (0% Phone/Token Exposure + Offline Preview Fallback)
+// 1-Second Web-to-Telegram Teacher Feedback Box with 4 Quick Pilot Chips for Grade-2 Teachers
 import { getActiveClass } from '../../core/roster-db.js';
+import { escHtml } from '../../core/safe-dom.js';
+
+const PILOT_CHIPS = [
+  '📊 File Excel eNetViet/CSDL trường tôi có cột khác...',
+  '🌸 Muốn thêm mẫu phiếu Chibi mới cho Lớp 2...',
+  '📱 Chỗ này bấm trên điện thoại cần gọn hơn...',
+  '❤️ Dùng thử cho Lớp 2 rất tiện, cô thích phần...',
+];
 
 export function renderFeedbackBoxHtml() {
   return `
-    <section class="zaui-card">
+    <section class="zaui-card" id="edu-feedback-card">
       <div class="zaui-card-title">
-        <span>3. Góp ý thêm mẫu phiếu mới (1 giây)</span>
+        <span>3. Góp Ý Dùng Thử Cho Đội Phát Triển (1 chạm)</span>
         <span style="font-size:12px;color:var(--teal-save);font-weight:600;">Ẩn danh & Bảo mật</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;">
+        ${PILOT_CHIPS.map((c) => `<button type="button" class="zaui-seg-pill" style="min-height:28px;padding:3px 9px;font-size:12px;" data-fb-chip="${escHtml(c)}">${escHtml(c)}</button>`).join('')}
       </div>
       <div class="zaui-form-stack">
         <input type="text" id="fb-hp-inp" autocomplete="off" tabindex="-1" style="display:none;" />
         <label class="zaui-field">
-          <span class="zaui-label">Cô muốn thêm mẫu phiếu hoặc kỹ năng đứng lớp nào?</span>
-          <textarea id="fb-msg-inp" class="zaui-textarea" rows="3" maxlength="800" style="min-height:76px;" placeholder="Ví dụ: Thêm mẫu phiếu đọc sách mùa hè, giấy khen sao tháng hoặc sơ đồ chỗ ngồi..."></textarea>
+          <span class="zaui-label">Cô muốn chỉnh sửa gì để sát nhất với việc chủ nhiệm ở trường?</span>
+          <textarea id="fb-msg-inp" class="zaui-textarea" rows="3" maxlength="800" style="min-height:74px;" placeholder="Cô bấm chọn gợi ý bên trên hoặc gõ vài dòng góp ý thực tế nhé..."></textarea>
         </label>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;">
-          <label class="zaui-field" style="flex:1;min-width:180px;">
-            <span class="zaui-label">Email / Zalo của cô (tùy chọn nếu cần báo lại)</span>
+          <label class="zaui-field" style="flex:1;min-width:170px;">
+            <span class="zaui-label">Tên / Zalo của cô (tùy chọn)</span>
             <input id="fb-contact-inp" class="zaui-input" maxlength="80" placeholder="Không bắt buộc" />
           </label>
-          <button type="button" class="zaui-btn zaui-btn-primary" style="min-height:44px;" id="fb-send-btn">
-            Gửi góp ý ngay
-          </button>
+          <button type="button" class="zaui-btn zaui-btn-primary" style="min-height:42px;" id="fb-send-btn">Gửi góp ý ngay</button>
         </div>
       </div>
-    </section>
-  `;
+    </section>`;
 }
 
 export function bindFeedbackBoxEvents(container, showToast) {
+  container.querySelectorAll('[data-fb-chip]').forEach((btn) => btn.addEventListener('click', () => {
+    const box = container.querySelector('#fb-msg-inp');
+    if (!box) return;
+    box.value = box.value.trim() ? `${box.value.trim()}\n${btn.dataset.fbChip} ` : `${btn.dataset.fbChip} `;
+    box.focus();
+  }));
+
   const sendBtn = container.querySelector('#fb-send-btn');
   if (!sendBtn) return;
 
@@ -37,15 +52,10 @@ export function bindFeedbackBoxEvents(container, showToast) {
     const contactEl = container.querySelector('#fb-contact-inp');
     const hpEl = container.querySelector('#fb-hp-inp');
     const message = (msgEl?.value || '').trim();
-    if (message.length < 4) {
-      showToast('Cô hãy gõ vài chữ mô tả ý kiến góp ý nhé!');
-      return;
-    }
+    if (message.length < 4) { showToast('Cô hãy bấm 1 gợi ý hoặc gõ vài chữ góp ý nhé!'); return; }
 
-    sendBtn.disabled = true;
-    sendBtn.textContent = 'Đang gửi...';
+    sendBtn.disabled = true; sendBtn.textContent = 'Đang gửi...';
     const cls = getActiveClass();
-
     try {
       const canCallApi = typeof location !== 'undefined' && /^https?:$/i.test(location.protocol) && location.hostname.includes('minhtilab.com');
       if (canCallApi) {
@@ -53,10 +63,8 @@ export function bindFeedbackBoxEvents(container, showToast) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            message,
-            contact: (contactEl?.value || '').trim(),
-            level: cls?.level || 'tieuhoc',
-            _hp: hpEl?.value || '',
+            message, contact: (contactEl?.value || '').trim(),
+            level: `${cls?.level || 'tieuhoc'}_k${cls?.grade || 2}`, _hp: hpEl?.value || '',
           }),
         });
         const data = await res.json().catch(() => ({}));
@@ -67,8 +75,7 @@ export function bindFeedbackBoxEvents(container, showToast) {
     } catch (_) {
       showToast('Tạm chưa gửi được do mạng yếu — cô thử lại sau ít phút nhé!');
     } finally {
-      sendBtn.disabled = false;
-      sendBtn.textContent = 'Gửi góp ý ngay';
+      sendBtn.disabled = false; sendBtn.textContent = 'Gửi góp ý ngay';
     }
   });
 }

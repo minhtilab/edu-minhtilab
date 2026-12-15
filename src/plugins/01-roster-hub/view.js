@@ -1,27 +1,26 @@
-// Homeroom Roster Hub v4.0: Attendance, 1-Tap Stars, Cubby Symbols, Double-Desk Seating Chart & Random Caller
+// Homeroom Roster Hub v5.0: Multi-Format Staging Import, Attendance, Stars, Cubby Symbols & 4-Team Seating Chart
 import { svgIcon } from '../../core/icons.js';
 import {
   getActiveClass, getClassYm, getMonthAbsentDates, getTodayIso,
   isAbsentOnDate, mutateRoster, toggleAttendanceOnDate,
 } from '../../core/roster-db.js';
 import { escHtml } from '../../core/safe-dom.js';
+import { openSmartImportModal } from '../../core/staging-modal-ui.js';
 import { bindClassroomToolsEvents, renderClassroomToolsHtml } from './classroom-tools.js';
-import { openBulkPasteModal, openStudentEditModal } from './modals.js';
+import { openStudentEditModal } from './modals.js';
+import { bindGrade2OnboardingEvents, renderGrade2OnboardingHtml } from './onboarding-bar.js';
 import { bindSeatingMapEvents, renderSeatingMapHtml } from './seating-map.js';
 
 const TONES = [['#fff0f6', '#db2777'], ['#e8f2ff', '#0062eb'], ['#e6f9f1', '#059669'], ['#fef5e6', '#d97706'], ['#f3e8ff', '#7c3aed']];
 
 export function mount(container, { navigateTab, showToast }) {
   let query = '';
-  const today = getTodayIso();
-  const initYm = getClassYm(getActiveClass());
+  const today = getTodayIso(), initYm = getClassYm(getActiveClass());
   let attendDate = initYm === today.slice(0, 7) ? today : `${initYm}-01`;
   const toolState = { mode: '', pickedId: null, groupPreview: false, swapId: null };
 
   function render() {
-    const cls = getActiveClass();
-    const total = cls.students.length;
-    const ym = attendDate.slice(0, 7);
+    const cls = getActiveClass(), total = cls.students.length, ym = attendDate.slice(0, 7);
     const absentCount = cls.students.filter((s) => isAbsentOnDate(cls, s.id, attendDate)).length;
     const hasOverrideInMonth = Boolean(cls.absentOverrides?.[ym] && Object.keys(cls.absentOverrides[ym]).length);
     const presentCount = Math.max(0, total - absentCount);
@@ -35,9 +34,10 @@ export function mount(container, { navigateTab, showToast }) {
     const qLow = query.trim().toLowerCase();
     const visibleStudents = cls.students
       .map((st, idx) => ({ st, idx }))
-      .filter(({ st }) => !qLow || [st.name, st.nickname, st.parentZalo, st.privateNote, `tổ ${st.groupNo || 1}`].some((x) => (x || '').toLowerCase().includes(qLow)));
+      .filter(({ st }) => !qLow || [st.name, st.nickname, st.moetId, st.parentPhone, st.parentZalo, st.privateNote, `tổ ${st.groupNo || 1}`].some((x) => (x || '').toLowerCase().includes(qLow)));
 
     container.innerHTML = `
+      ${renderGrade2OnboardingHtml(cls)}
       <section class="zaui-card" data-webmcp-tool="manage_local_classroom_roster">
         <div class="zaui-card-title">
           <span>Công cụ chủ nhiệm hằng ngày</span>
@@ -67,75 +67,64 @@ export function mount(container, { navigateTab, showToast }) {
           <div style="display:flex;flex-wrap:wrap;gap:6px;">
             <button type="button" class="zaui-btn zaui-btn-sm" id="btn-toggle-caller">${svgIcon('shuffle', 14)} Gọi tên nhanh</button>
             ${absentCount > 0 || hasOverrideInMonth ? `<button type="button" class="zaui-btn zaui-btn-sm" id="btn-all-present">${svgIcon('check', 14)} Đủ cả lớp</button>` : ''}
-            <button type="button" class="zaui-btn zaui-btn-sm" data-quick-action="paste">${svgIcon('upload', 14)} Dán danh sách</button>
+            <button type="button" class="zaui-btn zaui-btn-sm" data-quick-action="paste" style="border-color:#60a5fa;color:#1d4ed8;background:#eff6ff;">${svgIcon('upload', 14)} Nạp Excel / Word / PDF / Ảnh</button>
             <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary" id="btn-add-one">${svgIcon('plus', 14)} Thêm bé</button>
           </div>
         </div>
 
         <div style="position:relative;margin-bottom:14px;">
           <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#64748b;display:flex;">${svgIcon('search', 16)}</span>
-          <input id="roster-search-inp" class="zaui-input" style="padding-left:38px;min-height:42px;background:#f8fafc;" value="${escHtml(query)}" placeholder="Tìm nhanh tên bé, tên ở nhà (Bống, Bi), Tổ 1..4, Zalo phụ huynh..." />
+          <input id="roster-search-inp" class="zaui-input" style="padding-left:38px;min-height:42px;background:#f8fafc;" value="${escHtml(query)}" placeholder="Tìm nhanh tên bé, SĐT eNetViet, Mã định danh, Tổ 1..4, Zalo phụ huynh..." />
         </div>
 
         <div class="bw-roster-grid">
           ${visibleStudents.length ? visibleStudents.map(({ st, idx }) => {
             const [avBg, avFg] = TONES[idx % TONES.length];
-            const isAbs = isAbsentOnDate(cls, st.id, attendDate);
-            const monthDates = getMonthAbsentDates(cls, st.id, ym);
+            const isAbs = isAbsentOnDate(cls, st.id, attendDate), monthDates = getMonthAbsentDates(cls, st.id, ym);
             const nick = st.nickname ? ` (${st.nickname})` : '';
-            const subMeta = [
-              `Tổ ${st.groupNo || 1}`,
-              st.parentZalo ? `Zalo: ${st.parentZalo}` : st.dob,
-              monthDates.length ? `Nghỉ T${ym.slice(5, 7)}: ${monthDates.join(', ')}` : null,
-              st.privateNote ? `🔒 ${st.privateNote}` : null,
-            ].filter(Boolean).join(' • ');
+            const contactTag = st.parentPhone ? `eNetViet: ${st.parentPhone}` : (st.parentZalo ? `Zalo: ${st.parentZalo}` : st.dob);
+            const subMeta = [`Tổ ${st.groupNo || 1}`, contactTag, monthDates.length ? `Nghỉ T${ym.slice(5, 7)}: ${monthDates.join(', ')}` : null, st.privateNote ? `🔒 ${st.privateNote}` : null].filter(Boolean).join(' • ');
             return `
               <div class="bw-student-row" style="margin-bottom:0;background:${isAbs ? '#fffdf7' : '#ffffff'};border-color:${isAbs ? '#fcd34d' : '#d5e0ec'};">
                 <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
-                  <span class="bw-stt-badge" style="background:${avBg};color:${avFg};width:38px;height:38px;font-size:19px;" title="Ký hiệu tủ đồ của bé">${escHtml(st.avatar || '🌸')}</span>
+                  <span class="bw-stt-badge" style="background:${avBg};color:${avFg};width:38px;height:38px;font-size:19px;" title="Ký hiệu tủ đồ">${escHtml(st.avatar || '🌸')}</span>
                   <div style="min-width:0;">
                     <div style="font-weight:700;font-size:15px;color:var(--ink-main);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${idx + 1}. ${escHtml(st.name)}${escHtml(nick)}</div>
                     <div style="font-size:12.5px;color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escHtml(subMeta)}">${escHtml(subMeta)}</div>
                   </div>
                 </div>
                 <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
-                  <button type="button" class="zaui-btn zaui-btn-sm" data-star-idx="${idx}" style="border-radius:999px;background:#fffbeb;color:#b45309;border-color:#fde68a;padding:5px 9px;" title="Bấm +1 sao khen thưởng">★ ${st.stars || 0}</button>
+                  <button type="button" class="zaui-btn zaui-btn-sm" data-star-idx="${idx}" style="border-radius:999px;background:#fffbeb;color:#b45309;border-color:#fde68a;padding:5px 9px;">★ ${st.stars || 0}</button>
                   <button type="button" class="zaui-btn zaui-btn-sm" data-att-idx="${idx}" style="border-radius:999px;background:${isAbs ? '#fef3c7' : '#ecfdf5'};color:${isAbs ? '#b45309' : '#047857'};border-color:${isAbs ? '#fcd34d' : '#a7f3d0'};">${isAbs ? 'Nghỉ phép' : '✓ Có mặt'}</button>
-                  <button type="button" class="zaui-btn zaui-btn-sm" data-slip-idx="${idx}" title="Tạo thiệp Chibi riêng">Phiếu</button>
-                  <button type="button" class="zaui-btn zaui-btn-sm" style="padding:5px 8px;color:#475569;" data-edit-st="${escHtml(st.id)}" title="Sửa hồ sơ bé">${svgIcon('edit', 14)}</button>
+                  <button type="button" class="zaui-btn zaui-btn-sm" data-slip-idx="${idx}">Phiếu</button>
+                  <button type="button" class="zaui-btn zaui-btn-sm" style="padding:5px 8px;color:#475569;" data-edit-st="${escHtml(st.id)}">${svgIcon('edit', 14)}</button>
                 </div>
               </div>`;
           }).join('') : `<div style="grid-column:1/-1;text-align:center;padding:24px;color:var(--ink-muted);font-size:14.5px;">Không tìm thấy học sinh phù hợp.</div>`}
         </div>
       </section>`;
 
+    bindGrade2OnboardingEvents(container, render, showToast);
     if (toolState.mode === 'seating') bindSeatingMapEvents(container, toolState, render, showToast);
     if (toolState.mode === 'caller') bindClassroomToolsEvents(container, attendDate, toolState, render, showToast);
 
     container.querySelector('#btn-toggle-caller').addEventListener('click', () => { toolState.mode = toolState.mode === 'caller' ? '' : 'caller'; render(); });
     container.querySelector('#att-date-inp').addEventListener('change', (e) => {
-      if (e.target.value) {
-        attendDate = e.target.value;
-        mutateRoster((st) => { st.classes.find((x) => x.id === st.activeClassId).activeYm = attendDate.slice(0, 7); });
-        render();
-      }
+      if (e.target.value) { attendDate = e.target.value; mutateRoster((st) => { st.classes.find((x) => x.id === st.activeClassId).activeYm = attendDate.slice(0, 7); }); render(); }
     });
-    container.querySelectorAll('[data-quick-action]').forEach((btn) =>
-      btn.addEventListener('click', () => {
-        const act = btn.dataset.quickAction;
-        if (act === 'daily') navigateTab('daily-card');
-        else if (act === 'tv') navigateTab('classroom-tv');
-        else if (act === 'seating') { toolState.mode = toolState.mode === 'seating' ? '' : 'seating'; render(); }
-        else if (act === 'praise') navigateTab('student-cards');
-        else if (act === 'paste') openBulkPasteModal(render, showToast);
-      })
-    );
+    container.querySelectorAll('[data-quick-action]').forEach((btn) => btn.addEventListener('click', () => {
+      const act = btn.dataset.quickAction;
+      if (act === 'daily') navigateTab('daily-card');
+      else if (act === 'tv') navigateTab('classroom-tv');
+      else if (act === 'seating') { toolState.mode = toolState.mode === 'seating' ? '' : 'seating'; render(); }
+      else if (act === 'praise') navigateTab('student-cards');
+      else if (act === 'paste') openSmartImportModal({ onCommitted: render, showToast });
+    }));
     container.querySelector('#roster-search-inp').addEventListener('input', (e) => {
       query = e.target.value; const pos = e.target.selectionStart; render();
       const nextInp = container.querySelector('#roster-search-inp'); nextInp.focus(); nextInp.setSelectionRange(pos, pos);
     });
-    const allPresBtn = container.querySelector('#btn-all-present');
-    if (allPresBtn) allPresBtn.addEventListener('click', () => {
+    container.querySelector('#btn-all-present')?.addEventListener('click', () => {
       mutateRoster((st) => {
         const c = st.classes.find((x) => x.id === st.activeClassId), day = attendDate.slice(8, 10);
         c.students.forEach((s) => {
@@ -148,13 +137,10 @@ export function mount(container, { navigateTab, showToast }) {
     });
     container.querySelector('#btn-add-one').addEventListener('click', () => openStudentEditModal(null, render));
     container.querySelectorAll('[data-star-idx]').forEach((b) => b.addEventListener('click', () => {
-      const i = Number(b.dataset.starIdx);
-      mutateRoster((st) => { const s = st.classes.find((x) => x.id === st.activeClassId).students[i]; s.stars = (s.stars || 0) + 1; });
-      render();
+      mutateRoster((st) => { const s = st.classes.find((x) => x.id === st.activeClassId).students[Number(b.dataset.starIdx)]; s.stars = (s.stars || 0) + 1; }); render();
     }));
     container.querySelectorAll('[data-att-idx]').forEach((b) => b.addEventListener('click', () => {
-      mutateRoster((st) => { const c = st.classes.find((x) => x.id === st.activeClassId); toggleAttendanceOnDate(c, c.students[Number(b.dataset.attIdx)], attendDate); });
-      render();
+      mutateRoster((st) => { const c = st.classes.find((x) => x.id === st.activeClassId); toggleAttendanceOnDate(c, c.students[Number(b.dataset.attIdx)], attendDate); }); render();
     }));
     container.querySelectorAll('[data-slip-idx]').forEach((b) => b.addEventListener('click', () => navigateTab('student-cards', { studentIdx: Number(b.dataset.slipIdx) })));
     container.querySelectorAll('[data-edit-st]').forEach((b) => b.addEventListener('click', () => openStudentEditModal(b.dataset.editSt, render)));

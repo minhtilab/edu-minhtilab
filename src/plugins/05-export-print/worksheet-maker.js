@@ -26,7 +26,7 @@ function seededInt(seed, step, min, max) {
 function renderParentSlip(cls, st, i) {
   const bodyLine = cls.level === 'mamnon'
     ? `<div>• Sinh hoạt: <b>${escHtml(st.mnEat || 'Ăn hết suất')}</b> • <b>${escHtml(st.mnSleep || 'Ngủ sâu giấc')}</b> (★ ${st.stars || 0} Hoa)</div>`
-    : `<div>• Mức TT27: <b>${escHtml(st.levelCode || 'T')}</b> | Toán: <b>${escHtml(st.math || '-')}</b> | TV: <b>${escHtml(st.viet || '-')}</b>${st.eng ? ` | TA: <b>${escHtml(st.eng)}</b>` : ''}</div>`;
+    : `<div>• Mức TT27: <b>${escHtml(st.levelCode || 'T')}</b> | TV: <b>${escHtml(st.viet || '-')}</b> | Toán: <b>${escHtml(st.math || '-')}</b>${(cls.grade || 2) <= 2 ? ` | TN&amp;XH: <b>${escHtml(st.subjectsTHC?.tnxh || st.levelCode || 'T')}</b>` : (st.eng ? ` | TA: <b>${escHtml(st.eng)}</b>` : '')}</div>`;
   return `<div class="edu-print-slip">
     <div style="font-weight:700;font-size:12px;border-bottom:1px solid #000;padding-bottom:4px;margin-bottom:6px;">${escHtml(cls.schoolName.toUpperCase())} • ${escHtml(cls.className.toUpperCase())} (Phiếu #${i + 1})</div>
     <div style="font-weight:700;font-size:15px;margin-bottom:5px;">Học sinh: ${escHtml(st.name)} <span style="font-weight:400;font-size:12px;">(Tổ ${st.groupNo || 1})</span></div>

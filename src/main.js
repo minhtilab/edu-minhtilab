@@ -151,16 +151,14 @@ async function renderShell() {
             <div id="edu-top-cls" style="font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(hdr.main)}</div>
             <div id="edu-top-sub" style="font-size:12.5px;color:var(--ink-muted);">${escHtml(hdr.sub)}</div>
           </div>
-          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span id="edu-save-pill" class="edu-autosave-pill">${svgIcon('check', 13)} Đã tự lưu</span>
             ${extraPlugin && currentPlugin.id !== 'extra-class' ? `
               <button type="button" class="zaui-btn zaui-btn-sm" data-nav-tab="extra-class" title="Mở mục Lớp Học Thêm riêng">
                 ${svgIcon('graduation', 15)} Học thêm
               </button>` : ''}
-            ${currentPlugin.id !== 'settings' ? `
-              <button type="button" class="zaui-btn zaui-btn-sm" data-nav-tab="settings" title="Cài đặt trường lớp & Sao lưu">
-                ${svgIcon('settings', 15)} Cài đặt
-              </button>` : ''}
+            <button type="button" class="zaui-btn zaui-btn-sm" id="btn-top-feedback" style="border-color:#93c5fd;color:#1d4ed8;background:#eff6ff;" title="Gửi góp ý dùng thử 1 chạm">💬 Góp ý</button>
+            ${currentPlugin.id !== 'settings' ? `<button type="button" class="zaui-btn zaui-btn-sm" data-nav-tab="settings" title="Cài đặt & Giới thiệu">${svgIcon('settings', 15)} Cài đặt</button>` : ''}
           </div>
         </header>
 
@@ -180,6 +178,7 @@ async function renderShell() {
   const closeZaloBtn = root.querySelector('#btn-close-zalo-tip');
   if (closeZaloBtn) closeZaloBtn.addEventListener('click', () => { hideZaloWarn = true; renderShell(); });
   root.querySelectorAll('[data-nav-tab]').forEach((btn) => btn.addEventListener('click', () => navigateTab(btn.dataset.navTab)));
+  root.querySelector('#btn-top-feedback')?.addEventListener('click', () => navigateTab('settings', { focusFeedback: true }));
 
   renderUndoBanner();
   const stage = document.getElementById('edu-plugin-stage');
