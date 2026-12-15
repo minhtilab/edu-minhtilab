@@ -120,7 +120,8 @@ export function drawKawaiiTopScene(ctx, W, opts = {}) {
 
   if (themesImg) {
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(themesImg, theme.col * 360, 340, 360, 340, W - 366, 6, 360, 340);
+    const tw = (themesImg.naturalWidth || themesImg.width || 1440) / 4, ts = (themesImg.naturalHeight || themesImg.height || 920) / 920;
+    ctx.drawImage(themesImg, theme.col * tw, 340 * ts, tw, 340 * ts, W - 366, 6, 360, 340);
     ctx.restore();
   }
 
@@ -156,7 +157,8 @@ export function drawKawaiiTopScene(ctx, W, opts = {}) {
 
   if (themesImg) {
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(themesImg, theme.col * 360, 0, 360, 340, 6, mascotY - 12, 372, 351);
+    const tw2 = (themesImg.naturalWidth || themesImg.width || 1440) / 4, ts2 = (themesImg.naturalHeight || themesImg.height || 920) / 920;
+    ctx.drawImage(themesImg, theme.col * tw2, 0, tw2, 340 * ts2, 6, mascotY - 12, 372, 351);
     ctx.restore();
   }
   drawTeacherNamePill(ctx, 192, mascotY + 314, bookLabel, theme);
@@ -179,7 +181,8 @@ export function drawKawaiiMeadowFooter(ctx, W, H, wishText = 'Chúc các con h�
 
   if (themesImg) {
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(themesImg, theme.col * 360, 680, 360, 240, 12, H - 206, 306, 204);
+    const tw3 = (themesImg.naturalWidth || themesImg.width || 1440) / 4, ts3 = (themesImg.naturalHeight || themesImg.height || 920) / 920;
+    ctx.drawImage(themesImg, theme.col * tw3, 680 * ts3, tw3, 240 * ts3, 12, H - 206, 306, 204);
     ctx.restore();
   }
 

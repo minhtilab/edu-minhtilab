@@ -1,9 +1,8 @@
-// Kawaii Badges (5-Petal Jelly Flowers, 3D Rounded Checkboxes [✓], Plump Pink Stars ★) & Cel-Shaded Vector Subject Stickers v7.1.3
+// Kawaii Badges (5-Petal Jelly Flowers, 3D Rounded Checkboxes [✓], Plump Pink Stars ★) & Hand-Painted 2x HD Stickers v7.1.4
 import { roundBox } from './card-primitives.js';
 import { getChibiSheetsSync, STICKER_ATLAS_MAP, WEEKEND_ATLAS_MAP } from './chibi-assets.js';
-import { drawComicSparkles, drawSmallHeart, drawVectorBookSticker } from './chibi-vector-books.js';
 
-const STICKER_INK = '#1e293b';
+const STICKER_INK = '#4e2c16';
 
 export function drawFlowerBadge(ctx, cx, cy, num, petalColor = '#ffb703', ringStroke = '#d97706') {
   ctx.save();
@@ -96,49 +95,48 @@ export function detectStickerKind(text = '') {
 export function detectWeekendStickerKind(text = '') {
   const t = String(text || '').slice(0, 320);
   if (hasVnTerm(t, 'phiếu cuối tuần|phiếu ôn|phiếu bài tập|đề cương|bảng kiểm')) return 'clipboard';
-  if (hasVnTerm(t, 'chính tả|tập viết|rèn chữ|chữ viết')) return 'writing';
-  if (hasVnTerm(t, 'tiếng việt|tập đọc|kể chuyện|luyện từ')) return 'viet_book';
+  if (hasVnTerm(t, 'tiếng việt|tập đọc|chính tả|tập viết|kể chuyện|luyện từ')) return 'viet_book';
   if (hasVnTerm(t, 'toán|vbt toán|phép cộng|phép trừ|phép nhân|phép chia|tính nhẩm')) return 'math_blue';
   return detectStickerKind(t);
 }
 
-export function drawSubjectSticker(ctx, cx, cy, kind = 'math', size = 240) {
-  if (drawVectorBookSticker(ctx, cx, cy, kind, size)) return;
+function drawCleanSheetCell(ctx, img, cols, rows, col, row, cx, cy, size) {
+  const cw = (img.naturalWidth || img.width || cols * 280) / cols;
+  const ch = (img.naturalHeight || img.height || rows * 280) / rows;
+  ctx.save();
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.shadowColor = 'rgba(78, 44, 22, 0.13)'; ctx.shadowOffsetY = 4; ctx.shadowBlur = 5;
+  ctx.drawImage(img, col * cw, row * ch, cw, ch, cx - size / 2, cy - size / 2, size, size);
+  ctx.restore();
+}
+
+export function drawSubjectSticker(ctx, cx, cy, kind = 'math', size = 216) {
   const { stickersImg, weekendImg } = getChibiSheetsSync();
-  if (kind === 'reading' && weekendImg) {
-    const s = size / 240;
-    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(weekendImg, 640, 0, 320, 320, cx - size * 0.48, cy - size * 0.52, size * 1.02, size * 1.02);
-    drawSmallHeart(ctx, cx + 27 * s, cy + 70 * s, 11 * s, '#bae6fd', null);
-    drawComicSparkles(ctx, cx - 78 * s, cy - 30 * s, '#fbbf24', 0.88 * s, true);
-    ctx.restore();
+  if (kind === 'notebook_heart' && weekendImg) {
+    drawCleanSheetCell(ctx, weekendImg, 4, 2, 3, 1, cx, cy, size);
     return;
   }
   const cell = STICKER_ATLAS_MAP[kind] || STICKER_ATLAS_MAP.backpack;
   if (stickersImg) {
-    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(stickersImg, cell[0] * 280, cell[1] * 280, 280, 280, cx - size / 2, cy - size / 2, size, size);
-    ctx.restore();
+    drawCleanSheetCell(ctx, stickersImg, 5, 2, cell[0], cell[1], cx, cy, size);
     return;
   }
   ctx.save(); ctx.translate(cx, cy);
   roundBox(ctx, -56, -58, 112, 116, 18); ctx.fillStyle = '#ffffff'; ctx.fill();
-  ctx.strokeStyle = STICKER_INK; ctx.lineWidth = 3.6; ctx.stroke();
+  ctx.strokeStyle = STICKER_INK; ctx.lineWidth = 3.5; ctx.stroke();
   ctx.fillStyle = '#122359'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = '800 22px "Baloo 2", sans-serif'; ctx.fillText('Học tốt', 0, -14);
-  ctx.fillStyle = '#ef4444'; ctx.font = '800 26px "Baloo 2", sans-serif'; ctx.fillText('★', 0, 22);
+  ctx.font = '800 22px "Baloo 2", sans-serif'; ctx.fillText(kind === 'math' ? 'VBT Toán' : 'Học tốt', 0, -14);
+  ctx.fillStyle = '#ef4444'; ctx.font = '800 26px "Baloo 2", sans-serif'; ctx.fillText(kind === 'math' ? '+ − × ÷' : '★', 0, 22);
   ctx.restore();
 }
 
-export function drawWeekendSticker(ctx, cx, cy, kind = 'math_blue', size = 244) {
-  if (drawVectorBookSticker(ctx, cx, cy, kind, size)) return;
+export function drawWeekendSticker(ctx, cx, cy, kind = 'math_blue', size = 218) {
   const { weekendImg } = getChibiSheetsSync();
   if (WEEKEND_ATLAS_MAP[kind] && weekendImg) {
     const [col, row] = WEEKEND_ATLAS_MAP[kind];
-    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(weekendImg, col * 320, row * 320, 320, 320, cx - size / 2, cy - size / 2, size, size);
-    ctx.restore();
+    drawCleanSheetCell(ctx, weekendImg, 4, 2, col, row, cx, cy, size);
     return;
   }
-  drawSubjectSticker(ctx, cx, cy, kind, size);
+  const fb = kind === 'math_blue' ? 'math' : kind === 'viet_book' ? 'viet' : kind === 'clipboard' ? 'exam' : kind;
+  drawSubjectSticker(ctx, cx, cy, fb, size);
 }

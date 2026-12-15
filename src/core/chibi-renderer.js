@@ -159,7 +159,7 @@ export function renderKawaiiCard(canvas, spec) {
     });
     ctx.restore();
 
-    drawSubjectSticker(ctx, rowX + rowW - 144, midY, item.sticker, 242);
+    drawSubjectSticker(ctx, rowX + rowW - 134, midY, item.sticker, 212);
     y += item.boxH + gap;
   });
 

@@ -96,8 +96,8 @@ function drawWkRopeHeader(ctx, W, spec, weekendTheme) {
   ctx.beginPath(); ctx.ellipse(wx + ww - 88, wy + 84, 15, 7, -0.5, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.ellipse(wx + ww - 78, wy + 110, 13, 6, 0.2, 0, Math.PI * 2); ctx.fill();
 
-  if (weekendTheme === 'student_duo' && weekendImg) { ctx.drawImage(weekendImg, 0, 0, 320, 320, -6, 18, 358, 358); ctx.drawImage(weekendImg, 320, 0, 320, 320, W - 352, 18, 358, 358); }
-  else if (themesImg) { const th = getChibiTheme(weekendTheme); ctx.drawImage(themesImg, th.col * 360, 0, 360, 340, 2, 18, 366, 346); ctx.drawImage(themesImg, th.col * 360, 340, 360, 340, W - 362, 10, 354, 334); }
+  if (weekendTheme === 'student_duo' && weekendImg) { const wc = (weekendImg.naturalWidth || weekendImg.width || 1280) / 4, wr = (weekendImg.naturalHeight || weekendImg.height || 640) / 2; ctx.drawImage(weekendImg, 0, 0, wc, wr, -6, 18, 358, 358); ctx.drawImage(weekendImg, wc, 0, wc, wr, W - 352, 18, 358, 358); }
+  else if (themesImg) { const th = getChibiTheme(weekendTheme), tw = (themesImg.naturalWidth || themesImg.width || 1440) / 4, ts = (themesImg.naturalHeight || themesImg.height || 920) / 920; ctx.drawImage(themesImg, th.col * tw, 0, tw, 340 * ts, 2, 18, 366, 346); ctx.drawImage(themesImg, th.col * tw, 340 * ts, tw, 340 * ts, W - 362, 10, 354, 334); }
 }
 
 export function renderWeekendKawaiiCard(canvas, spec) {
@@ -163,7 +163,7 @@ export function renderWeekendKawaiiCard(canvas, spec) {
       ty += uLineH;
     });
     ctx.restore();
-    drawWeekendSticker(ctx, rowX + rowW - 142, midY, it.sticker, 242);
+    drawWeekendSticker(ctx, rowX + rowW - 134, midY, it.sticker, 212);
     y += it.boxH + gap;
   });
 
@@ -203,7 +203,7 @@ export function renderWeekendKawaiiCard(canvas, spec) {
   ctx.restore();
 
   const { weekendImg } = getChibiSheetsSync();
-  if (weekendImg) { ctx.drawImage(weekendImg, 960, 0, 320, 320, -6, H - 286, 252, 252); ctx.drawImage(weekendImg, 640, 0, 320, 320, W - 356, H - 348, 346, 346); }
+  if (weekendImg) { const wc = (weekendImg.naturalWidth || weekendImg.width || 1280) / 4, wr = (weekendImg.naturalHeight || weekendImg.height || 640) / 2; ctx.drawImage(weekendImg, wc * 3, 0, wc, wr, -6, H - 286, 252, 252); ctx.drawImage(weekendImg, wc * 2, 0, wc, wr, W - 356, H - 348, 346, 346); }
   for (const [dx, dy, c] of [[365, H - 38, '#ffffff'], [452, H - 28, '#ffb3c6'], [955, H - 34, '#ffffff'], [1042, H - 26, '#ffb3c6']]) {
     ctx.fillStyle = c;
     for (let i = 0; i < 5; i++) { const a = (i * Math.PI * 2) / 5; ctx.beginPath(); ctx.arc(dx + Math.cos(a) * 12, dy + Math.sin(a) * 12, 8, 0, Math.PI * 2); ctx.fill(); }
