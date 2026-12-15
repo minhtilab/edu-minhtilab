@@ -1,4 +1,4 @@
-// Kawaii Chibi Zalo & eNetViet Studio v7.0: Clean Semantic Tokens, Cohesive SVG Icons & Warm Paper Matting
+// Kawaii Chibi Zalo & eNetViet Studio v7.1.1: Single-Row Mode Bar & Preview Header B&W Toggle
 import { copyOrShareCard, renderStandardCard } from '../../core/card-renderer.js';
 import { CHIBI_THEME_LIST } from '../../core/chibi-assets.js';
 import { shortTeacherBookLabel } from '../../core/chibi-character.js';
@@ -55,15 +55,12 @@ export function mount(container, { showToast, routeParams = {} }) {
 
     container.innerHTML = `
       <section class="zaui-card" data-webmcp-tool="render_daily_classroom_notice_card">
-        <div class="u-flex-between">
-          <div class="zaui-seg-row">
-            <button type="button" class="zaui-seg-pill ${cardKind === 'daily' ? 'is-active' : ''}" data-kind="daily">${svgIcon('megaphone', 15)} Dặn Dò Hằng Ngày</button>
-            <button type="button" class="zaui-seg-pill ${cardKind === 'weekend' ? 'is-active' : ''}" data-kind="weekend">${svgIcon('book', 15)} Phiếu Cuối Tuần</button>
-            <button type="button" class="zaui-seg-pill ${cardKind === 'schedule' ? 'is-active' : ''}" data-kind="schedule">${svgIcon('calendar', 15)} ${curCls.level === 'mamnon' ? 'Thực Đơn 4 Bữa' : 'Thời Khóa Biểu'}</button>
-            <button type="button" class="zaui-seg-pill ${cardKind === 'holiday' ? 'is-active' : ''}" data-kind="holiday">${svgIcon('clock', 15)} Lịch Nghỉ Lễ</button>
-            <button type="button" class="zaui-seg-pill ${cardKind === 'birthday' ? 'is-active' : ''}" data-kind="birthday">${svgIcon('gift', 15)} Sinh Nhật Tháng</button>
-          </div>
-          ${isHomework ? `<button type="button" class="zaui-btn zaui-btn-sm ${bwPrint ? 'zaui-btn-primary' : ''}" id="toggle-bw-btn">${svgIcon('printer', 15)} In trắng đen: ${bwPrint ? 'Bật' : 'Tắt'}</button>` : ''}
+        <div class="zaui-seg-row">
+          <button type="button" class="zaui-seg-pill ${cardKind === 'daily' ? 'is-active' : ''}" data-kind="daily">${svgIcon('megaphone', 15)} Dặn Dò Hằng Ngày</button>
+          <button type="button" class="zaui-seg-pill ${cardKind === 'weekend' ? 'is-active' : ''}" data-kind="weekend">${svgIcon('book', 15)} Phiếu Cuối Tuần</button>
+          <button type="button" class="zaui-seg-pill ${cardKind === 'schedule' ? 'is-active' : ''}" data-kind="schedule">${svgIcon('calendar', 15)} ${curCls.level === 'mamnon' ? 'Thực Đơn 4 Bữa' : 'Thời Khóa Biểu'}</button>
+          <button type="button" class="zaui-seg-pill ${cardKind === 'holiday' ? 'is-active' : ''}" data-kind="holiday">${svgIcon('clock', 15)} Lịch Nghỉ Lễ</button>
+          <button type="button" class="zaui-seg-pill ${cardKind === 'birthday' ? 'is-active' : ''}" data-kind="birthday">${svgIcon('gift', 15)} Sinh Nhật Tháng</button>
         </div>
         ${cardKind === 'daily' ? `
           <div class="bw-circle-grid u-mt-12">
@@ -78,8 +75,8 @@ export function mount(container, { showToast, routeParams = {} }) {
       <div class="bw-workspace-split">
         <section class="zaui-card">
           <div class="zaui-card-title">
-            <span>${cardKind === 'weekend' ? 'Soạn Phiếu Cuối Tuần 2 Phần (Bài tập tuần + Chuẩn bị bài mới)' : 'Soạn nội dung phiếu gửi Phụ huynh'}</span>
-            <span class="u-text-emerald">Co giãn tự động 0% ô trống</span>
+            <span>${cardKind === 'weekend' ? 'Soạn Phiếu Cuối Tuần 2 Phần' : 'Soạn nội dung phiếu gửi Phụ huynh'}</span>
+            <span class="edu-stat-pill is-emerald">Co giãn 0% ô trống</span>
           </div>
           ${cardKind === 'daily' ? `
             ${renderDailyIngestToolbarHtml(curCls, 'daily')}
@@ -98,8 +95,10 @@ export function mount(container, { showToast, routeParams = {} }) {
 
         <section class="zaui-card">
           <div class="zaui-card-title">
-            <span>${cardKind === 'weekend' ? 'Phiếu Cuối Tuần Khổ Dọc Ultra-HD' : 'Bản Xem Trước Kawaii Chibi Ultra-HD'}</span>
-            <span class="u-text-emerald u-tabular">1440px sắc nét</span>
+            <span>${cardKind === 'weekend' ? 'Xem Trước Phiếu Cuối Tuần' : 'Xem Trước Kawaii Chibi'}</span>
+            <div class="u-flex-actions">
+              ${isHomework ? `<button type="button" class="zaui-btn zaui-btn-sm ${bwPrint ? 'zaui-btn-primary' : ''}" id="toggle-bw-btn">${svgIcon('printer', 14)} Trắng đen: ${bwPrint ? 'Bật' : 'Tắt'}</button>` : `<span class="edu-stat-pill is-emerald u-tabular">1440px</span>`}
+            </div>
           </div>
           <div class="edu-chip-row u-mb-12" role="group" aria-label="Chọn mẫu nhân vật Chibi">
             ${themeOptions.map((th) => `<button type="button" class="edu-chip ${activeTheme === th.id && !(isHomework && bwPrint) ? 'is-active' : ''}" data-chibi-theme="${th.id}">${escHtml(stripLeadEmoji(th.label))}</button>`).join('')}

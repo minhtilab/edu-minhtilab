@@ -1,4 +1,4 @@
-/* Brightwheel Periwinkle-Royal Studio & WCAG 1.4.11 Tactile Border Tokens v7.1 (<=220 lines) */
+/* Brightwheel Periwinkle-Royal Studio & WCAG 1.4.11 Tactile Border Tokens v7.1.1 (<=220 lines) */
 :root {
   color-scheme: light;
   --bg-app: #ffffff;
@@ -11,7 +11,7 @@
   --border-focus: #4c5bd4;
   --rail-bg: #4c5bd4;
   --rail-ink: #ffffff;
-  --rail-muted: #dce2ff;
+  --rail-muted: #e3e8ff;
   --ink-main: #0f172a;
   --ink-secondary: #1e293b;
   --ink-muted: #475569;
@@ -94,7 +94,7 @@ h1, h2, h3 { text-wrap: balance; letter-spacing: -0.015em; color: var(--ink-main
 }
 
 .zaui-form-stack { display: flex; flex-direction: column; gap: 12px; }
-.zaui-field { display: flex; flex-direction: column; gap: 5px; }
+.zaui-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .zaui-label { font-size: 13px; font-weight: 650; color: var(--ink-secondary); }
 
 .zaui-input, .zaui-select, .zaui-textarea {

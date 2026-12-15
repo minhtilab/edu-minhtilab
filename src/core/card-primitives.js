@@ -1,6 +1,6 @@
 // Canvas 2D Primitives (Long-Token Safe Wrap), Theme Palettes & Safari/Firefox/Zalo Gesture-Safe Share Helper
 import { waitForCanvasChibiReady } from './chibi-assets.js';
-import { escHtml, isZaloWebView } from './safe-dom.js';
+import { escHtml, isZaloWebView, wireDialogModal } from './safe-dom.js';
 
 export function wrapLines(ctx, text, maxWidth) {
   const rawWords = String(text || '').trim().split(/\s+/).filter(Boolean);
@@ -83,13 +83,13 @@ function openZaloHoldSheet(blob, filename) {
   const wrap = document.createElement('div');
   wrap.className = 'edu-modal-backdrop';
   wrap.innerHTML = `
-    <div class="edu-modal-box" style="text-align:center;">
-      <div style="font-weight:700;font-size:15.5px;color:#0f172a;margin-bottom:6px;">Nhấn giữ vào ảnh 1 giây để Lưu / Gửi Zalo</div>
-      <div style="font-size:12.5px;color:#475569;margin-bottom:10px;">(${escHtml(filename)})</div>
-      <img src="${url}" alt="${escHtml(filename)}" style="max-width:100%;max-height:66vh;border-radius:10px;border:1px solid #cbd5e1;" />
-      <div style="margin-top:12px;"><button type="button" class="zaui-btn zaui-btn-primary" data-close-sheet="1">Đóng</button></div>
+    <div class="edu-modal-box u-text-center">
+      <div class="u-sheet-title">Nhấn giữ vào ảnh 1 giây để Lưu / Gửi Zalo</div>
+      <div class="u-text-muted u-mb-12">(${escHtml(filename)})</div>
+      <img src="${url}" alt="${escHtml(filename)}" class="u-sheet-img" />
+      <div class="u-mt-12"><button type="button" class="zaui-btn zaui-btn-primary" data-close-sheet="1">Đóng</button></div>
     </div>`;
-  const close = () => { URL.revokeObjectURL(url); wrap.remove(); };
+  const close = wireDialogModal(wrap, () => URL.revokeObjectURL(url));
   wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-close-sheet]')) close(); });
   document.body.appendChild(wrap);
 }

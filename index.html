@@ -25,17 +25,5 @@
     <div id="edu-app"></div>
     <div id="edu-print-sheet" class="edu-print-only" aria-hidden="true"></div>
     <script type="module" src="/src/main.js"></script>
-    <script>
-      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-        const hadController = Boolean(navigator.serviceWorker.controller);
-        let refreshing = false;
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (hadController && !refreshing) { refreshing = true; location.reload(); }
-        });
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
-        });
-      }
-    </script>
   </body>
 </html>

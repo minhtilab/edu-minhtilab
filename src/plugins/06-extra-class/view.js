@@ -1,4 +1,4 @@
-// Standalone Extra-Class Workspace v7.0 (100% Separated From Main School Class — Isolated Backup, Test Cards & VietQR)
+// Standalone Extra-Class Workspace v7.1.1 (Aligned Copy Column, Isolated Backup, Test Cards & VietQR)
 import { copyOrShareCard, renderStandardCard } from '../../core/card-renderer.js';
 import { composeDistinctClassComments } from '../../core/comment-composer.js';
 import { svgIcon } from '../../core/icons.js';
@@ -90,7 +90,7 @@ export function mount(container, { showToast }) {
                 </div>
                 <div class="u-flex-actions">
                   <button type="button" class="zaui-btn zaui-btn-icon" aria-label="Sửa học sinh ${escHtml(st.name)}" data-ext-edit="${escHtml(st.id)}">${svgIcon('edit', 14)}</button>
-                  <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary" data-ext-copy="${i}">Copy ${escHtml(st.name.split(' ').slice(-1)[0])}</button>
+                  <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary u-btn-copy-col" data-ext-copy="${i}">Copy ${escHtml(st.name.split(' ').slice(-1)[0])}</button>
                 </div>
               </div>`;
             }).join('')}

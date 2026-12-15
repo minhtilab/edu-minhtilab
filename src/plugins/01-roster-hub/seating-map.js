@@ -1,4 +1,4 @@
-// Interactive Vietnamese 4-Group Double-Desk Seating Chart v7.0 (Clean Semantic Tokens + Ultra-HD Chibi PNG Export)
+// Interactive Vietnamese 4-Group Double-Desk Seating Chart v7.1.1 (Includes Header Close Button + Ultra-HD Chibi PNG Export)
 import { copyOrShareCard, roundBox } from '../../core/card-primitives.js';
 import { ensureChibiImagesLoaded, getChibiTheme } from '../../core/chibi-assets.js';
 import { drawKawaiiMeadowFooter, drawKawaiiTopScene } from '../../core/chibi-character.js';
@@ -23,6 +23,7 @@ export function renderSeatingMapHtml(cls, swapSourceId) {
         <div class="u-flex-wrap">
           <button type="button" class="zaui-btn zaui-btn-sm" id="btn-seat-alt">Xen kẽ Nam – Nữ</button>
           <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary" id="btn-seat-png">${svgIcon('download', 14)} Tải Ảnh Sơ Đồ Chibi (.PNG)</button>
+          <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-icon" id="btn-seat-close" aria-label="Đóng sơ đồ chỗ ngồi">${svgIcon('close', 16)}</button>
         </div>
       </div>
 
@@ -56,6 +57,7 @@ export function renderSeatingMapHtml(cls, swapSourceId) {
 }
 
 export function bindSeatingMapEvents(container, seatState, rerender, showToast) {
+  container.querySelector('#btn-seat-close')?.addEventListener('click', () => { seatState.mode = ''; rerender(); });
   container.querySelectorAll('[data-seat-id]').forEach((btn) =>
     btn.addEventListener('click', () => {
       const clickedId = btn.dataset.seatId;

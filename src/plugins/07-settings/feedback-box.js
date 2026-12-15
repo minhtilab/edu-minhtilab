@@ -1,4 +1,4 @@
-// 1-Second Web-to-Telegram Teacher Feedback Box v7.0 (Same-Origin Relative Endpoint & Touch-Safe Chips)
+// 1-Second Web-to-Telegram Teacher Feedback Box v7.1.1 (Baseline-Aligned Submit Row & Touch-Safe Chips)
 import { svgIcon } from '../../core/icons.js';
 import { getActiveClass } from '../../core/roster-db.js';
 import { escHtml } from '../../core/safe-dom.js';
@@ -14,7 +14,7 @@ export function renderFeedbackBoxHtml() {
   return `
     <section class="zaui-card" id="edu-feedback-card">
       <div class="zaui-card-title">
-        <span>3. Góp Ý Dùng Thử Cho Đội Phát Triển (1 chạm)</span>
+        <span>3. Góp Ý Cho Đội Phát Triển</span>
         <span class="edu-stat-pill is-emerald">Ẩn danh & Bảo mật</span>
       </div>
       <div class="edu-chip-row u-mb-12">
@@ -26,7 +26,7 @@ export function renderFeedbackBoxHtml() {
           <span class="zaui-label">Cô muốn chỉnh sửa gì để sát nhất với việc chủ nhiệm ở trường?</span>
           <textarea id="fb-msg-inp" class="zaui-textarea" rows="3" maxlength="800" placeholder="Cô bấm chọn gợi ý bên trên hoặc gõ vài dòng góp ý thực tế nhé..."></textarea>
         </label>
-        <div class="u-flex-between">
+        <div class="u-flex-end-bottom">
           <label class="zaui-field u-grow">
             <span class="zaui-label">Tên / Zalo của cô (tùy chọn)</span>
             <input id="fb-contact-inp" class="zaui-input" maxlength="80" placeholder="Không bắt buộc" />

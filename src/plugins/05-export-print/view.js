@@ -1,4 +1,4 @@
-// School Homeroom Gradebook CSV, eNetViet/CSDL .xlsx Round-Trip Filler, WHO Growth Tracker & 6-Mode A4 Print Studio v7.0
+// School Homeroom Gradebook CSV, eNetViet/CSDL .xlsx Round-Trip Filler, WHO Growth Tracker & 6-Mode A4 Print Studio v7.1.1
 import { composeDistinctClassComments } from '../../core/comment-composer.js';
 import { svgIcon } from '../../core/icons.js';
 import {
@@ -83,12 +83,13 @@ export function mount(container, { showToast }) {
               const who = classifyChildGrowth({ weightKg: st.weightKg, heightCm: st.heightCm, dob: st.dob, gender: st.gender, measuredStandingUnder24m: standingFlag });
               const isWarn = who.status !== 'normal' && who.status !== 'empty';
               const zTag = who.zScore !== null ? ` (${who.zScore > 0 ? '+' : ''}${who.zScore} SD)` : '';
+              const whoLine = `${st.dob ? `${st.dob} • ` : ''}${who.bmi ? `BMI ${who.bmi}${zTag} • ${who.label}` : who.label}`;
               return `<div class="bw-student-row">
                 <div class="u-flex-row">
                   <span class="bw-stt-badge u-tabular">${String(i + 1).padStart(2, '0')}</span>
                   <div class="u-grow">
-                    <div class="edu-st-name">${escHtml(st.name)} <span class="u-text-muted">${escHtml(st.dob || 'Chưa có NS')}</span></div>
-                    <div class="${isWarn ? 'u-text-amber' : 'u-text-emerald'} u-tabular" data-who-lbl="${i}">${escHtml(who.bmi ? `BMI ${who.bmi}${zTag} • ${who.label}` : who.label)}</div>
+                    <div class="edu-st-name">${escHtml(st.name)}</div>
+                    <div class="${isWarn ? 'u-text-amber' : 'u-text-emerald'} u-tabular" data-who-lbl="${i}">${escHtml(whoLine)}</div>
                   </div>
                 </div>
                 <div class="u-flex-actions">
@@ -149,7 +150,8 @@ export function mount(container, { showToast }) {
       const fresh = getActiveClass(), s = fresh.students[idx];
       const who = classifyChildGrowth({ weightKg: s.weightKg, heightCm: s.heightCm, dob: s.dob, gender: s.gender, measuredStandingUnder24m: Boolean(fresh.measuredStandingUnder24m) });
       const lbl = container.querySelector(`[data-who-lbl="${idx}"]`);
-      if (lbl) lbl.textContent = who.bmi ? `BMI ${who.bmi}${who.zScore !== null ? ` (${who.zScore > 0 ? '+' : ''}${who.zScore} SD)` : ''} • ${who.label}` : who.label;
+      const zTag = who.zScore !== null ? ` (${who.zScore > 0 ? '+' : ''}${who.zScore} SD)` : '';
+      if (lbl) lbl.textContent = `${s.dob ? `${s.dob} • ` : ''}${who.bmi ? `BMI ${who.bmi}${zTag} • ${who.label}` : who.label}`;
     };
     container.querySelectorAll('[data-w-idx]').forEach((inp) => inp.addEventListener('input', (e) => {
       const i = Number(inp.dataset.wIdx); mutateRoster((st) => { st.classes.find((x) => x.id === st.activeClassId).students[i].weightKg = e.target.value; }); updateWhoLabel(i);

@@ -1,4 +1,4 @@
-// Daily & Weekend Card Helpers v7.0: Import Word/PDF/Photo + Desktop Chrome Built-in AI Homework Polisher + 1-Tap eNetViet Copy
+// Daily & Weekend Card Helpers v7.1.1: Clean Side-by-Side AI Chrome + Doc Ingest Toolbar & 1-Tap eNetViet Copy
 import { polishHomeworkLinesViaChromeAi } from '../../core/chrome-local-ai.js';
 import { ingestAnyTeacherFile } from '../../core/doc-media-ingest.js';
 import { formatEnetVietNoticeText, GRADE2_KNTT_WEEKLY_TEMPLATES } from '../../core/grade2-tt27.js';
@@ -64,21 +64,19 @@ export function formatWeekendEnetVietText({ level, schoolName, className, teache
 }
 
 export function renderDailyIngestToolbarHtml(cls, cardKind = 'daily') {
-  const g2Chips = cls.level === 'tieuhoc' && cardKind === 'daily'
-    ? GRADE2_KNTT_WEEKLY_TEMPLATES.map((t) =>
+  const g2Row = cls.level === 'tieuhoc' && cardKind === 'daily'
+    ? `<div class="edu-chip-row u-mb-8">${GRADE2_KNTT_WEEKLY_TEMPLATES.map((t) =>
         `<button type="button" class="edu-chip edu-chip-rose" data-g2-tpl="${escHtml(t.id)}">${svgIcon('sparkles', 13)} ${escHtml(t.label)}</button>`
-      ).join('')
-    : `<span class="u-text-muted">Tự tách 2 phần nếu file có mục "Chuẩn bị bài mới"</span>`;
+      ).join('')}</div>`
+    : '';
   return `
-    <div class="u-flex-between u-mb-12">
-      <div class="edu-chip-row">${g2Chips}</div>
-      <div class="u-flex-wrap">
-        <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-soft" id="dc-chrome-ai-btn" title="Chỉ chạy trên Chrome Máy Tính PC/Laptop (0% gửi mạng)">${svgIcon('laptop', 14)} AI Chrome gọn lời dặn (Chỉ PC • 0đ)</button>
-        <label class="zaui-btn zaui-btn-sm">
-          ${svgIcon('upload', 14)} Lấy chữ từ Word / PDF / Ảnh
-          <input type="file" id="dc-doc-inp" accept=".docx,.pdf,.xlsx,.xls,.txt,image/*" class="u-hidden" />
-        </label>
-      </div>
+    ${g2Row}
+    <div class="u-flex-wrap u-mb-12">
+      <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-soft" id="dc-chrome-ai-btn" title="Chỉ chạy trên Chrome Máy Tính PC/Laptop (0% gửi mạng)">${svgIcon('laptop', 14)} AI Chrome gọn câu (Chỉ PC • 0đ)</button>
+      <label class="zaui-btn zaui-btn-sm u-pointer">
+        ${svgIcon('upload', 14)} Đọc Word / PDF / Ảnh
+        <input type="file" id="dc-doc-inp" accept=".docx,.pdf,.xlsx,.xls,.txt,image/*" class="u-hidden" />
+      </label>
     </div>`;
 }
 

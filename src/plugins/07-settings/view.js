@@ -1,4 +1,4 @@
-// Dedicated Homeroom Settings v7.0 (School/Class/Grade-2 Profile, Desktop Chrome Built-in AI Activation, Isolated Backup & Opt-In OCR)
+// Dedicated Homeroom Settings v7.1.1 (Single-Line Card Header, Desktop Chrome Built-in AI Activation, Isolated Backup & Opt-In OCR)
 import { isCloudOcrOptedIn } from '../../core/doc-media-ingest.js';
 import { svgIcon } from '../../core/icons.js';
 import { getActiveClass, getRosterState } from '../../core/roster-db.js';
@@ -17,7 +17,7 @@ export function mount(container, { showToast, routeParams = {} }) {
         <div>
           <section class="zaui-card">
             <div class="zaui-card-title">
-              <span>1. Trường, Khối Lớp & Cô Chủ Nhiệm</span>
+              <span>1. Trường, Lớp & Cô Chủ Nhiệm</span>
               <div class="u-flex-actions">
                 <button type="button" class="zaui-btn zaui-btn-sm" id="dup-class-btn">${svgIcon('copy', 14)} Nhân bản</button>
                 <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary" id="add-class-btn">${svgIcon('plus', 14)} Thêm lớp</button>

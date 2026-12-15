@@ -1,4 +1,4 @@
-// Individual Kawaii Chibi Student Cards View v7.0 (Divided Non-Truncating Roster, Desktop Chrome AI Polisher & TT27)
+// Individual Kawaii Chibi Student Cards View v7.1.1 (Aligned Copy Column, Framed Roster & Desktop Chrome AI Polisher)
 import { copyOrShareCard, renderStandardCard } from '../../core/card-renderer.js';
 import { CHIBI_THEME_LIST } from '../../core/chibi-assets.js';
 import { polishTeacherCommentViaChromeAi } from '../../core/chrome-local-ai.js';
@@ -65,7 +65,7 @@ export function mount(container, { showToast, routeParams = {} }) {
                 : `Tổ ${st.groupNo || 1} • ${st.stars || 0} sao • Mức ${st.levelCode || 'T'}${zaloHint}`;
               return `
               <div class="bw-student-row ${i === selectedIdx ? 'is-selected' : ''}">
-                <div class="u-flex-row" style="cursor:pointer;" data-pick-idx="${i}">
+                <div class="u-flex-row u-pointer" data-pick-idx="${i}">
                   <span class="bw-stt-badge ${isDone ? 'is-done' : ''}">${isDone ? svgIcon('check', 15) : String(i + 1).padStart(2, '0')}</span>
                   <div class="u-grow">
                     <div class="edu-st-name">${escHtml(st.name)}${st.nickname ? `<span class="edu-st-nick">(${escHtml(st.nickname)})</span>` : ''}</div>
@@ -76,7 +76,7 @@ export function mount(container, { showToast, routeParams = {} }) {
                   ${cls.level === 'tieuhoc' ? `<select class="zaui-select u-w-auto" aria-label="Mức đánh giá ${escHtml(st.name)}" data-tier-idx="${i}">
                     <option value="T" ${st.levelCode === 'T' ? 'selected' : ''}>Mức T</option><option value="H" ${st.levelCode === 'H' ? 'selected' : ''}>Mức H</option><option value="C" ${st.levelCode === 'C' ? 'selected' : ''}>Mức C</option>
                   </select>` : ''}
-                  <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary" data-copy-idx="${i}">Copy ${escHtml(st.name.split(' ').slice(-1)[0])}</button>
+                  <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary u-btn-copy-col" data-copy-idx="${i}">Copy ${escHtml(st.name.split(' ').slice(-1)[0])}</button>
                 </div>
               </div>`;
             }).join('')}

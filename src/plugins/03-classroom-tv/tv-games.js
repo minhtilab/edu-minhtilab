@@ -1,4 +1,4 @@
-// Classroom TV Quiz Banks, 6 Visual Signals, Web Audio Chimes & TV Sub-Panel HTML Renderers v7.0
+// Classroom TV Quiz Banks, 6 Visual Signals, Web Audio Chimes & TV Sub-Panel HTML Renderers v7.1.1
 import { svgIcon } from '../../core/icons.js';
 import { escHtml } from '../../core/safe-dom.js';
 
@@ -84,21 +84,21 @@ export function renderTvModeBodyHtml({ tvMode, cls, present, calledIds, racing, 
     const lanes = (duckProgress.length ? duckProgress : present.slice(0, 6).map((st) => ({ st, pos: 4 }))).map((d) => `
       <div class="edu-tv-lane">
         <div data-duck-lane class="edu-tv-racer" style="left:${d.pos}%;">
-          ${svgIcon('award', 16)} ${escHtml(d.st.name)}
+          ${svgIcon('duck', 18, '#d97706')} ${escHtml(d.st.name)}
         </div>
       </div>`).join('');
     return `<section class="zaui-card">
       <div class="zaui-card-title">
-        <span>Đường Đua Gọi Tên Trên Lớp (Đã gọi ${calledIds.size}/${present.length} bé có mặt)</span>
+        <span>Đường Đua Vịt Gọi Tên Trên Lớp (Đã gọi ${calledIds.size}/${present.length} bé có mặt)</span>
         <div class="u-flex-wrap">
           <button type="button" class="zaui-btn zaui-btn-sm" id="duck-reset-btn">${svgIcon('refresh', 14)} Làm mới lượt gọi</button>
           <button type="button" class="zaui-btn zaui-btn-primary" id="duck-go-btn" ${racing ? 'disabled' : ''}>${svgIcon('sparkles', 15)} Bắt Đầu Đua Ngay</button>
         </div>
       </div>
-      ${raceWinner ? `<div class="edu-callout edu-callout-amber u-mb-12" style="text-align:center;">
+      ${raceWinner ? `<div class="edu-callout edu-callout-amber u-mb-12 u-text-center">
         <div class="u-text-amber">VỀ ĐÍCH ĐẦU TIÊN — CÔ MỜI CON:</div>
         <div class="edu-topbar-title u-mb-8">${escHtml(raceWinner.name)} (Tổ ${raceWinner.groupNo || 1})</div>
-        <div class="u-flex-wrap" style="justify-content:center;">
+        <div class="u-flex-center">
           <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary" id="duck-star-btn">${svgIcon('star', 14)} Thưởng +1 Sao cho ${escHtml(raceWinner.name.split(' ').slice(-1)[0])}</button>
           <button type="button" class="zaui-btn zaui-btn-sm" data-team-inc="${(raceWinner.groupNo || 1) - 1}">${svgIcon('award', 14)} +1 Điểm Tổ ${raceWinner.groupNo || 1}</button>
         </div>
@@ -124,11 +124,11 @@ export function renderTvModeBodyHtml({ tvMode, cls, present, calledIds, racing, 
         <div class="zaui-label u-mb-8">Gõ mỗi dòng 1 hộp theo mẫu: <code>Câu hỏi | Đáp án</code></div>
         <textarea id="tv-custom-raw" class="zaui-textarea" rows="3" placeholder="Tính nhẩm 35 + 17 = ? | 52">${escHtml(cls.quizCustomRaw || '')}</textarea>
       </div>` : ''}
-      ${activeBoxIdx !== null ? `<div class="edu-callout edu-callout-amber u-mb-12" style="text-align:center;">
+      ${activeBoxIdx !== null ? `<div class="edu-callout edu-callout-amber u-mb-12 u-text-center">
         <div class="u-text-amber">HỘP QUÀ SỐ ${activeBoxIdx + 1}</div>
         <div class="edu-topbar-title u-mb-8">${escHtml(boxes[activeBoxIdx].q)}</div>
         ${revealAns ? `<div class="edu-stat-pill is-emerald u-mb-8">Đáp án: ${escHtml(boxes[activeBoxIdx].a)}</div>` : ''}
-        <div class="u-flex-wrap" style="justify-content:center;">
+        <div class="u-flex-center">
           ${!revealAns ? `<button type="button" class="zaui-btn zaui-btn-primary" id="tv-show-ans">${svgIcon('eye', 15)} Hiện đáp án</button>` : ''}
           ${[0, 1, 2, 3].map((t) => `<button type="button" class="zaui-btn zaui-btn-sm" data-gift-award="${t}">+${boxes[activeBoxIdx].lucky ? 2 : 1} Tổ ${t + 1}</button>`).join('')}
           <button type="button" class="zaui-btn zaui-btn-sm" id="tv-close-box">Đóng hộp</button>
@@ -153,11 +153,11 @@ export function renderTvModeBodyHtml({ tvMode, cls, present, calledIds, racing, 
     <div class="edu-chip-row u-mb-12">
       ${CLASS_SIGNALS.map((s, i) => `<button type="button" class="edu-chip ${sigIdx === i ? 'is-active' : ''}" data-sig-idx="${i}">${escHtml(s.title)}</button>`).join('')}
     </div>
-    <div class="edu-callout ${sig.callout}" style="text-align:center;">
+    <div class="edu-callout ${sig.callout} u-text-center">
       <div class="edu-topbar-title">${escHtml(sig.title)}</div>
       <div class="edu-st-meta">${escHtml(sig.rule)}</div>
       <div id="tv-clock-readout" class="edu-tv-clock">${mm}:${ss}</div>
-      <div class="u-flex-wrap" style="justify-content:center;">
+      <div class="u-flex-center">
         <button type="button" class="zaui-btn zaui-btn-primary" id="tv-timer-toggle">${timerOn ? 'Tạm dừng' : 'Bắt đầu đếm ngược'}</button>
         ${[2, 5, 10, 15].map((m) => `<button type="button" class="zaui-btn zaui-btn-sm" data-set-min="${m}">${m} phút</button>`).join('')}
         <button type="button" class="zaui-btn zaui-btn-sm" id="tv-mic-btn">${svgIcon('mic', 15)} ${micOn ? 'Tắt Micro đo ồn' : 'Bật Đèn Trật Tự (Micro)'}</button>

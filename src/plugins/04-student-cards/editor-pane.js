@@ -1,4 +1,4 @@
-// Right-hand Pedagogical Student Editor Form v7.0 (Clean Semantic Tokens + Desktop Chrome Local AI Comment Polisher)
+// Right-hand Pedagogical Student Editor Form v7.1.1 (Aligned Multi-Column Inputs + Desktop Chrome Local AI Polisher)
 import { COMMENT_CHIPS } from '../../core/comment-composer.js';
 import { validateGrade2Score } from '../../core/grade2-tt27.js';
 import { svgIcon } from '../../core/icons.js';
@@ -32,7 +32,7 @@ function renderCommentFieldHtml(label, val, allowAi) {
 
 export function renderStudentEditorFieldsHtml(cls, st, subMode) {
   const chipsHtml = getQuickChipsForLevel(cls, st)
-    .map((c) => `<button type="button" class="edu-chip" data-add-chip="${escHtml(c)}">+ ${escHtml(c.slice(0, 28))}…</button>`)
+    .map((c) => `<button type="button" class="edu-chip" data-add-chip="${escHtml(c)}">+ ${escHtml(c.slice(0, 34))}…</button>`)
     .join('');
 
   if (cls.level === 'mamnon' && subMode === 'medicine') {
@@ -96,9 +96,9 @@ export function renderStudentEditorFieldsHtml(cls, st, subMode) {
                </div>
                ${vWarn || mWarn ? `<div class="u-text-amber u-mt-12">Lưu ý CSDL/Thông tư 27: ${escHtml(vWarn || mWarn)}</div>` : ''}
              </div>`
-          : `<div class="u-grid-2">
-               <label class="zaui-field"><span class="zaui-label">Sao thi đua tuần</span><input type="number" min="0" id="cur-stars" class="zaui-input u-tabular" value="${st.stars || 0}" /></label>
-               <label class="zaui-field"><span class="zaui-label">Gợi ý nhanh Phẩm chất – Năng lực Lớp ${cls.grade || 2}</span>
+          : `<div class="u-grid-ext-3">
+               <label class="zaui-field"><span class="zaui-label">Sao tuần</span><input type="number" min="0" id="cur-stars" class="zaui-input u-tabular" value="${st.stars || 0}" /></label>
+               <label class="zaui-field u-span-2"><span class="zaui-label">Mẫu nhanh Phẩm chất – Năng lực Lớp ${cls.grade || 2}</span>
                  <select id="comp-preset-sel" class="zaui-select">
                    <option value="">— Chọn nhanh phẩm chất nổi bật —</option>
                    ${COMPETENCY_CHIPS.map((c) => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('')}
