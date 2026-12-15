@@ -6,7 +6,7 @@
     <title>Sổ Chủ Nhiệm 1-Chạm — Điểm Danh, Gọi Tên, Thiệp Khen & Nhận Xét Thông Tư 27 | MinhTiLab Edu</title>
     <meta
       name="description"
-      content="Sổ chủ nhiệm số bảo mật 100% tại máy cho giáo viên Mầm non & Tiểu học: điểm danh, gọi tên ngẫu nhiên, tích sao thi đua, phiếu dặn dò Zalo, thiệp khen & nhận xét Thông tư 27, cân đo WHO (kèm phân hệ Lớp Học Thêm tách riêng)."
+      content="Sổ chủ nhiệm số bảo mật 100% tại máy cho giáo viên Mầm non & Tiểu học: điểm danh, gọi tên ngẫu nhiên, tích sao thi đua, phiếu dặn dò Kawaii Chibi Zalo, thiệp khen & nhận xét Thông tư 27, cân đo WHO (kèm phân hệ Lớp Học Thêm tách riêng)."
     />
     <meta name="theme-color" content="#0c63f4" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -26,7 +26,14 @@
     <script type="module" src="/src/main.js"></script>
     <script>
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-        window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+        const hadController = Boolean(navigator.serviceWorker.controller);
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (hadController && !refreshing) { refreshing = true; location.reload(); }
+        });
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
+        });
       }
     </script>
   </body>

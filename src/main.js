@@ -185,8 +185,13 @@ async function renderShell() {
 
   renderUndoBanner();
   const stage = document.getElementById('edu-plugin-stage');
-  const mod = await currentPlugin.loadView();
-  activeUnmount = mod.mount(stage, { navigateTab, showToast, routeParams: pendingParams }) || null;
+  try {
+    const mod = await currentPlugin.loadView();
+    sessionStorage.removeItem('edu_chunk_reload');
+    activeUnmount = mod.mount(stage, { navigateTab, showToast, routeParams: pendingParams }) || null;
+  } catch (_) {
+    if (!sessionStorage.getItem('edu_chunk_reload')) { sessionStorage.setItem('edu_chunk_reload', '1'); location.reload(); return; }
+  }
   pendingParams = {};
 }
 

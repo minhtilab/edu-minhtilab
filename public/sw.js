@@ -1,5 +1,5 @@
-// Offline-First Service Worker for Sổ Cô Giáo v6.0 (edu.minhtilab.com + Kawaii Chibi HD Atlases + jsDelivr Cache)
-const CACHE_NAME = 'edu-minhtilab-v6.0';
+// Offline-First + Network-First HTML Navigation Service Worker for Sổ Cô Giáo v6.0.1 (Zero Stale-Chunk Mismatch)
+const CACHE_NAME = 'edu-minhtilab-v6.0.1';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -42,8 +42,25 @@ self.addEventListener('fetch', (event) => {
   const isCdnLib = url.hostname === 'cdn.jsdelivr.net';
   if (!isCdnLib && url.origin !== self.location.origin) return;
 
+  // Always Network-First for HTML navigations so code-split Vite chunk hashes never go stale after deploy
+  if (request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html')) {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(request, clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match(request).then((hit) => hit || caches.match('/index.html')))
+    );
+    return;
+  }
+
   if (
     isCdnLib ||
+    url.pathname.startsWith('/assets/') ||
     url.pathname.startsWith('/fonts/') ||
     url.pathname.startsWith('/icons/') ||
     url.pathname.startsWith('/chibi/')
@@ -61,17 +78,14 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const net = fetch(request)
-        .then((res) => {
-          if (res.ok) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(request, clone));
-          }
-          return res;
-        })
-        .catch(() => cached || (request.mode === 'navigate' ? caches.match('/index.html') : Response.error()));
-      return cached || net;
-    })
+    fetch(request)
+      .then((res) => {
+        if (res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(request, clone));
+        }
+        return res;
+      })
+      .catch(() => caches.match(request))
   );
 });
