@@ -1,4 +1,4 @@
-/* Matte Slate Sidebar Navigation (Zero Dark-Glow Slop), Toast, Modals & Strict 4-Up A4 Print Pages v7.0 */
+/* Authentic Brightwheel Periwinkle Sidebar + Solid White Active Pill, Modals & A4 Print Pages v7.1 */
 .bw-sidebar-brand {
   display: flex;
   align-items: center;
@@ -7,21 +7,22 @@
 }
 
 .bw-brand-mark {
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #ffffff;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #dce2ff;
+  color: #3b49be;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(24, 33, 109, 0.16);
 }
 
 .bw-brand-title {
-  font-weight: 750;
-  font-size: 16.5px;
+  font-weight: 800;
+  font-size: 17px;
   letter-spacing: -0.015em;
   color: #ffffff;
 }
@@ -35,27 +36,28 @@
   appearance: none;
   width: 100%;
   text-align: left;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.15);
+  border: 1.5px solid rgba(255, 255, 255, 0.38);
   border-radius: 12px;
   padding: 10px 12px;
   margin-bottom: 18px;
-  color: var(--rail-ink);
+  color: #ffffff;
   font-family: var(--font-sans);
   cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease;
 }
 
 .bw-sidebar-class-pill:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.65);
 }
 
 .bw-sidebar-count {
   font-size: 11.5px;
-  font-weight: 700;
-  background: rgba(255, 255, 255, 0.14);
-  padding: 2px 8px;
+  font-weight: 800;
+  background: #ffffff;
+  color: #2e3b9e;
+  padding: 2px 9px;
   border-radius: 999px;
   font-variant-numeric: tabular-nums;
 }
@@ -78,43 +80,45 @@
 }
 
 .bw-nav-divider {
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.24);
   margin: 12px 6px 10px;
   padding-top: 12px;
 }
 
 .bw-nav-btn {
   appearance: none;
-  border: 1px solid transparent;
-  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
   width: 100%;
-  min-height: 42px;
+  min-height: 43px;
   text-align: left;
   padding: 9px 12px;
   border-radius: 10px;
   font-family: var(--font-sans);
   font-size: 14px;
-  font-weight: 550;
-  color: rgba(245, 243, 238, 0.78);
+  font-weight: 600;
+  color: #ffffff;
   display: flex;
   align-items: center;
   gap: 11px;
   cursor: pointer;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
   touch-action: manipulation;
   transition: background-color 130ms ease, color 130ms ease, border-color 130ms ease;
 }
 
 .bw-nav-btn:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.48);
   color: #ffffff;
 }
 
 .bw-nav-btn.is-active {
-  background: rgba(255, 255, 255, 0.13);
-  border-color: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-  font-weight: 700;
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #2e3b9e;
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(24, 33, 109, 0.2);
 }
 
 .edu-toast {
@@ -123,19 +127,19 @@
   bottom: 84px;
   transform: translateX(-50%);
   z-index: 80;
-  background: #1c1917;
+  background: #1e293b;
   color: #ffffff;
   padding: 10px 18px;
   border-radius: 999px;
   font-size: 13.5px;
   font-weight: 600;
-  box-shadow: 0 10px 26px rgba(28, 25, 23, 0.22);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.24);
   max-width: 92vw;
   text-align: center;
 }
 
 .edu-undo-bar {
-  background: #1c1917;
+  background: #1e293b;
   color: #ffffff;
   border-radius: 12px;
   padding: 10px 14px;
@@ -151,7 +155,7 @@
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(28, 25, 23, 0.46);
+  background: rgba(15, 23, 42, 0.48);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -161,7 +165,7 @@
 
 .edu-modal-box {
   background: #ffffff;
-  border: 1px solid var(--border-line);
+  border: 1.5px solid var(--border-strong);
   border-radius: 18px;
   width: 100%;
   max-width: 540px;
@@ -169,7 +173,7 @@
   max-height: 90vh;
   overflow-y: auto;
   overscroll-behavior: contain;
-  box-shadow: 0 22px 48px rgba(28, 25, 23, 0.2);
+  box-shadow: 0 22px 48px rgba(15, 23, 42, 0.22);
 }
 
 @media (max-width: 480px) { .edu-modal-box { padding: 14px; } }
