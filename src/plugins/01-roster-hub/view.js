@@ -25,7 +25,8 @@ export function mount(container, { navigateTab, showToast }) {
     const hasOverrideInMonth = Boolean(cls.absentOverrides?.[ym] && Object.keys(cls.absentOverrides[ym]).length);
     const presentCount = Math.max(0, total - absentCount);
     const circles = [
-      { id: 'daily', label: 'Phiếu Zalo Chibi', bg: '#fff0f6', fg: '#ee2a7b', icon: 'megaphone' },
+      { id: 'daily', label: 'Dặn Dò Hằng Ngày', bg: '#fff0f6', fg: '#ee2a7b', icon: 'megaphone' },
+      { id: 'weekend', label: 'Phiếu Cuối Tuần', bg: '#f5ecff', fg: '#7c3aed', icon: 'calendar' },
       { id: 'tv', label: 'Chiếu TV Lớp (Game)', bg: '#e8f2ff', fg: '#0068ff', icon: 'tv' },
       { id: 'seating', label: toolState.mode === 'seating' ? 'Đóng Sơ Đồ Lớp' : 'Sơ Đồ Chỗ Ngồi', bg: '#fef5e6', fg: '#d97706', icon: 'users' },
       { id: 'praise', label: cls.level === 'mamnon' ? 'Phiếu Bé Ngoan' : 'Thiệp Khen Riêng', bg: '#e6f9f1', fg: '#059669', icon: 'award' },
@@ -114,7 +115,8 @@ export function mount(container, { navigateTab, showToast }) {
     });
     container.querySelectorAll('[data-quick-action]').forEach((btn) => btn.addEventListener('click', () => {
       const act = btn.dataset.quickAction;
-      if (act === 'daily') navigateTab('daily-card');
+      if (act === 'daily') navigateTab('daily-card', { kind: 'daily' });
+      else if (act === 'weekend') navigateTab('daily-card', { kind: 'weekend' });
       else if (act === 'tv') navigateTab('classroom-tv');
       else if (act === 'seating') { toolState.mode = toolState.mode === 'seating' ? '' : 'seating'; render(); }
       else if (act === 'praise') navigateTab('student-cards');

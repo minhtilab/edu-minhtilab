@@ -1,3 +1,4 @@
+import './test-weekend-v62.mjs';
 import assert from 'node:assert/strict';
 import { CHIBI_THEME_LIST, getChibiTheme, STICKER_ATLAS_MAP } from '../src/core/chibi-assets.js';
 import { shortTeacherBookLabel } from '../src/core/chibi-character.js';

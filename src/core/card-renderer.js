@@ -1,24 +1,60 @@
-// Unified Card Renderer v4.0: Kawaii Chibi Default (Preschool & Primary Favorite) + Crisp B&W School Laser Print Mode
+// Unified Card Renderer v6.2: Kawaii Chibi Default + Crisp B&W School Laser Print Mode (Daily & 2-Section Weekend ☐ Sheet)
 import { copyOrShareCard, getCardPalette, roundBox, wrapLines } from './card-primitives.js';
 import { renderKawaiiCard } from './chibi-renderer.js';
 import { drawRealQrOnCanvas } from './qr-matrix.js';
 
 export { wrapLines, copyOrShareCard };
 
-export function renderStandardCard(canvas, spec) {
-  if (!spec.bwPrint && spec.styleMode !== 'classic') {
-    return renderKawaiiCard(canvas, spec);
+export function renderWeekendMonochrome(canvas, spec) {
+  const W = 1080, ctx = canvas.getContext('2d'), boxX = 64, boxW = W - 128;
+  canvas.width = W; canvas.height = 1500;
+  ctx.font = '600 26px "Be Vietnam Pro", sans-serif';
+  const up = (spec.lines || []).filter(Boolean).map((l) => wrapLines(ctx, String(l).replace(/\*/g, ''), boxW - 96));
+  const pr = (spec.prepLines || []).filter(Boolean).map((l) => wrapLines(ctx, String(l).replace(/\*/g, ''), boxW - 96));
+  const upH = up.reduce((a, w) => a + Math.max(76, w.length * 36 + 26) + 12, 0);
+  const prH = pr.length ? 64 + pr.reduce((a, w) => a + w.length * 36 + 14, 0) : 0;
+  const H = Math.max(960, 224 + upH + (prH ? prH + 24 : 0) + 104);
+  canvas.width = W; canvas.height = H;
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+  roundBox(ctx, 28, 24, W - 56, H - 48, 20); ctx.strokeStyle = '#000000'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#000000'; ctx.font = '700 21px "Be Vietnam Pro", sans-serif';
+  ctx.fillText(String(spec.topHeader || '').toUpperCase(), boxX, 74);
+  ctx.font = '800 40px "Be Vietnam Pro", sans-serif';
+  ctx.fillText(`${spec.signTop || 'DẶN DÒ'} ${(spec.signBottom || 'CUỐI TUẦN').toUpperCase()}`, boxX, 128);
+  if (spec.subHeader) { ctx.font = '500 21px "Be Vietnam Pro", sans-serif'; ctx.fillText(spec.subHeader, boxX, 164); }
+  ctx.fillRect(28, 186, W - 56, 2.5);
+  let y = 212;
+  up.forEach((wLines) => {
+    const bh = Math.max(76, wLines.length * 36 + 26);
+    roundBox(ctx, boxX, y, boxW, bh, 12); ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeRect(boxX + 20, y + bh / 2 - 14, 28, 28);
+    ctx.font = '600 26px "Be Vietnam Pro", sans-serif';
+    wLines.forEach((ln, i) => ctx.fillText(ln, boxX + 68, y + (wLines.length === 1 ? bh / 2 + 9 : 40 + i * 36)));
+    y += bh + 12;
+  });
+  if (pr.length) {
+    y += 10;
+    ctx.save(); ctx.setLineDash([10, 7]); roundBox(ctx, boxX, y, boxW, prH, 16); ctx.lineWidth = 2.5; ctx.stroke(); ctx.restore();
+    ctx.font = '800 26px "Be Vietnam Pro", sans-serif';
+    ctx.fillText(`★ ${(spec.prepTitle || 'Chuẩn bị bài mới:').toUpperCase()}`, boxX + 24, y + 40);
+    let py = y + 82;
+    ctx.font = '600 25px "Be Vietnam Pro", sans-serif';
+    pr.forEach((wLines) => {
+      ctx.fillText('★', boxX + 24, py);
+      wLines.forEach((ln, i) => ctx.fillText(ln, boxX + 60, py + i * 36));
+      py += wLines.length * 36 + 14;
+    });
   }
+  ctx.fillRect(boxX, H - 82, boxW, 2);
+  ctx.font = '700 21px "Be Vietnam Pro", sans-serif'; ctx.fillText(spec.footerSign || '', boxX, H - 46);
+}
 
-  // Crisp Monochrome Laser Printer Mode (Canon 2900 Zero-Toner-Waste Layout)
-  const W = 1080;
-  const ctx = canvas.getContext('2d');
-  const bw = Boolean(spec.bwPrint);
-  const hasQr = Boolean(spec.qrPayload);
+export function renderStandardCard(canvas, spec) {
+  if (!spec.bwPrint && spec.styleMode !== 'classic') return renderKawaiiCard(canvas, spec);
+
+  const W = 1080, ctx = canvas.getContext('2d'), bw = Boolean(spec.bwPrint), hasQr = Boolean(spec.qrPayload);
   const pal = getCardPalette(spec.accentColor, bw);
-
-  canvas.width = W;
-  canvas.height = 1350;
+  canvas.width = W; canvas.height = 1350;
   ctx.font = '700 38px "Be Vietnam Pro", sans-serif';
   const sheetW = W - 72, boxX = 76, boxW = W - 152;
   const titleLines = wrapLines(ctx, spec.title || '', sheetW - 112).slice(0, 2);
@@ -33,22 +69,16 @@ export function renderStandardCard(canvas, spec) {
   });
 
   const bulletsTotalH = measuredBullets.reduce((acc, b) => acc + b.boxH + cellGap, 0);
-  const qrSectionH = hasQr ? 276 : 0;
-  const H = Math.max(hasQr ? 1280 : 1040, 34 + bannerH + 26 + bulletsTotalH + qrSectionH + 124);
-  canvas.width = W;
-  canvas.height = H;
+  const H = Math.max(hasQr ? 1280 : 1040, 34 + bannerH + 26 + bulletsTotalH + (hasQr ? 276 : 0) + 124);
+  canvas.width = W; canvas.height = H;
 
   const sheetX = 36, sheetY = 34, sheetH = H - 68;
   ctx.fillStyle = pal.mat; ctx.fillRect(0, 0, W, H);
   roundBox(ctx, sheetX, sheetY, sheetW, sheetH, 24);
-  ctx.fillStyle = '#ffffff'; ctx.fill();
-  ctx.strokeStyle = '#000000'; ctx.lineWidth = 3; ctx.stroke();
-
-  ctx.fillStyle = '#000000';
-  ctx.fillRect(sheetX, sheetY + bannerH - 3, sheetW, 3);
-  const schoolText = String(spec.topHeader || '').toUpperCase();
+  ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#000000'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#000000'; ctx.fillRect(sheetX, sheetY + bannerH - 3, sheetW, 3);
   ctx.font = '700 21px "Be Vietnam Pro", sans-serif';
-  ctx.fillText(schoolText, 86, 88, sheetW - 120);
+  ctx.fillText(String(spec.topHeader || '').toUpperCase(), 86, 88, sheetW - 120);
 
   ctx.font = '700 38px "Be Vietnam Pro", sans-serif';
   let ty = 144;
@@ -61,15 +91,11 @@ export function renderStandardCard(canvas, spec) {
   let y = sheetY + bannerH + 24;
   measuredBullets.forEach(({ wrapped, boxH }, idx) => {
     roundBox(ctx, boxX, y, boxW, boxH, 14);
-    ctx.fillStyle = '#ffffff'; ctx.fill();
-    ctx.strokeStyle = '#000000'; ctx.lineWidth = 2; ctx.stroke();
-
+    ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#000000'; ctx.lineWidth = 2; ctx.stroke();
     const badgeY = y + Math.round((boxH - 44) / 2);
-    roundBox(ctx, boxX + 20, badgeY, 54, 44, 11);
-    ctx.strokeRect(boxX + 20, badgeY, 54, 44);
+    roundBox(ctx, boxX + 20, badgeY, 54, 44, 11); ctx.strokeRect(boxX + 20, badgeY, 54, 44);
     ctx.fillStyle = '#000000'; ctx.font = '700 22px "Be Vietnam Pro", sans-serif';
     ctx.fillText(String(idx + 1).padStart(2, '0'), boxX + 33, badgeY + 30);
-
     ctx.font = '500 26px "Be Vietnam Pro", sans-serif';
     const textStartY = wrapped.length === 1 ? y + Math.round(boxH / 2) + 9 : y + 46;
     wrapped.forEach((wLine, wIdx) => ctx.fillText(wLine, boxX + 96, textStartY + wIdx * 37));
@@ -79,22 +105,16 @@ export function renderStandardCard(canvas, spec) {
   const footerY = H - 108;
   if (hasQr) {
     const qrY = Math.max(y + 10, footerY - 260);
-    roundBox(ctx, boxX, qrY, boxW, 240, 16);
-    ctx.strokeStyle = '#000000'; ctx.lineWidth = 2.5; ctx.stroke();
+    roundBox(ctx, boxX, qrY, boxW, 240, 16); ctx.strokeStyle = '#000000'; ctx.lineWidth = 2.5; ctx.stroke();
     if (spec.qrPayload.qrString) drawRealQrOnCanvas(ctx, boxX + 20, qrY + 20, 200, spec.qrPayload.qrString);
-    const rows = [
-      ['Ngân hàng:', spec.qrPayload.bankLabel],
-      ['Số TK:', `${spec.qrPayload.account} (${spec.qrPayload.owner})`],
-      ['Số tiền:', spec.qrPayload.amountText],
-      ['Nội dung:', spec.qrPayload.memo],
-    ];
-    rows.forEach(([l, v], i) => {
+    [
+      ['Ngân hàng:', spec.qrPayload.bankLabel], ['Số TK:', `${spec.qrPayload.account} (${spec.qrPayload.owner})`],
+      ['Số tiền:', spec.qrPayload.amountText], ['Nội dung:', spec.qrPayload.memo],
+    ].forEach(([l, v], i) => {
       ctx.font = '700 22px "Be Vietnam Pro", sans-serif';
       ctx.fillText(`${l} ${v}`, boxX + 244, qrY + 52 + i * 48, boxW - 264);
     });
   }
-
   ctx.fillStyle = '#000000'; ctx.fillRect(boxX, footerY, boxW, 2);
-  ctx.font = '700 22px "Be Vietnam Pro", sans-serif';
-  ctx.fillText(spec.footerSign || '', boxX + 2, footerY + 38, boxW - 12);
+  ctx.font = '700 22px "Be Vietnam Pro", sans-serif'; ctx.fillText(spec.footerSign || '', boxX + 2, footerY + 38, boxW - 12);
 }

@@ -5,13 +5,13 @@ export default {
   category: 'daily',
   navLabel: { vi: 'Phiếu Zalo', en: 'Chibi Cards' },
   title: {
-    vi: 'Phiếu Dặn Dò Kawaii Chibi, Thời Khóa Biểu, Lịch Nghỉ Lễ & Sinh Nhật Tháng',
-    en: 'Kawaii Chibi Homework Cards, Timetables, Holiday Calendars & Birthday Posters',
+    vi: 'Phiếu Dặn Dò Hằng Ngày, Phiếu Cuối Tuần 2 Phần, Thời Khóa Biểu, Lịch Lễ & Sinh Nhật',
+    en: 'Daily & 2-Section Weekend Kawaii Chibi Homework Cards, Timetables, Holidays & Birthdays',
   },
   subtitle: {
-    vi: 'Cô giáo Chibi áo dài cầm sổ tên cô chuẩn 100% dấu Tiếng Việt • Tự tô đỏ bài tập & vẽ lịch nghỉ lễ khoanh đỏ',
-    en: '100% typo-free Vietnamese Kawaii Chibi parent cards, weekly menus, holiday calendars, and birthday posters',
+    vi: 'Tách riêng Phiếu Hằng Ngày & Phiếu Cuối Tuần (Ô tích [✓] + Chuẩn bị bài mới ★) • 100% chuẩn dấu Tiếng Việt',
+    en: 'Separate Daily & 2-Section Weekend Kawaii Chibi parent cards, menus, holiday calendars, and birthday posters',
   },
-  badge: 'Kawaii Chibi 100%',
+  badge: 'Kawaii Chibi v6.2',
   loadView: () => import('./view.js'),
 };

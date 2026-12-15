@@ -1,4 +1,4 @@
-// Bundles modular edu-minhtilab v6.0 source + inline base64 Kawaii Chibi WebP sprites into a single Canvas HTML
+// Bundles modular edu-minhtilab v6.2 source + 3 inline base64 Kawaii Chibi WebP atlases into a single Canvas HTML
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -13,6 +13,7 @@ const cssAll = [
 const inlineChibiAssets = {
   themes: `data:image/webp;base64,${fs.readFileSync('public/chibi/themes-hd.webp').toString('base64')}`,
   stickers: `data:image/webp;base64,${fs.readFileSync('public/chibi/stickers-hd.webp').toString('base64')}`,
+  weekend: `data:image/webp;base64,${fs.readFileSync('public/chibi/weekend-hd.webp').toString('base64')}`,
 };
 
 function stripModuleSyntax(code) {
@@ -60,10 +61,11 @@ const coreJs = [
   stripModuleSyntax(fs.readFileSync('src/core/chibi-character.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/chibi-stickers.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/chibi-renderer.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/chibi-weekend.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/chibi-special.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/card-renderer.js', 'utf8')),
   wrapPlugin('__p1', '01-roster-hub', ['classroom-tools.js', 'seating-map.js', 'modals.js', 'onboarding-bar.js']),
-  wrapPlugin('__p2', '02-daily-card', ['special-panes.js', 'ingest-enetviet.js']),
+  wrapPlugin('__p2', '02-daily-card', ['special-panes.js', 'weekend-pane.js', 'ingest-enetviet.js']),
   wrapPlugin('__p3', '03-classroom-tv', ['tv-games.js']),
   wrapPlugin('__p4', '04-student-cards', ['card-specs.js', 'editor-pane.js']),
   wrapPlugin('__p5', '05-export-print', ['worksheet-maker.js', 'csdl-roundtrip.js']),
@@ -78,7 +80,7 @@ const html = `<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Sổ Cô Giáo v6.0 — Kawaii Chibi Ultra-HD, Lớp 2 & eNetViet (edu.minhtilab.com)</title>
+    <title>Sổ Cô Giáo v6.2 — Phiếu Hằng Ngày & Phiếu Cuối Tuần Kawaii Chibi (edu.minhtilab.com)</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=Mali:wght@700&display=swap" />
     <style>
 ${cssAll}
@@ -98,4 +100,4 @@ ${coreJs}
 
 fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
 fs.writeFileSync(OUT_PATH, html, 'utf8');
-console.log(`BUNDLED CANVAS PREVIEW v6.0: ${OUT_PATH} (${html.length} bytes)`);
+console.log(`BUNDLED CANVAS PREVIEW v6.2: ${OUT_PATH} (${html.length} bytes)`);

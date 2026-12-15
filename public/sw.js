@@ -1,5 +1,5 @@
-// Offline-First + Network-First HTML Navigation Service Worker for Sổ Cô Giáo v6.0.1 (Zero Stale-Chunk Mismatch)
-const CACHE_NAME = 'edu-minhtilab-v6.0.1';
+// Offline-First + Network-First HTML Navigation Service Worker for Sổ Cô Giáo v6.2.0 (3 Kawaii Chibi Atlases)
+const CACHE_NAME = 'edu-minhtilab-v6.2.0';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -14,6 +14,7 @@ const PRECACHE_URLS = [
   '/fonts/mali-700.woff2',
   '/chibi/themes-hd.webp',
   '/chibi/stickers-hd.webp',
+  '/chibi/weekend-hd.webp',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-512-maskable.png',
@@ -42,7 +43,6 @@ self.addEventListener('fetch', (event) => {
   const isCdnLib = url.hostname === 'cdn.jsdelivr.net';
   if (!isCdnLib && url.origin !== self.location.origin) return;
 
-  // Always Network-First for HTML navigations so code-split Vite chunk hashes never go stale after deploy
   if (request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html')) {
     event.respondWith(
       fetch(request)

@@ -117,6 +117,7 @@ function sanitizeSchoolClass(c, cIdx, curYm, isV1) {
     isSampleSeed: Boolean(c.isSampleSeed),
     textbook: ['kntt', 'canhdieu', 'ctst'].includes(c.textbook) ? c.textbook : 'kntt',
     chibiTheme: ['pink_aodai', 'sunflower_aodai', 'bear_bunny', 'astro_star'].includes(c.chibiTheme) ? c.chibiTheme : 'pink_aodai',
+    weekendTheme: ['student_duo', 'pink_aodai', 'sunflower_aodai', 'bear_bunny', 'astro_star'].includes(c.weekendTheme) ? c.weekendTheme : '',
     schoolName: normNfc(c.schoolName || 'Trường Tiểu học'),
     className: normNfc(c.className || `Lớp ${parsedGrade}A`),
     teacherName: normNfc(c.teacherName || 'Cô giáo chủ nhiệm'),
