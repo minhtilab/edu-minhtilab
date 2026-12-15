@@ -1,4 +1,4 @@
-// Safe HTML Escaping, Unicode NFC, CSV Formula Guard, vnEdu/SMAS TSV Parser & Zalo WebView Detector
+// Safe HTML Escaping, Unicode NFC, Multi-Locale Single-Line CSV Formula Guard, vnEdu/SMAS TSV Parser & Zalo Detector
 export function normNfc(val = '') {
   return String(val ?? '').normalize('NFC');
 }
@@ -19,9 +19,11 @@ export function isZaloWebView(ua) {
 
 export function formatCsvWithBom(rows) {
   const esc = (v) => {
-    const s = String(v ?? '');
-    const safe = typeof v !== 'number' && (/^\s*[=+\-@]/.test(s) || /^[\t\r\n]/.test(s)) ? `'${s}` : s;
-    return `"${safe.replace(/"/g, '""')}"`;
+    if (typeof v === 'number' && Number.isFinite(v)) return `"${v}"`;
+    let s = String(v ?? '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/[\r\n]+/g, ' ');
+    if (/^[\s"=+\-@|]/.test(s)) s = `'${s}`;
+    s = s.replace(/;(?=[\s"=+\-@|])/g, ";'");
+    return `"${s.replace(/"/g, '""')}"`;
   };
   return '\uFEFF' + rows.map((r) => r.map(esc).join(',')).join('\r\n');
 }
@@ -46,7 +48,7 @@ function detectDelimiter(src) {
 }
 
 export function parseTsvRows(rawText = '') {
-  const src = normNfc(rawText).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const src = normNfc(rawText).slice(0, 1_000_000).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
   if (!src.trim()) return [];
 
   const delim = detectDelimiter(src);

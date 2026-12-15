@@ -1,4 +1,4 @@
-// Standalone 2-Section Weekend Homework Kawaii Chibi Card Renderer v6.3 ([✓] Tasks + Scalloped Cloud ★ Next-Week Prep)
+// Standalone 2-Section Weekend Homework Kawaii Chibi Card Renderer v6.4 (Linear-Time Regex & Bounded Height)
 import { roundBox } from './card-primitives.js';
 import { renderWeekendMonochrome } from './card-renderer.js';
 import { getChibiSheetsSync, getChibiTheme, registerCanvasChibiJob } from './chibi-assets.js';
@@ -11,10 +11,10 @@ const WK_ROWS = [
   { bgT: '#f6edff', bgB: '#ead9ff', st: '#b77ee8', ckT: '#af5af8', ckB: '#7e22ce', ckBd: '#6b21a8' },
   { bgT: '#fffad4', bgB: '#ffefa8', st: '#e5b842', ckT: '#ffb703', ckB: '#d97706', ckBd: '#b45309' },
 ];
-const WK_PAT = /(\*[^*]+\*|\([^)]+\)|“[^”]+”|"[^"]+"|phiếu cuối tuần|phiếu ôn tập|phiếu bài tập|Tiếng Việt|Toán|Tiếng Anh|Tự nhiên\s*&\s*Xã hội)/giu;
+const WK_PAT = /(\*[^*\r\n]{1,160}\*|\([^()\r\n]{1,160}\)|“[^“”\r\n]{1,160}”|"[^"\r\n]{1,160}"|phiếu cuối tuần|phiếu ôn tập|phiếu bài tập|Tiếng Việt|Toán|Tiếng Anh|Tự nhiên\s*&\s*Xã hội)/giu;
 
 export function tokenizeWkLine(text = '') {
-  const clean = String(text || '').trim(), segs = [];
+  const clean = String(text || '').trim().slice(0, 320), segs = [];
   let last = 0;
   for (const m of clean.matchAll(WK_PAT)) {
     if (m.index > last) segs.push({ text: clean.slice(last, m.index), col: '#102a68', grp: 0 });
@@ -53,7 +53,7 @@ function wrapWkRich(ctx, text, getMaxW, startY, lineH) {
     } else { cur.push(tk); curW += w; }
   }
   if (cur.length) lines.push(trimWk(cur));
-  return lines.filter((l) => l.length);
+  return lines.filter((l) => l.length).slice(0, 5);
 }
 
 function drawWkFilledHeart(ctx, cx, cy, s = 1) {
@@ -104,8 +104,8 @@ export function renderWeekendKawaiiCard(canvas, spec) {
   if (spec.bwPrint) { renderWeekendMonochrome(canvas, spec); return; }
   registerCanvasChibiJob(canvas, () => renderWeekendKawaiiCard(canvas, spec));
   const W = 1440, ctx = canvas.getContext('2d'), wkTheme = spec.weekendTheme || 'student_duo', palTheme = getChibiTheme(wkTheme);
-  let upper = (spec.lines || []).map((s) => String(s).trim()).filter(Boolean).slice(0, 8);
-  const prep = (spec.prepLines || []).map((s) => String(s).trim()).filter(Boolean).slice(0, 6);
+  let upper = (spec.lines || []).map((s) => String(s).trim().slice(0, 320)).filter(Boolean).slice(0, 8);
+  const prep = (spec.prepLines || []).map((s) => String(s).trim().slice(0, 320)).filter(Boolean).slice(0, 6);
   if (!upper.length && !prep.length) upper = ['Cô nhập bài tập cuối tuần ở khung bên trái nhé!'];
 
   const dense = upper.length + prep.length >= 7;
@@ -134,7 +134,7 @@ export function renderWeekendKawaiiCard(canvas, spec) {
     }
   }
 
-  const H = prep.length ? cloudTop + cloudH + 94 : topY + uTotalH + 176;
+  const H = Math.min(4096, prep.length ? cloudTop + cloudH + 94 : topY + uTotalH + 176);
   canvas.width = W; canvas.height = H;
   const bgG = ctx.createLinearGradient(0, 0, 0, H);
   bgG.addColorStop(0, wkTheme === 'student_duo' ? '#bae2ff' : palTheme.skyTop);

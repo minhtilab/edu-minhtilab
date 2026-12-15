@@ -1,5 +1,36 @@
-// Settings Event Wiring: Pure School Class CRUD, Grade 1-5 Switch & Validated JSON Backup/Import
+// Settings Event Wiring v6.4: Strict Homeroom-Only JSON Backup/Import (Zero Extra-Class/VietQR Cross-Pollution)
+import { setCloudOcrOptIn } from '../../core/doc-media-ingest.js';
 import { getActiveClass, getRosterState, migrateRosterState, mutateRoster } from '../../core/roster-db.js';
+
+const MAX_HOMEROOM_BACKUP_BYTES = 2 * 1024 * 1024;
+
+export function buildHomeroomBackupPayload(state = getRosterState(), cls = getActiveClass()) {
+  return {
+    schemaVersion: 5,
+    exportScope: 'homeroom',
+    updatedAt: Date.now(),
+    activeClassId: cls.id,
+    classes: state.classes,
+  };
+}
+
+export function applyHomeroomBackupPayload(st, parsed) {
+  if (!parsed || typeof parsed !== 'object' || parsed.exportScope === 'extra-only' || !Array.isArray(parsed.classes)) {
+    throw new Error('INVALID_HOMEROOM_BACKUP');
+  }
+  const cleanClasses = parsed.classes.filter((c) => c && typeof c === 'object' && c.level !== 'daythem');
+  if (!cleanClasses.length) throw new Error('EMPTY_HOMEROOM_CLASSES');
+  const sanitized = migrateRosterState({
+    schemaVersion: 5,
+    activeClassId: parsed.activeClassId,
+    classes: cleanClasses,
+  });
+  st.schemaVersion = 5;
+  st.classes = sanitized.classes;
+  st.activeClassId = sanitized.activeClassId;
+  st.deletedClasses = [];
+  return sanitized.classes.length;
+}
 
 export function bindSettingsEvents(container, render, showToast) {
   const cls = getActiveClass();
@@ -12,11 +43,12 @@ export function bindSettingsEvents(container, render, showToast) {
   const createCopy = (emptyStudents) => {
     const newId = `cls_${Date.now()}`;
     mutateRoster((st) => {
+      if (st.classes.length >= 20) return;
       const cloned = JSON.parse(JSON.stringify(cls));
       cloned.id = newId;
       cloned.isSampleSeed = false;
       cloned.className = emptyStudents ? `Lớp Mới ${st.classes.length + 1}` : `${cls.className} (Bản sao)`;
-      cloned.attendance = {}; cloned.absentOverrides = {}; cloned.calledIds = [];
+      cloned.attendance = Object.create(null); cloned.absentOverrides = Object.create(null); cloned.calledIds = [];
       if (emptyStudents) cloned.students = [];
       st.classes.push(cloned); st.activeClassId = newId;
     }, { undoLabel: 'Đã tạo lớp mới' });
@@ -40,13 +72,13 @@ export function bindSettingsEvents(container, render, showToast) {
   container.querySelectorAll('[data-level]').forEach((btn) => btn.addEventListener('click', () => {
     mutateRoster((st) => {
       const c = st.classes.find((x) => x.id === st.activeClassId);
-      if (c) { c.level = btn.dataset.level; c.isSampleSeed = false; }
+      if (c) { c.level = btn.dataset.level === 'mamnon' ? 'mamnon' : 'tieuhoc'; c.isSampleSeed = false; }
     });
     render();
   }));
 
   container.querySelectorAll('[data-grade]').forEach((btn) => btn.addEventListener('click', () => {
-    const g = Number(btn.dataset.grade) || 2;
+    const g = Math.min(5, Math.max(1, Number(btn.dataset.grade) || 2));
     mutateRoster((st) => {
       const c = st.classes.find((x) => x.id === st.activeClassId);
       if (c) { c.grade = g; c.isSampleSeed = false; }
@@ -59,14 +91,20 @@ export function bindSettingsEvents(container, render, showToast) {
     container.querySelector(sel)?.addEventListener('input', (e) => {
       mutateRoster((st) => {
         const c = st.classes.find((x) => x.id === st.activeClassId);
-        if (c) { c[field] = e.target.value; c.isSampleSeed = false; }
+        if (c) { c[field] = e.target.value.slice(0, 140); c.isSampleSeed = false; }
       });
     });
   }
 
+  container.querySelector('#opt-cloud-ocr-chk')?.addEventListener('change', (e) => {
+    setCloudOcrOptIn(e.target.checked);
+    showToast(e.target.checked ? 'Đã bật Cloud AI đọc ảnh viết tay (0% lưu trữ, xử lý qua RAM)!' : 'Đã chuyển về chế độ đọc ảnh 100% tại máy cô!');
+  });
+
   container.querySelector('#export-backup-btn').addEventListener('click', async () => {
     const fname = `So_Lop_${cls.className.replace(/\s+/g, '_')}.json`;
-    const blob = new Blob([JSON.stringify(getRosterState(), null, 2)], { type: 'application/json' });
+    const payload = buildHomeroomBackupPayload(getRosterState(), cls);
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const file = new File([blob], fname, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title: fname }); return; } catch (_) {}
@@ -75,20 +113,26 @@ export function bindSettingsEvents(container, render, showToast) {
     const a = document.createElement('a');
     a.href = url; a.download = fname; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
-    showToast('Đã tải gói Sổ Lớp! Cô gửi vào Zalo Cloud của tôi để mở trên điện thoại nhé.');
+    showToast('Đã tải gói Sổ Lớp chính khóa (không kèm Lớp Học Thêm / VietQR)!');
   });
 
   container.querySelector('#import-backup-inp').addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > MAX_HOMEROOM_BACKUP_BYTES) {
+      showToast('File sao lưu vượt giới hạn 2MB — Vui lòng kiểm tra lại đúng gói Sổ Lớp (.json)!');
+      e.target.value = '';
+      return;
+    }
     try {
       const parsed = JSON.parse(await file.text());
-      if (!Array.isArray(parsed?.classes) && !Array.isArray(parsed?.extraClasses)) throw new Error('Empty backup');
-      const sanitized = migrateRosterState(parsed);
-      mutateRoster((st) => { Object.keys(st).forEach((k) => delete st[k]); Object.assign(st, sanitized); }, { undoLabel: 'Đã nạp gói Sổ Lớp mới' });
-      render(); showToast('Đã nạp và kiểm tra an toàn toàn bộ danh sách lớp!');
+      mutateRoster((st) => { applyHomeroomBackupPayload(st, parsed); }, { undoLabel: 'Đã nạp gói Sổ Lớp chính khóa' });
+      render();
+      showToast('Đã nạp Sổ Lớp chính khóa an toàn (giữ nguyên Lớp Học Thêm & VietQR hiện có)!');
     } catch (_) {
-      showToast('File không hợp lệ hoặc không có dữ liệu lớp học.');
+      showToast('File không hợp lệ hoặc là gói riêng của mục Lớp Học Thêm.');
+    } finally {
+      e.target.value = '';
     }
   });
 }

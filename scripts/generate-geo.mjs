@@ -1,4 +1,4 @@
-// Build-Time SSG + 8-Gate GEO/WebMCP Engine for https://edu.minhtilab.com
+// Build-Time SSG + 8-Gate GEO/WebMCP Engine v6.4 for https://edu.minhtilab.com
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -7,7 +7,7 @@ const PLUGINS_DIR = path.resolve('src/plugins');
 const SITE_ORIGIN = (process.env.SITE_ORIGIN || 'https://edu.minhtilab.com').replace(/\/+$/, '');
 const RAW_BASE = process.env.BASE_PATH || '/';
 const BASE_PATH = RAW_BASE.endsWith('/') ? RAW_BASE : `${RAW_BASE}/`;
-const INDEXNOW_KEY = 'minhtilab-edu-indexnow-2026';
+const INDEXNOW_KEY = (process.env.INDEXNOW_KEY || '').trim();
 const TODAY = new Date().toISOString().slice(0, 10);
 
 const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -162,7 +162,9 @@ for (const p of plugins) {
 }
 
 writeOut('404.html', fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf8'));
-writeOut(`${INDEXNOW_KEY}.txt`, `${INDEXNOW_KEY}\n`);
+if (/^[A-Za-z0-9-]{16,128}$/.test(INDEXNOW_KEY)) {
+  writeOut(`${INDEXNOW_KEY}.txt`, `${INDEXNOW_KEY}\n`);
+}
 
 const bots = ['Googlebot', 'Bingbot', 'Applebot', 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'Claude-SearchBot', 'GPTBot', 'ClaudeBot', 'Google-Extended'];
 writeOut('robots.txt', ['# MinhTiLab Edu GEO v4.0', ...bots.map((b) => `User-agent: ${b}\nAllow: /\nDisallow: /*?\n`), 'User-agent: *\nAllow: /\nDisallow: /*?\n', `Sitemap: ${fullUrl('sitemap.xml')}`, ''].join('\n'));
@@ -175,7 +177,7 @@ writeOut('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="
 const llmsTxt = [
   '# MinhTiLab Edu — Sổ Chủ Nhiệm 1-Chạm (edu.minhtilab.com)',
   '',
-  '> Zero-upload local-first homeroom PWA for Vietnamese preschool and primary teachers (with an isolated standalone extra-class tab; 0 bytes of student PII uploaded).',
+  '> Zero-upload local-first homeroom PWA for Vietnamese preschool and primary teachers (with an isolated standalone extra-class tab; 0 bytes of student PII uploaded by default).',
   '',
   '## Classroom Modules',
   ...plugins.map((p) => `- [${p.title.vi}](${fullUrl(`vi/${p.seo.slugs.vi}/`)}): ${p.subtitle.vi}`),

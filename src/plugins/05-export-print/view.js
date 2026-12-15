@@ -1,7 +1,9 @@
 // School Homeroom Gradebook CSV, eNetViet/CSDL .xlsx Round-Trip Filler, WHO Growth Tracker & 6-Mode A4 Print Studio
 import { composeDistinctClassComments } from '../../core/comment-composer.js';
 import { svgIcon } from '../../core/icons.js';
-import { getActiveClass, getClassYm, getEffectiveAbsentDays, getMonthAbsentDates, mutateRoster } from '../../core/roster-db.js';
+import {
+  getActiveClass, getClassYm, getEffectiveAbsentDays, getMonthAbsentDates, mutateRoster, subscribeRoster,
+} from '../../core/roster-db.js';
 import { escHtml, formatCsvWithBom } from '../../core/safe-dom.js';
 import { classifyChildGrowth } from '../../core/who-growth.js';
 import { bindCsdlRoundTripEvents, renderCsdlRoundTripCardHtml } from './csdl-roundtrip.js';
@@ -157,5 +159,11 @@ export function mount(container, { showToast }) {
     }));
   }
 
+  const unsub = subscribeRoster(() => syncPrintSheet(getActiveClass()));
   render();
+  return () => {
+    unsub();
+    const host = document.getElementById('edu-print-sheet');
+    if (host) host.innerHTML = '';
+  };
 }

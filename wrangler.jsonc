@@ -3,6 +3,8 @@
   "name": "edu-minhtilab",
   "main": "src/worker/index.mjs",
   "compatibility_date": "2026-03-01",
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

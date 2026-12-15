@@ -1,12 +1,14 @@
-// Surgical CSDL Hà Nội / eNetViet Round-Trip .xlsx Template Filler (Preserves 100% School Styles, Merges & Data Validation)
+// Surgical CSDL Hà Nội / eNetViet Round-Trip .xlsx Template Filler v6.4 (10MB File Cap & Active-Content Guard)
 import { patchXlsxCellsInPlace, writeZipEntries } from '../../core/ooxml-zip.js';
 import { getActiveClass } from '../../core/roster-db.js';
 import { escHtml } from '../../core/safe-dom.js';
 import { parseOoxmlWorkbook } from '../../core/sheet-parser.js';
 import { buildCsdlRoundTripUpdates } from '../../core/smart-staging.js';
 
+const RT_MAX_XLSX_BYTES = 10 * 1024 * 1024;
+
 function rtEscXml(s = '') {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 function rtDownloadBlob(filename, u8, mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
@@ -16,7 +18,6 @@ function rtDownloadBlob(filename, u8, mime = 'application/vnd.openxmlformats-off
   setTimeout(() => URL.revokeObjectURL(url), 1800);
 }
 
-// Generates a real 2-Tier Merged-Header CSDL Hà Nội Grade-2 .xlsx template so teachers can test Round-Trip immediately
 export async function generateSampleCsdlGrade2Xlsx(cls) {
   const rowsXml = [
     `<row r="1"><c r="A1" t="inlineStr"><is><t>UBND QUẬN NAM TỪ LIÊM — ${rtEscXml(cls.schoolName.toUpperCase())}</t></is></c></row>`,
@@ -72,6 +73,11 @@ export function bindCsdlRoundTripEvents(container, rtState, render, showToast) {
   container.querySelector('#csdl-rt-inp')?.addEventListener('change', async (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
+    if (f.size > RT_MAX_XLSX_BYTES) {
+      showToast('File .xlsx vượt quá 10MB — Vui lòng chọn đúng biểu mẫu lớp học từ CSDL / eNetViet!');
+      e.target.value = '';
+      return;
+    }
     try {
       const buf = await f.arrayBuffer();
       const wb = await parseOoxmlWorkbook(buf);
@@ -83,12 +89,15 @@ export function bindCsdlRoundTripEvents(container, rtState, render, showToast) {
       }
       rtState.patchedU8 = await patchXlsxCellsInPlace(buf, info.sheetPath, info.updates);
       rtState.matchedCount = info.matchedCount;
-      rtState.outName = `Da_Dien_TT27_${f.name}`;
+      rtState.outName = `Da_Dien_TT27_${f.name.replace(/[^\w.\-\p{L}]/gu, '_')}`;
       rtState.summary = `✓ Đã điền tự động ${info.updates.length} ô (Điểm nguyên & Nhận xét) cho ${info.matchedCount}/${cls.students.length} học sinh trên sheet "${info.sheetName}" — Bấm nút màu xanh lá để tải về!`;
       render();
       showToast(`Đã điền xong ${info.matchedCount} học sinh vào nguyên phôi Excel trường!`);
-    } catch (_) {
-      showToast('Vui lòng chọn đúng định dạng Excel .xlsx tải từ CSDL / eNetViet!');
+    } catch (err) {
+      const isUnsafe = String(err?.message || '').startsWith('UNSAFE_XLSX_');
+      showToast(isUnsafe ? 'Đã chặn file .xlsx chứa Macro hoặc liên kết ngoài không an toàn!' : 'Vui lòng chọn đúng định dạng Excel .xlsx tải từ CSDL / eNetViet!');
+    } finally {
+      e.target.value = '';
     }
   });
 

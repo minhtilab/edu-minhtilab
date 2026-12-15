@@ -1,6 +1,6 @@
-// Extra-Class Card Builders (Test/Homework Card vs Per-Session VietQR Slip) + Student Modals
+// Extra-Class Card Builders, Isolated Extra-Only JSON Backup/Restore & Student Modals v6.4
 import { svgIcon } from '../../core/icons.js';
-import { getActiveExtraClass, mutateRoster, parseBulkExtraStudents } from '../../core/roster-db.js';
+import { getActiveExtraClass, getRosterState, migrateRosterState, mutateRoster, parseBulkExtraStudents } from '../../core/roster-db.js';
 import { escHtml } from '../../core/safe-dom.js';
 import { buildVietQrPayload, stripAccentsAscii } from '../../core/vietqr-emv.js';
 
@@ -9,6 +9,30 @@ export const stripAccents = stripAccentsAscii;
 export function fmtVnd(num) {
   const n = Math.round(Number(num) || 0);
   return `${n < 0 ? '-' : ''}${Math.abs(n).toLocaleString('vi-VN')} đ`;
+}
+
+export function buildExtraBackupPayload(state = getRosterState(), ext = getActiveExtraClass()) {
+  return {
+    schemaVersion: 5,
+    exportScope: 'extra-only',
+    updatedAt: Date.now(),
+    activeExtraId: ext.id,
+    extraClasses: state.extraClasses,
+  };
+}
+
+export function applyExtraBackupPayload(st, parsed) {
+  if (!parsed || typeof parsed !== 'object' || parsed.exportScope === 'homeroom' || !Array.isArray(parsed.extraClasses) || !parsed.extraClasses.length) {
+    throw new Error('INVALID_EXTRA_BACKUP');
+  }
+  const sanitized = migrateRosterState({
+    schemaVersion: 5,
+    activeExtraId: parsed.activeExtraId,
+    extraClasses: parsed.extraClasses,
+  });
+  st.extraClasses = sanitized.extraClasses;
+  st.activeExtraId = sanitized.activeExtraId;
+  return sanitized.extraClasses.length;
 }
 
 export function buildExtraCardSpec(ext, st, idx, { subMode = 'progress', bwPrint = false } = {}) {
@@ -88,7 +112,7 @@ export function openExtraPasteModal(onDone, showToast) {
     if (!list.length) { showToast('Cô hãy dán ít nhất 1 tên học sinh nhé!'); return; }
     mutateRoster((st) => {
       const g = st.extraClasses.find((x) => x.id === st.activeExtraId);
-      if (g) g.students = replaceAll ? list : [...g.students, ...list];
+      if (g) g.students = (replaceAll ? list : [...g.students, ...list]).slice(0, 120);
     }, { undoLabel: `Đã cập nhật nhóm học thêm (${list.length} HS)` });
     close(); onDone();
   };
@@ -136,15 +160,15 @@ export function openExtraStudentModal(studentId, onDone) {
     });
   }
   wrap.querySelector('#ex-save').addEventListener('click', () => {
-    const name = wrap.querySelector('#ex-name').value.trim();
+    const name = wrap.querySelector('#ex-name').value.trim().slice(0, 120);
     if (!name) return;
-    const parentZalo = wrap.querySelector('#ex-zalo').value.trim();
-    const privateNote = wrap.querySelector('#ex-note').value.trim();
+    const parentZalo = wrap.querySelector('#ex-zalo').value.trim().slice(0, 120);
+    const privateNote = wrap.querySelector('#ex-note').value.trim().slice(0, 600);
     mutateRoster((st) => {
       const g = st.extraClasses.find((x) => x.id === st.activeExtraId);
-      if (isNew) {
+      if (isNew && g.students.length < 120) {
         g.students.push({ id: `ex_${Date.now()}`, name, parentZalo, privateNote, attendedSessions: g.totalSessions || 8, testScore: '9.0', hwStatus: 'Làm đủ BTVN', comment: 'Em nắm chắc kiến thức trọng tâm và làm bài cẩn thận.', feeAdjust: 0, feeAdjustNote: '' });
-      } else {
+      } else if (!isNew) {
         const t = g.students.find((s) => s.id === studentId);
         if (t) Object.assign(t, { name, parentZalo, privateNote });
       }

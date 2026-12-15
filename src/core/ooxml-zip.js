@@ -1,4 +1,12 @@
-// Zero-Dependency Universal OOXML ZIP Reader, Writer & ECMA-376 Compliant Surgical Round-Trip .xlsx Patcher
+// Zero-Dependency Universal OOXML ZIP Reader & Writer v6.4 (Decompression Bomb, Shared-Offset & SRI Guarded)
+export { ozColLettersToIdx, ozIdxToColLetters, patchXlsxCellsInPlace } from './ooxml-patch.js';
+
+const OZ_MAX_ZIP_BYTES = 12 * 1024 * 1024;
+const OZ_MAX_ENTRIES = 256;
+const OZ_MAX_ENTRY_UNCOMP = 12 * 1024 * 1024;
+const OZ_MAX_TOTAL_UNCOMP = 24 * 1024 * 1024;
+const OZ_PAKO_SRI = 'sha384-rNlaE5fs9dGIjmxWDALQh/RBAaGRYT5ChrzHo6tRfgrZ36iRFAiquP5g41Jsv+0j';
+
 const OZ_CRC_TABLE = (() => {
   const t = new Uint32Array(256);
   for (let i = 0; i < 256; i++) {
@@ -15,41 +23,63 @@ function ozCrc32(u8) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-async function ozRunStream(ctor, format, u8) {
+async function ozRunStream(ctor, format, u8, maxOutBytes = 0) {
   const ds = new ctor(format);
   const writer = ds.writable.getWriter();
-  writer.write(u8);
-  writer.close();
+  writer.write(u8).catch(() => {});
+  writer.close().catch(() => {});
   const chunks = [];
+  let total = 0;
   const reader = ds.readable.getReader();
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
+    total += value.byteLength;
+    if (maxOutBytes > 0 && total > maxOutBytes) {
+      try { await reader.cancel(); } catch (_) {}
+      throw new Error('ZIP_ENTRY_TOO_LARGE');
+    }
     chunks.push(value);
   }
-  const out = new Uint8Array(chunks.reduce((s, c) => s + c.length, 0));
+  const out = new Uint8Array(total);
   let off = 0;
-  for (const c of chunks) { out.set(c, off); off += c.length; }
+  for (const c of chunks) { out.set(c, off); off += c.byteLength; }
   return out;
 }
 
-async function ozInflateRaw(u8) {
+async function ozInflateRaw(u8, maxOutBytes = OZ_MAX_ENTRY_UNCOMP) {
   if (typeof DecompressionStream !== 'undefined') {
-    try { return await ozRunStream(DecompressionStream, 'deflate-raw', u8); } catch (_) {}
+    try {
+      return await ozRunStream(DecompressionStream, 'deflate-raw', u8, maxOutBytes);
+    } catch (err) {
+      if (err?.message === 'ZIP_ENTRY_TOO_LARGE') throw err;
+    }
   }
   if (typeof window === 'undefined' && typeof process !== 'undefined' && process.versions?.node) {
     const zMod = await Function('m', 'return import(m)')('node:zlib');
-    return new Uint8Array(zMod.inflateRawSync(u8));
+    try {
+      return new Uint8Array(zMod.inflateRawSync(u8, { maxOutputLength: maxOutBytes }));
+    } catch (err) {
+      if (err?.code === 'ERR_BUFFER_TOO_LARGE' || /maxOutputLength|Cannot create a Buffer/i.test(String(err?.message))) {
+        throw new Error('ZIP_ENTRY_TOO_LARGE');
+      }
+      throw err;
+    }
   }
   if (typeof window !== 'undefined') {
     if (!window.pako) {
       await new Promise((res, rej) => {
         const s = document.createElement('script');
         s.src = 'https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js';
-        s.onload = res; s.onerror = rej; document.head.appendChild(s);
+        s.integrity = OZ_PAKO_SRI;
+        s.crossOrigin = 'anonymous';
+        s.onload = res; s.onerror = () => rej(new Error('CDN_PAKO_SRI_FAILED'));
+        document.head.appendChild(s);
       });
     }
-    return window.pako.inflateRaw(u8);
+    const inf = window.pako.inflateRaw(u8);
+    if (!inf || inf.byteLength > maxOutBytes) throw new Error('ZIP_ENTRY_TOO_LARGE');
+    return inf;
   }
   throw new Error('INFLATE_UNSUPPORTED');
 }
@@ -65,8 +95,10 @@ async function ozDeflateRaw(u8) {
   return { method: 0, data: u8 };
 }
 
-export async function readZipEntries(bufferOrU8) {
+export async function readZipEntries(bufferOrU8, { xmlOnly = false } = {}) {
   const u8 = bufferOrU8 instanceof Uint8Array ? bufferOrU8 : new Uint8Array(bufferOrU8);
+  if (u8.byteLength > OZ_MAX_ZIP_BYTES) throw new Error('ZIP_ARCHIVE_TOO_LARGE');
+  if (u8.byteLength < 22) throw new Error('INVALID_OOXML_ZIP');
   const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
   let eocd = -1;
   for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--) {
@@ -75,28 +107,59 @@ export async function readZipEntries(bufferOrU8) {
   if (eocd < 0) throw new Error('INVALID_OOXML_ZIP');
 
   const totalEntries = dv.getUint16(eocd + 10, true);
+  if (totalEntries > OZ_MAX_ENTRIES) throw new Error('ZIP_TOO_MANY_ENTRIES');
   let cdPos = dv.getUint32(eocd + 16, true);
+  if (cdPos > eocd) throw new Error('INVALID_OOXML_ZIP');
+
   const dec = new TextDecoder('utf-8');
   const entries = new Map();
+  const ranges = [];
+  let totalUncomp = 0;
 
   for (let idx = 0; idx < totalEntries; idx++) {
-    if (dv.getUint32(cdPos, true) !== 0x02014b50) break;
+    if (cdPos + 46 > u8.length || dv.getUint32(cdPos, true) !== 0x02014b50) break;
     const method = dv.getUint16(cdPos + 10, true);
     const compSize = dv.getUint32(cdPos + 20, true);
     const nameLen = dv.getUint16(cdPos + 28, true);
     const extraLen = dv.getUint16(cdPos + 30, true);
     const commentLen = dv.getUint16(cdPos + 32, true);
     const localOff = dv.getUint32(cdPos + 42, true);
+    if (cdPos + 46 + nameLen + extraLen + commentLen > u8.length) throw new Error('INVALID_OOXML_ZIP');
     const name = dec.decode(u8.subarray(cdPos + 46, cdPos + 46 + nameLen));
     cdPos += 46 + nameLen + extraLen + commentLen;
 
+    if (name.startsWith('/') || name.includes('\\') || name.includes('\0') || name.split('/').includes('..')) {
+      throw new Error('ZIP_UNSAFE_PATH');
+    }
     if (name.endsWith('/')) continue;
+    if (localOff + 30 > eocd || dv.getUint32(localOff, true) !== 0x04034b50) throw new Error('INVALID_OOXML_ZIP');
     const locNameLen = dv.getUint16(localOff + 26, true);
     const locExtraLen = dv.getUint16(localOff + 28, true);
     const dataStart = localOff + 30 + locNameLen + locExtraLen;
-    const slice = u8.subarray(dataStart, dataStart + compSize);
-    if (method === 0) entries.set(name, new Uint8Array(slice));
-    else if (method === 8) entries.set(name, await ozInflateRaw(slice));
+    const dataEnd = dataStart + compSize;
+    if (dataStart < localOff || dataEnd > eocd) throw new Error('INVALID_OOXML_ZIP');
+
+    for (const [r0, r1] of ranges) {
+      if (!(dataEnd <= r0 || localOff >= r1)) throw new Error('ZIP_OVERLAPPING_ENTRIES');
+    }
+    ranges.push([localOff, dataEnd]);
+
+    if (xmlOnly && !/\.(?:xml|rels)$/i.test(name)) continue;
+    const budget = Math.min(OZ_MAX_ENTRY_UNCOMP, OZ_MAX_TOTAL_UNCOMP - totalUncomp);
+    if (budget <= 0) throw new Error('ZIP_TOTAL_UNCOMP_EXCEEDED');
+
+    const slice = u8.subarray(dataStart, dataEnd);
+    let data;
+    if (method === 0) {
+      if (slice.byteLength > budget) throw new Error('ZIP_ENTRY_TOO_LARGE');
+      data = new Uint8Array(slice);
+    } else if (method === 8) {
+      data = await ozInflateRaw(slice, budget);
+    } else {
+      throw new Error('ZIP_UNSUPPORTED_METHOD');
+    }
+    totalUncomp += data.byteLength;
+    entries.set(name, data);
   }
   return entries;
 }
@@ -144,68 +207,4 @@ export async function writeZipEntries(entriesMap) {
   let pos = 0;
   for (const p of [...localParts, ...cdParts, eocd]) { out.set(p, pos); pos += p.length; }
   return out;
-}
-
-export function ozColLettersToIdx(letters = '') {
-  let n = 0;
-  for (let i = 0; i < letters.length; i++) n = n * 26 + (letters.toUpperCase().charCodeAt(i) - 64);
-  return n - 1;
-}
-
-export function ozIdxToColLetters(idx) {
-  let n = idx + 1, s = '';
-  while (n > 0) { const rem = (n - 1) % 26; s = String.fromCharCode(65 + rem) + s; n = Math.floor((n - 1) / 26); }
-  return s;
-}
-
-function ozEscXml(str = '') {
-  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
-export async function patchXlsxCellsInPlace(origBuffer, sheetPath, updates = []) {
-  const entries = await readZipEntries(origBuffer);
-  const rawSheet = entries.get(sheetPath);
-  if (!rawSheet) throw new Error(`MISSING_SHEET_${sheetPath}`);
-  let xml = new TextDecoder('utf-8').decode(rawSheet);
-
-  const byRow = new Map();
-  for (const u of updates) {
-    if (!byRow.has(u.row1)) byRow.set(u.row1, []);
-    byRow.get(u.row1).push(u);
-  }
-
-  for (const [rowNum, cellList] of byRow.entries()) {
-    const rowRe = new RegExp(`(<row\\b[^>]*\\br="${rowNum}"[^>]*>)([\\s\\S]*?)(<\\/row>)`);
-    const m = xml.match(rowRe);
-    if (!m) continue;
-
-    // Parse all existing <c .../> and <c ...>...</c> non-greedily into colIdx -> { style, xml }
-    const cellMap = new Map();
-    for (const cm of m[2].matchAll(/<c\b([^/>]*)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
-      const refM = cm[1].match(/\br="([A-Z]+)\d+"/i);
-      if (!refM) continue;
-      const cIdx = ozColLettersToIdx(refM[1]);
-      const stM = cm[1].match(/\bs="(\d+)"/);
-      cellMap.set(cIdx, { style: stM ? stM[1] : '', xml: cm[0] });
-    }
-
-    for (const { colIdx, value, isNumber } of cellList) {
-      const ref = `${ozIdxToColLetters(colIdx)}${rowNum}`;
-      const prevStyle = cellMap.get(colIdx)?.style || '';
-      const sAttr = prevStyle ? ` s="${prevStyle}"` : '';
-      const numVal = Number(String(value).trim().replace(',', '.'));
-      const newCell = isNumber && value !== '' && Number.isFinite(numVal)
-        ? `<c r="${ref}"${sAttr}><v>${numVal}</v></c>`
-        : `<c r="${ref}"${sAttr} t="inlineStr"><is><t>${ozEscXml(value)}</t></is></c>`;
-      cellMap.set(colIdx, { style: prevStyle, xml: newCell });
-    }
-
-    const sortedXml = [...cellMap.entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1].xml).join('');
-    const openRow = m[1].replace(/\s+spans="[^"]*"/i, '');
-    xml = xml.replace(rowRe, () => `${openRow}${sortedXml}${m[3]}`);
-  }
-
-  entries.set(sheetPath, new TextEncoder().encode(xml));
-  entries.delete('xl/calcChain.xml');
-  return writeZipEntries(entries);
 }

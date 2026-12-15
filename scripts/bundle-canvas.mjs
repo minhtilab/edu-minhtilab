@@ -1,4 +1,4 @@
-// Bundles modular edu-minhtilab v6.2 source + 3 inline base64 Kawaii Chibi WebP atlases into a single Canvas HTML
+// Bundles modular edu-minhtilab v6.4 source + 3 inline base64 Kawaii Chibi WebP atlases into a single Canvas HTML
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -48,9 +48,11 @@ const coreJs = [
   stripModuleSyntax(fs.readFileSync('src/core/comment-composer.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/grade2-tt27.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/seed-data.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/roster-sanitize.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/attendance-store.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/roster-db.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/ooxml-zip.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/ooxml-patch.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/sheet-parser.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/doc-media-ingest.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/column-mapper.js', 'utf8')),
@@ -80,7 +82,7 @@ const html = `<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Sổ Cô Giáo v6.2 — Phiếu Hằng Ngày & Phiếu Cuối Tuần Kawaii Chibi (edu.minhtilab.com)</title>
+    <title>Sổ Cô Giáo v6.4 — Phiếu Hằng Ngày & Phiếu Cuối Tuần Kawaii Chibi (edu.minhtilab.com)</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=Mali:wght@700&display=swap" />
     <style>
 ${cssAll}
@@ -100,4 +102,4 @@ ${coreJs}
 
 fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
 fs.writeFileSync(OUT_PATH, html, 'utf8');
-console.log(`BUNDLED CANVAS PREVIEW v6.2: ${OUT_PATH} (${html.length} bytes)`);
+console.log(`BUNDLED CANVAS PREVIEW v6.4: ${OUT_PATH} (${html.length} bytes)`);

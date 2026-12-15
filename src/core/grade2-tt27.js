@@ -70,7 +70,7 @@ export function normalizeVnPhone(raw = '') {
 }
 
 export function normalizeExcelDob(raw = '') {
-  const s = String(raw ?? '').trim();
+  const s = String(raw ?? '').trim().slice(0, 24);
   if (!s) return '';
   if (/^\d{5}$/.test(s)) {
     const serial = Number(s);
@@ -117,10 +117,16 @@ export function formatEnetVietNoticeText({ schoolName = '', className = '', teac
 export function sanitizeStudentV5Fields(s = {}) {
   const thcIn = s.subjectsTHC && typeof s.subjectsTHC === 'object' ? s.subjectsTHC : {};
   const subjectsTHC = {};
-  for (const [k] of GRADE2_THC_SUBJECTS) subjectsTHC[k] = ['T', 'H', 'C'].includes(thcIn[k]) ? thcIn[k] : 'T';
-  for (const k of ['vietTier', 'mathTier']) subjectsTHC[k] = ['T', 'H', 'C'].includes(thcIn[k]) ? thcIn[k] : (['T', 'H', 'C'].includes(s.levelCode) ? s.levelCode : 'T');
+  for (const [k] of GRADE2_THC_SUBJECTS) {
+    const val = Object.hasOwn(thcIn, k) ? thcIn[k] : undefined;
+    subjectsTHC[k] = ['T', 'H', 'C'].includes(val) ? val : 'T';
+  }
+  for (const k of ['vietTier', 'mathTier']) {
+    const val = Object.hasOwn(thcIn, k) ? thcIn[k] : undefined;
+    subjectsTHC[k] = ['T', 'H', 'C'].includes(val) ? val : (['T', 'H', 'C'].includes(s.levelCode) ? s.levelCode : 'T');
+  }
   return {
-    moetId: normNfc(s.moetId || ''),
+    moetId: normNfc(s.moetId || '').slice(0, 32),
     parentPhone: normalizeVnPhone(s.parentPhone || ''),
     subjectsTHC,
   };

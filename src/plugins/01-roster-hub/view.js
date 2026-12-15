@@ -1,4 +1,4 @@
-// Homeroom Roster Hub v5.0: Multi-Format Staging Import, Attendance, Stars, Cubby Symbols & 4-Team Seating Chart
+// Homeroom Roster Hub v6.4: Multi-Format Staging Import, Attendance, Stars, Cubby Symbols & 4-Team Seating Chart
 import { svgIcon } from '../../core/icons.js';
 import {
   getActiveClass, getClassYm, getMonthAbsentDates, getTodayIso,
@@ -22,7 +22,8 @@ export function mount(container, { navigateTab, showToast }) {
   function render() {
     const cls = getActiveClass(), total = cls.students.length, ym = attendDate.slice(0, 7);
     const absentCount = cls.students.filter((s) => isAbsentOnDate(cls, s.id, attendDate)).length;
-    const hasOverrideInMonth = Boolean(cls.absentOverrides?.[ym] && Object.keys(cls.absentOverrides[ym]).length);
+    const ymOv = cls.absentOverrides && Object.hasOwn(cls.absentOverrides, ym) ? cls.absentOverrides[ym] : null;
+    const hasOverrideInMonth = Boolean(ymOv && Object.keys(ymOv).length);
     const presentCount = Math.max(0, total - absentCount);
     const circles = [
       { id: 'daily', label: 'Dặn Dò Hằng Ngày', bg: '#fff0f6', fg: '#ee2a7b', icon: 'megaphone' },
@@ -129,10 +130,14 @@ export function mount(container, { navigateTab, showToast }) {
     container.querySelector('#btn-all-present')?.addEventListener('click', () => {
       mutateRoster((st) => {
         const c = st.classes.find((x) => x.id === st.activeClassId), day = attendDate.slice(8, 10);
+        const attYm = c.attendance && Object.hasOwn(c.attendance, ym) ? c.attendance[ym] : null;
+        const ovYm = c.absentOverrides && Object.hasOwn(c.absentOverrides, ym) ? c.absentOverrides[ym] : null;
         c.students.forEach((s) => {
-          if (c.attendance?.[ym]?.[s.id]) c.attendance[ym][s.id] = c.attendance[ym][s.id].filter((d) => d !== day);
-          if (c.absentOverrides?.[ym]) delete c.absentOverrides[ym][s.id];
-          s.absentDays = c.attendance?.[ym]?.[s.id]?.length || 0;
+          if (attYm && Object.hasOwn(attYm, s.id) && Array.isArray(attYm[s.id])) {
+            attYm[s.id] = attYm[s.id].filter((d) => d !== day);
+          }
+          if (ovYm && Object.hasOwn(ovYm, s.id)) delete ovYm[s.id];
+          s.absentDays = attYm && Object.hasOwn(attYm, s.id) && Array.isArray(attYm[s.id]) ? attYm[s.id].length : 0;
         });
       });
       render(); showToast('Đã đánh dấu Có mặt đủ cả lớp!');

@@ -1,9 +1,9 @@
-// In-App Technology Introduction (4 Real-World Teacher Data Sources Matrix) & Practical eNetViet/Privacy FAQ
+// In-App Technology Introduction v6.4 (4 Real-World Teacher Data Sources Matrix & Transparent Privacy FAQ)
 export const REAL_WORLD_INGEST_MATRIX = [
   {
     src: '1. Excel (.xlsx, .xls, .csv) từ CSDL ngành / eNetViet',
     pain: 'Có 5–8 dòng quốc hiệu/tên trường gộp ô ở đầu; tách 2 cột Họ đệm + Tên; ngày sinh dạng số Serial (43823); SĐT mất số 0 đầu.',
-    tech: 'Đọc trực tiếp ngay trên trình duyệt (< 0.2s, 100% offline): tự bỏ dòng tiêu đề thừa, nối Họ tên, chuẩn hóa SĐT 09x và bơm điểm trả lại nguyên phôi .xlsx trường.',
+    tech: 'Đọc trực tiếp ngay trên trình duyệt (< 0.2s, 100% offline): tự bỏ dòng tiêu đề thừa, nối Họ tên, chuẩn hóa SĐT 09x, quét chặn Macro/link độc hại và bơm điểm trả lại nguyên phôi .xlsx trường.',
   },
   {
     src: '2. Word (.docx) tổ chuyên môn Khối 2 gửi qua Zalo',
@@ -13,12 +13,12 @@ export const REAL_WORLD_INGEST_MATRIX = [
   {
     src: '3. PDF (.pdf) văn thư nhà trường gửi',
     pain: 'Gồm 2 loại lẫn lộn: PDF xuất từ máy tính (~80%) và PDF scan từ giấy đóng dấu đỏ không bôi đen copy chữ được (~20%).',
-    tech: 'Kiến trúc 2 tầng: gom chữ theo tọa độ dòng (x, y) trên máy cô trong 0.5s; nếu phát hiện bản scan không có lớp chữ thì tự chuyển sang luồng đọc ảnh đối chiếu.',
+    tech: 'Kiến trúc 2 tầng có kiểm thực chữ ký SRI: gom chữ theo tọa độ dòng (x, y) ngay trên máy cô trong 0.5s; nếu phát hiện bản scan không có lớp chữ thì chuyển sang đọc ảnh cục bộ.',
   },
   {
     src: '4. Ảnh chụp / Ctrl+V ảnh Zalo (bảng phấn, màn hình eNetViet)',
     pain: 'Ảnh chụp nghiêng góc, chữ viết tay trên bảng xanh hoặc lưới bảng dày làm các phần mềm OCR cũ dễ vỡ cột, sai dấu tiếng Việt.',
-    tech: 'Nén ảnh nhẹ tại máy + đọc chữ Tiếng Việt kết hợp Thanh Ghim Ảnh Gốc thu phóng ngay trên Bảng Nháp để cô nhìn đối chiếu và sửa 1 chạm trước khi lưu.',
+    tech: 'Mặc định nén & đọc Tiếng Việt 100% tại máy kết hợp Thanh Ghim Ảnh Gốc đối chiếu trên Bảng Nháp (cô có thể chủ động bật Cloud AI qua RAM không lưu trữ khi cần đọc chữ viết tay khó).',
   },
 ];
 
@@ -59,8 +59,8 @@ export function renderTechFaqSectionHtml() {
           Tuyệt đối không. Mọi file đều đi qua <b>Bảng Nháp 3 Màu</b>: học sinh cũ được tô Xanh lá để gộp an toàn (giữ nguyên 100% Sao & Ghi chú 🔒), ô điểm lẻ thập phân được tô Vàng để cô duyệt rồi mới bấm <b>Đồng ý</b> (kèm nút <b>Hoàn tác</b>).
         </div>
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;">
-          <b>• Dữ liệu học sinh lưu ở đâu & Lớp học thêm có bị lẫn không?</b><br/>
-          100% hồ sơ, điểm số và ghi chú riêng 🔒 nằm trong trình duyệt trên máy của cô (0% lưu trên máy chủ). Nhóm dạy thêm ngoài giờ được tách độc lập ở mục <b>Lớp Học Thêm</b> riêng biệt.
+          <b>• Dữ liệu học sinh lưu ở đâu & Gói sao lưu có bị lẫn Lớp Học Thêm không?</b><br/>
+          100% hồ sơ, điểm số và ghi chú riêng 🔒 nằm trong trình duyệt máy cô (0% lưu máy chủ; đọc ảnh mặc định chạy cục bộ). Gói <code>So_Lop_*.json</code> và gói <code>Nhom_Hoc_Them_*.json</code> được tách kho độc lập 100%, không bao giờ ghi đè chéo nhau.
         </div>
       </div>
     </section>`;

@@ -1,4 +1,4 @@
-// 1-Second Web-to-Telegram Teacher Feedback Box with 4 Quick Pilot Chips for Grade-2 Teachers
+// 1-Second Web-to-Telegram Teacher Feedback Box v6.4 (Same-Origin Relative Endpoint & Exact Hostname Check)
 import { getActiveClass } from '../../core/roster-db.js';
 import { escHtml } from '../../core/safe-dom.js';
 
@@ -57,9 +57,12 @@ export function bindFeedbackBoxEvents(container, showToast) {
     sendBtn.disabled = true; sendBtn.textContent = 'Đang gửi...';
     const cls = getActiveClass();
     try {
-      const canCallApi = typeof location !== 'undefined' && /^https?:$/i.test(location.protocol) && location.hostname.includes('minhtilab.com');
+      const canCallApi =
+        typeof location !== 'undefined' &&
+        /^https?:$/i.test(location.protocol) &&
+        (location.hostname === 'edu.minhtilab.com' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
       if (canCallApi) {
-        const res = await fetch('https://edu.minhtilab.com/api/feedback', {
+        const res = await fetch('/api/feedback', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

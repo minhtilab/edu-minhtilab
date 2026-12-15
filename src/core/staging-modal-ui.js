@@ -1,16 +1,18 @@
-// Adaptive Human-in-the-Loop Staging Modal ("Cô Duyệt & Sửa Xong Bấm Đồng Ý" — Sticky PC Table <-> Mobile Cards)
-import { compressImageFileToDataUrl, ingestAnyTeacherFile, parseImageDataUrl } from './doc-media-ingest.js';
+// Adaptive Human-in-the-Loop Staging Modal v6.4 (Opt-In Cloud OCR Toggle, Safe Field Allowlist & Bounded Files)
+import { compressImageFileToDataUrl, ingestAnyTeacherFile, isCloudOcrOptedIn, parseImageDataUrl, setCloudOcrOptIn } from './doc-media-ingest.js';
 import { CSDL_GRADE2_DEMO_TSV, validateGrade2Score } from './grade2-tt27.js';
 import { getActiveClass, mutateRoster } from './roster-db.js';
 import { escHtml } from './safe-dom.js';
 import { parseDelimitedTextGrid } from './sheet-parser.js';
 import { applyStagingToClass, buildStagingDraft } from './smart-staging.js';
 
+const SM_EDITABLE_FIELDS = new Set(['name', 'dob', 'gender', 'parentPhone', 'viet', 'math']);
+const SM_SAFE_DATA_IMG_RE = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
 export function openSmartImportModal({ initialParsed = null, onCommitted, showToast }) {
   document.querySelector('.edu-modal-backdrop')?.remove();
   const wrap = document.createElement('div');
   wrap.className = 'edu-modal-backdrop';
-
   let parsedDoc = initialParsed, draft = parsedDoc ? buildStagingDraft(parsedDoc, getActiveClass()) : null;
   let filterMode = 'all', statusMsg = '', zoomImg = false;
 
@@ -23,6 +25,7 @@ export function openSmartImportModal({ initialParsed = null, onCommitted, showTo
         e.preventDefault();
         const file = it.getAsFile();
         if (!file) return;
+        if (file.size > 15 * 1024 * 1024) { showToast('Ảnh dán quá lớn (>15MB) — Cô cắt gọn ảnh trước nhé!'); return; }
         statusMsg = 'Đang nén và đọc chữ từ ảnh dán Ctrl+V...'; renderModal();
         const dataUrl = await compressImageFileToDataUrl(file);
         await loadParsed(await parseImageDataUrl(dataUrl, 'Anh_Zalo_CtrlV.jpg', (m) => { statusMsg = m; renderModal(); }));
@@ -54,12 +57,13 @@ export function openSmartImportModal({ initialParsed = null, onCommitted, showTo
           <div style="font-size:15px;font-weight:700;color:#1e3a8a;margin-bottom:6px;">Thả file Excel (.xlsx/.xls), Word (.docx), PDF hoặc Ảnh chụp danh sách lớp</div>
           <div style="font-size:12.5px;color:#475569;margin-bottom:12px;">Hoặc ấn <b>Ctrl + V</b> để dán ảnh chụp màn hình eNetViet / Zalo • Mọi dữ liệu đều hiện lên <b>Bảng Nháp</b> để cô duyệt trước!</div>
           <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
-            <label class="zaui-btn zaui-btn-primary" style="cursor:pointer;">
-              📂 Chọn File Excel / Word / PDF / Ảnh
-              <input type="file" id="sm-file-inp" accept=".xlsx,.xls,.csv,.tsv,.txt,.docx,.pdf,image/*" style="display:none;" />
-            </label>
+            <label class="zaui-btn zaui-btn-primary" style="cursor:pointer;">📂 Chọn File Excel / Word / PDF / Ảnh<input type="file" id="sm-file-inp" accept=".xlsx,.xls,.csv,.tsv,.txt,.docx,.pdf,image/*" style="display:none;" /></label>
             <button type="button" class="zaui-btn" id="sm-demo-csdl">✨ Nạp thử File Mẫu CSDL Lớp 2 (1 chạm)</button>
           </div>
+          <label style="display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:#334155;cursor:pointer;">
+            <input type="checkbox" id="sm-cloud-ocr-chk" ${isCloudOcrOptedIn() ? 'checked' : ''} />
+            <span>Dùng Cloud AI tăng độ nét ảnh chữ viết tay (xử lý qua RAM, 0% lưu trữ; tắt = đọc 100% tại máy)</span>
+          </label>
           ${statusMsg ? `<div style="margin-top:10px;font-size:13px;font-weight:700;color:#0284c7;">⏳ ${escHtml(statusMsg)}</div>` : ''}
         </div>
         <label class="zaui-field">
@@ -71,6 +75,7 @@ export function openSmartImportModal({ initialParsed = null, onCommitted, showTo
         </div>
       </div>`;
     wrap.querySelector('#sm-close').addEventListener('click', closeModal);
+    wrap.querySelector('#sm-cloud-ocr-chk').addEventListener('change', (e) => setCloudOcrOptIn(e.target.checked));
     wrap.querySelector('#sm-demo-csdl').addEventListener('click', () => loadParsed(parseDelimitedTextGrid(CSDL_GRADE2_DEMO_TSV)));
     wrap.querySelector('#sm-parse-text').addEventListener('click', () => {
       const raw = wrap.querySelector('#sm-raw-paste').value.trim();
@@ -82,7 +87,11 @@ export function openSmartImportModal({ initialParsed = null, onCommitted, showTo
       if (!f) return;
       statusMsg = `Đang đọc file "${f.name}"...`; renderModal();
       try { await loadParsed(await ingestAnyTeacherFile(f, (m) => { statusMsg = m; renderModal(); })); }
-      catch (_) { statusMsg = ''; showToast('Không đọc được file này — Cô thử lưu dạng .xlsx hoặc dán chữ nhé!'); renderModal(); }
+      catch (err) {
+        statusMsg = '';
+        showToast(err?.message === 'FILE_TOO_LARGE' ? 'File vượt giới hạn an toàn (tối đa 10MB tài liệu / 15MB ảnh)!' : 'Không đọc được file này — Cô thử lưu dạng .xlsx hoặc dán chữ nhé!');
+        renderModal();
+      }
     });
   }
 
@@ -94,6 +103,7 @@ export function openSmartImportModal({ initialParsed = null, onCommitted, showTo
     const newCnt = rows.filter((r) => r.status === 'new').length, checkedCnt = rows.filter((r) => r.checked).length;
     const hasRounding = rows.some((r) => r.roundedViet || r.roundedMath);
     const visible = rows.filter((r) => filterMode === 'all' || r.status === filterMode);
+    const safePreview = SM_SAFE_DATA_IMG_RE.test(String(parsedDoc.previewDataUrl || '')) ? parsedDoc.previewDataUrl : '';
 
     wrap.innerHTML = `
       <div class="edu-modal-box edu-staging-sheet">
@@ -108,12 +118,12 @@ export function openSmartImportModal({ initialParsed = null, onCommitted, showTo
             <button type="button" class="zaui-btn zaui-btn-sm" id="sm-close">✕</button>
           </div>
         </div>
-        ${parsedDoc.previewDataUrl ? `<div style="background:#0f172a;border-radius:10px;padding:8px;margin-bottom:8px;color:#fff;">
+        ${safePreview ? `<div style="background:#0f172a;border-radius:10px;padding:8px;margin-bottom:8px;color:#fff;">
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:4px;">
             <span>🖼️ Ảnh gốc đối chiếu (${escHtml(parsedDoc.filename || 'Ảnh chụp')})</span>
             <button type="button" class="zaui-btn zaui-btn-sm" id="sm-zoom-btn" style="min-height:26px;padding:2px 8px;font-size:11.5px;">${zoomImg ? 'Thu gọn ảnh' : 'Phóng to ảnh'}</button>
           </div>
-          <div style="max-height:${zoomImg ? '300px' : '125px'};overflow:auto;background:#1e293b;border-radius:6px;text-align:center;"><img src="${escHtml(parsedDoc.previewDataUrl)}" alt="Ảnh gốc" style="max-width:100%;height:auto;" /></div>
+          <div style="max-height:${zoomImg ? '300px' : '125px'};overflow:auto;background:#1e293b;border-radius:6px;text-align:center;"><img src="${escHtml(safePreview)}" alt="Ảnh gốc" style="max-width:100%;height:auto;" /></div>
         </div>` : ''}
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
           <div class="zaui-seg-row">
@@ -135,10 +145,7 @@ export function openSmartImportModal({ initialParsed = null, onCommitted, showTo
             const badge = r.status === 'warn' ? `⚠️ ${escHtml(r.warnings.join(' • '))}` : r.status === 'merge' ? `🟢 ${escHtml(r.matchedLabel)}` : '➕ Học sinh mới';
             return `<div style="background:${bg};border:1.5px solid ${bd};border-radius:10px;padding:8px;margin-bottom:6px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;flex-wrap:wrap;">
-                <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;">
-                  <input type="checkbox" data-sm-chk="${realIdx}" ${r.checked ? 'checked' : ''} />
-                  <span style="color:${r.status === 'warn' ? '#b45309' : r.status === 'merge' ? '#15803d' : '#1d4ed8'};">${badge}</span>
-                </label>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;"><input type="checkbox" data-sm-chk="${realIdx}" ${r.checked ? 'checked' : ''} /><span style="color:${r.status === 'warn' ? '#b45309' : r.status === 'merge' ? '#15803d' : '#1d4ed8'};">${badge}</span></label>
                 ${r.moetId ? `<span style="font-size:11px;color:#475569;background:#e2e8f0;padding:1px 7px;border-radius:999px;">Mã ĐD: ${escHtml(r.moetId)}</span>` : ''}
               </div>
               <div class="edu-staging-fields">
@@ -167,9 +174,11 @@ export function openSmartImportModal({ initialParsed = null, onCommitted, showTo
     wrap.querySelector('#sm-zoom-btn')?.addEventListener('click', () => { zoomImg = !zoomImg; renderModal(); });
     wrap.querySelector('#sm-sheet-sel')?.addEventListener('change', (e) => { parsedDoc.activeSheetIdx = Number(e.target.value); draft = buildStagingDraft(parsedDoc, getActiveClass()); renderModal(); });
     wrap.querySelectorAll('[data-smf]').forEach((b) => b.addEventListener('click', () => { filterMode = b.dataset.smf; renderModal(); }));
-    wrap.querySelectorAll('[data-sm-chk]').forEach((chk) => chk.addEventListener('change', (e) => { rows[Number(chk.dataset.smChk)].checked = e.target.checked; renderModal(); }));
+    wrap.querySelectorAll('[data-sm-chk]').forEach((chk) => chk.addEventListener('change', (e) => { const t = rows[Number(chk.dataset.smChk)]; if (t) { t.checked = e.target.checked; renderModal(); } }));
     wrap.querySelectorAll('[data-sm-f]').forEach((inp) => inp.addEventListener('change', (e) => {
-      const r = rows[Number(inp.dataset.smI)]; r[inp.dataset.smF] = e.target.value.trim(); recomputeRowStatus(r); renderModal();
+      const fKey = inp.dataset.smF, r = rows[Number(inp.dataset.smI)];
+      if (!r || !SM_EDITABLE_FIELDS.has(fKey)) return;
+      r[fKey] = e.target.value.trim().slice(0, 120); recomputeRowStatus(r); renderModal();
     }));
     wrap.querySelector('#sm-round-all')?.addEventListener('click', () => {
       rows.forEach((r) => { if (r.roundedViet) r.viet = r.roundedViet; if (r.roundedMath) r.math = r.roundedMath; recomputeRowStatus(r); });

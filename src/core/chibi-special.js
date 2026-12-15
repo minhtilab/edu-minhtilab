@@ -1,4 +1,4 @@
-// 3 Viral Classroom Visual Card Renderers v6.0: Elastic Dynamic Height Timetable / Menu, Holiday Calendar & Birthday Poster
+// 3 Viral Classroom Visual Card Renderers v6.4: Bounded Dynamic Height Timetable / Menu, Holiday Calendar & Birthday Poster
 import { roundBox, wrapLines } from './card-primitives.js';
 import { getChibiTheme, registerCanvasChibiJob } from './chibi-assets.js';
 import { drawKawaiiMeadowFooter, drawKawaiiTopScene } from './chibi-character.js';
@@ -7,8 +7,10 @@ export function renderGridScheduleCard(canvas, opts) {
   registerCanvasChibiJob(canvas, () => renderGridScheduleCard(canvas, opts));
   const { signBadge = 'Lịch học', ribbonDate = '', teacherName = '', colHeaders = [], sections = [], wishText = 'Chúc các con tuần mới vui khỏe!', chibiTheme = 'pink_aodai' } = opts;
   const theme = getChibiTheme(chibiTheme);
-  const sectionsH = sections.reduce((acc, sec) => acc + 52 + (sec.rows || []).length * (sec.compact ? 60 : 70) + 18, 0);
-  const W = 1520, H = Math.max(1140, 340 + sectionsH + 204);
+  const safeCols = colHeaders.slice(0, 7);
+  const safeSecs = sections.slice(0, 4).map((sec) => ({ ...sec, rows: (sec.rows || []).slice(0, 12) }));
+  const sectionsH = safeSecs.reduce((acc, sec) => acc + 52 + sec.rows.length * (sec.compact ? 60 : 70) + 18, 0);
+  const W = 1520, H = Math.min(4096, Math.max(1140, 340 + sectionsH + 204));
   const ctx = canvas.getContext('2d');
   canvas.width = W; canvas.height = H;
   ctx.fillStyle = theme.cardBg; ctx.fillRect(0, 0, W, H);
@@ -17,9 +19,9 @@ export function renderGridScheduleCard(canvas, opts) {
 
   let y = 340;
   const gx = 36, gw = W - 72;
-  for (const sec of sections) {
-    const rows = sec.rows || [];
-    const colCnt = colHeaders.length;
+  for (const sec of safeSecs) {
+    const rows = sec.rows;
+    const colCnt = safeCols.length;
     const labelW = 160, cellW = (gw - labelW) / Math.max(1, colCnt);
     const rowH = sec.compact ? 60 : 70;
     const totalH = 52 + rows.length * rowH;
@@ -33,7 +35,7 @@ export function renderGridScheduleCard(canvas, opts) {
     ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = '800 25px "Baloo 2", sans-serif';
     ctx.fillText(sec.title || '', gx + labelW / 2, y + 26, labelW - 14);
-    colHeaders.forEach((h, cIdx) => {
+    safeCols.forEach((h, cIdx) => {
       ctx.fillText(h, gx + labelW + cIdx * cellW + cellW / 2, y + 26, cellW - 14);
     });
 
@@ -44,14 +46,14 @@ export function renderGridScheduleCard(canvas, opts) {
         ctx.beginPath(); ctx.moveTo(gx + 12, ry); ctx.lineTo(gx + gw - 12, ry); ctx.stroke();
       }
       ctx.fillStyle = '#0f172a'; ctx.font = '800 23px "Baloo 2", sans-serif';
-      ctx.fillText(r.label, gx + labelW / 2, ry + rowH / 2 + 1, labelW - 16);
-      r.cells.forEach((val, cIdx) => {
+      ctx.fillText(String(r.label || '').slice(0, 32), gx + labelW / 2, ry + rowH / 2 + 1, labelW - 16);
+      (r.cells || []).slice(0, colCnt).forEach((val, cIdx) => {
         const cx = gx + labelW + cIdx * cellW;
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
         ctx.beginPath(); ctx.moveTo(cx, ry + 6); ctx.lineTo(cx, ry + rowH - 6); ctx.stroke();
         ctx.fillStyle = '#122359';
         ctx.font = '700 23px "Baloo 2", "Be Vietnam Pro", sans-serif';
-        ctx.fillText(String(val || '—'), cx + cellW / 2, ry + rowH / 2 + 1, cellW - 18);
+        ctx.fillText(String(val || '—').slice(0, 80), cx + cellW / 2, ry + rowH / 2 + 1, cellW - 18);
       });
     });
     y += totalH + 18;
@@ -64,8 +66,8 @@ export function renderHolidayCalendarCard(canvas, opts) {
   registerCanvasChibiJob(canvas, () => renderHolidayCalendarCard(canvas, opts));
   const { signBadge = 'Nghỉ lễ', ribbonDate = '', teacherName = '', year = 2026, month = 12, offStart = 1, offEnd = 2, backDay = 3, notes = [], wishText = 'Chúc gia đình kỳ nghỉ an toàn, ấm áp!', chibiTheme = 'pink_aodai' } = opts;
   const theme = getChibiTheme(chibiTheme);
-  const cleanNotes = notes.slice(0, 3);
-  const W = 1440, H = 924 + cleanNotes.length * 146 + 206;
+  const cleanNotes = notes.slice(0, 3).map((n) => String(n).slice(0, 240));
+  const W = 1440, H = Math.min(4096, 924 + cleanNotes.length * 146 + 206);
   const ctx = canvas.getContext('2d');
   canvas.width = W; canvas.height = H;
   ctx.fillStyle = theme.cardBg; ctx.fillRect(0, 0, W, H);
@@ -134,7 +136,7 @@ export function renderBirthdayMonthCard(canvas, opts) {
   const list = kids.length ? kids : [{ name: 'Chưa có bé nào ghi ngày sinh tháng này', dob: `Cô nhập Ngày sinh (DD/${String(month).padStart(2, '0')}/YYYY) ở Lớp Của Cô nhé!`, avatar: '🎂' }];
   const cols = list.length <= 2 ? 1 : 2;
   const rowsCnt = Math.ceil(Math.min(10, list.length) / cols);
-  const W = 1440, H = Math.max(1180, 520 + rowsCnt * 172 + 206);
+  const W = 1440, H = Math.min(4096, Math.max(1180, 520 + rowsCnt * 172 + 206));
   const ctx = canvas.getContext('2d');
   canvas.width = W; canvas.height = H;
   ctx.fillStyle = cardBg; ctx.fillRect(0, 0, W, H);
@@ -172,9 +174,9 @@ export function renderBirthdayMonthCard(canvas, opts) {
 
     ctx.textAlign = 'left'; ctx.fillStyle = '#122359';
     ctx.font = '800 37px "Baloo 2", sans-serif';
-    ctx.fillText(k.name, x + 142, y + 58, cardW - 166);
+    ctx.fillText(String(k.name || '').slice(0, 80), x + 142, y + 58, cardW - 166);
     ctx.fillStyle = '#be185d'; ctx.font = '700 28px "Baloo 2", sans-serif';
-    ctx.fillText(`Sinh nhật: ${k.dob || `Tháng ${month}`}`, x + 142, y + 106, cardW - 166);
+    ctx.fillText(`Sinh nhật: ${String(k.dob || `Tháng ${month}`).slice(0, 60)}`, x + 142, y + 106, cardW - 166);
   });
 
   drawKawaiiMeadowFooter(ctx, W, H, wishText, chibiTheme);

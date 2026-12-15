@@ -1,4 +1,4 @@
-// Kawaii Chibi Ultra-HD 1440px Card Renderer v6.3: Plump 2-Line Centered Typography, Full-Bleed Banners & Dynamic 1..8-Row Height
+// Kawaii Chibi Ultra-HD 1440px Card Renderer v6.4: Linear-Time Highlighting & Bounded Canvas Height
 import { copyOrShareCard, roundBox, wrapLines } from './card-primitives.js';
 import { getChibiTheme, registerCanvasChibiJob } from './chibi-assets.js';
 import { drawKawaiiMeadowFooter, drawKawaiiTopScene } from './chibi-character.js';
@@ -7,10 +7,10 @@ import { drawRealQrOnCanvas } from './qr-matrix.js';
 
 export { wrapLines, copyOrShareCard };
 
-const RED_PAT = /(\*[^*]+\*|\([^)]+\)|“[^”]+”|"[^"]+"|★\s*\d+\s*(?:Sao|Hoa)[^\s,.]*|\b\d+\s+(?:dòng(?:\s+thơ)?|bài(?:\s+tập)?|câu|trang|buổi|phút|điểm)(?:\s+(?:cuối|đầu|tiếp))?|Tiếng Việt|Toán|Tiếng Anh|Tự nhiên\s*&\s*Xã hội|Khoa học|Đạo đức|Hoa Bé Ngoan|Hoàn thành xuất sắc|Hoàn thành tốt)/giu;
+const RED_PAT = /(\*[^*\r\n]{1,160}\*|\([^()\r\n]{1,160}\)|“[^“”\r\n]{1,160}”|"[^"\r\n]{1,160}"|★\s*\d+\s*(?:Sao|Hoa)[^\s,.]{0,24}|\b\d+\s+(?:dòng(?:\s+thơ)?|bài(?:\s+tập)?|câu|trang|buổi|phút|điểm)(?:\s+(?:cuối|đầu|tiếp))?|Tiếng Việt|Toán|Tiếng Anh|Tự nhiên\s*&\s*Xã hội|Khoa học|Đạo đức|Hoa Bé Ngoan|Hoàn thành xuất sắc|Hoàn thành tốt)/giu;
 
 export function tokenizeHighlightedLine(text = '') {
-  const clean = String(text || '').trim(), segments = [];
+  const clean = String(text || '').trim().slice(0, 320), segments = [];
   let last = 0;
   for (const m of clean.matchAll(RED_PAT)) {
     if (m.index > last) segments.push({ text: clean.slice(last, m.index), hi: false, grp: 0 });
@@ -55,7 +55,7 @@ export function layoutRichWords(ctx, text, maxW) {
     } else { cur.push(tk); curW += w; }
   }
   if (cur.length) lines.push(trimLineTokens(cur));
-  const clean = lines.filter((l) => l.length);
+  const clean = lines.filter((l) => l.length).slice(0, 5);
   return clean.length ? clean : [[{ text: '', hi: false }]];
 }
 
@@ -84,7 +84,7 @@ export function renderKawaiiCard(canvas, spec) {
   const W = 1440, ctx = canvas.getContext('2d');
   const themeId = spec.chibiTheme || 'pink_aodai', theme = getChibiTheme(themeId);
   const hasQr = Boolean(spec.qrPayload), hasStu = Boolean(spec.studentBanner);
-  const rawBullets = (spec.lines || []).map((s) => String(s).trim()).filter(Boolean).slice(0, 10);
+  const rawBullets = (spec.lines || []).map((s) => String(s).trim().slice(0, 320)).filter(Boolean).slice(0, 10);
   const bullets = rawBullets.length ? rawBullets : ['Cô nhập nội dung dặn dò ở khung bên trái nhé!'];
 
   const typo = chooseRowTypography(bullets.length, Math.max(...bullets.map((b) => b.length), 10));
@@ -101,7 +101,7 @@ export function renderKawaiiCard(canvas, spec) {
 
   const gap = 18, topY = hasStu ? 378 : 340, qrH = hasQr ? 310 : 0;
   const rowsTotalH = measured.reduce((sum, r, i) => sum + r.boxH + (i < measured.length - 1 ? gap : 0), 0);
-  const H = topY + rowsTotalH + qrH + 162;
+  const H = Math.min(4096, topY + rowsTotalH + qrH + 162);
   canvas.width = W; canvas.height = H;
   ctx.fillStyle = theme.cardBg; ctx.fillRect(0, 0, W, H);
 
@@ -114,7 +114,7 @@ export function renderKawaiiCard(canvas, spec) {
   });
 
   if (hasStu) {
-    const cleanStu = String(spec.studentBanner).replace(/^[^\p{L}\d★#]+/u, '').trim();
+    const cleanStu = String(spec.studentBanner).replace(/^[^\p{L}\d★#]+/u, '').trim().slice(0, 120);
     const sx = 376, sw = W - 448, sy = 300;
     roundBox(ctx, sx, sy, sw, 64, 32);
     ctx.fillStyle = theme.ribbonBg; ctx.fill(); ctx.strokeStyle = theme.ribbonBd; ctx.lineWidth = 3.8; ctx.stroke();

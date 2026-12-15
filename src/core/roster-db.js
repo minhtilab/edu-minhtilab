@@ -1,4 +1,4 @@
-// Shared Local-First ClassRosterDB v3 (Pure School Classes + Isolated Extra-Class Store)
+// Shared Local-First ClassRosterDB v3.4 (Pure School Classes + Isolated Extra-Class Store + Quota Warning)
 import {
   getClassYm,
   getEffectiveAbsentDays,
@@ -49,10 +49,12 @@ function safeReadLocal() {
 
 function safeWriteLocal(state) {
   try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-  } catch (_) {}
+    if (typeof window === 'undefined' || !window.localStorage) return true;
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
 function openIdb() {
@@ -71,10 +73,17 @@ function openIdb() {
 async function flushIndexedDbNow(state) {
   try {
     const db = await openIdb();
-    if (!db) return;
-    const tx = db.transaction(IDB_STORE, 'readwrite');
-    tx.objectStore(IDB_STORE).put(JSON.parse(JSON.stringify(state)), 'current');
-  } catch (_) {}
+    if (!db) return false;
+    return await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
+      tx.objectStore(IDB_STORE).put(JSON.parse(JSON.stringify(state)), 'current');
+    });
+  } catch (_) {
+    return false;
+  }
 }
 
 export async function initRosterDb() {
@@ -138,10 +147,14 @@ export function mutateRoster(mutator, { undoLabel = null } = {}) {
   }
   mutator(current);
   current.updatedAt = Date.now();
-  safeWriteLocal(current);
+  const okLocal = safeWriteLocal(current);
   clearTimeout(idbTimer);
-  idbTimer = setTimeout(() => flushIndexedDbNow(current), 80);
-  notify('Đã tự lưu');
+  idbTimer = setTimeout(async () => {
+    const okIdb = await flushIndexedDbNow(current);
+    if (!okLocal && !okIdb) notify('⚠️ Bộ nhớ trình duyệt đầy — Cô tải gói Sao lưu ngay!');
+    else if (!okLocal && okIdb) notify('Đã tự lưu (IndexedDB)');
+  }, 80);
+  notify(okLocal ? 'Đã tự lưu' : 'Đang lưu dự phòng...');
 }
 
 export function getUndoInfo() { return undoSnapshot ? undoSnapshot.label : null; }
@@ -159,15 +172,15 @@ export function performUndo() {
 export function dismissUndo() { undoSnapshot = null; notify(); }
 
 export function parseBulkStudentLines(rawText = '') {
-  return parseTsvRows(rawText).map((parts, idx) => ({
+  return parseTsvRows(rawText).slice(0, 120).map((parts, idx) => ({
     id: `s_${Date.now()}_${idx}`,
-    name: parts[0],
-    dob: parts[1] || '',
-    gender: parts[2] || '',
+    name: (parts[0] || '').slice(0, 120),
+    dob: (parts[1] || '').slice(0, 24),
+    gender: (parts[2] || '').slice(0, 16),
     groupNo: (idx % 4) + 1,
     stars: 0,
-    parentZalo: parts[3] || '',
-    privateNote: parts[4] || '',
+    parentZalo: (parts[3] || '').slice(0, 120),
+    privateNote: (parts[4] || '').slice(0, 600),
     levelCode: 'T',
     math: '9',
     viet: '9',
@@ -181,11 +194,11 @@ export function parseBulkStudentLines(rawText = '') {
 }
 
 export function parseBulkExtraStudents(rawText = '', defaultSess = 8) {
-  return parseTsvRows(rawText).map((parts, idx) => ({
+  return parseTsvRows(rawText).slice(0, 120).map((parts, idx) => ({
     id: `ex_${Date.now()}_${idx}`,
-    name: parts[0],
-    parentZalo: parts[1] || '',
-    privateNote: parts[2] || '',
+    name: (parts[0] || '').slice(0, 120),
+    parentZalo: (parts[1] || '').slice(0, 120),
+    privateNote: (parts[2] || '').slice(0, 600),
     attendedSessions: defaultSess,
     testScore: '9.0',
     hwStatus: 'Làm đủ BTVN',
