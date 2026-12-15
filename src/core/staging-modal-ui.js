@@ -1,4 +1,4 @@
-// Adaptive Human-in-the-Loop Staging Modal v6.4 (Opt-In Cloud OCR Toggle, Safe Field Allowlist & Bounded Files)
+// Adaptive Human-in-the-Loop Staging Modal v6.5 (Chrome Desktop Built-in AI Badge, Opt-In Cloud Toggle & Safe Allowlist)
 import { compressImageFileToDataUrl, ingestAnyTeacherFile, isCloudOcrOptedIn, parseImageDataUrl, setCloudOcrOptIn } from './doc-media-ingest.js';
 import { CSDL_GRADE2_DEMO_TSV, validateGrade2Score } from './grade2-tt27.js';
 import { getActiveClass, mutateRoster } from './roster-db.js';
@@ -55,14 +55,14 @@ export function openSmartImportModal({ initialParsed = null, onCommitted, showTo
         </div>
         <div style="border:2px dashed #3b82f6;background:#eff6ff;border-radius:14px;padding:18px;text-align:center;margin-bottom:12px;">
           <div style="font-size:15px;font-weight:700;color:#1e3a8a;margin-bottom:6px;">Thả file Excel (.xlsx/.xls), Word (.docx), PDF hoặc Ảnh chụp danh sách lớp</div>
-          <div style="font-size:12.5px;color:#475569;margin-bottom:12px;">Hoặc ấn <b>Ctrl + V</b> để dán ảnh chụp màn hình eNetViet / Zalo • Mọi dữ liệu đều hiện lên <b>Bảng Nháp</b> để cô duyệt trước!</div>
+          <div style="font-size:12.5px;color:#475569;margin-bottom:12px;">Ấn <b>Ctrl + V</b> dán ảnh màn hình eNetViet / Zalo • 💻 <b>Chỉ trên Chrome Máy Tính:</b> Tự dùng AI có sẵn của Chrome đọc ảnh miễn phí 0đ (0% gửi mạng)!</div>
           <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
             <label class="zaui-btn zaui-btn-primary" style="cursor:pointer;">📂 Chọn File Excel / Word / PDF / Ảnh<input type="file" id="sm-file-inp" accept=".xlsx,.xls,.csv,.tsv,.txt,.docx,.pdf,image/*" style="display:none;" /></label>
             <button type="button" class="zaui-btn" id="sm-demo-csdl">✨ Nạp thử File Mẫu CSDL Lớp 2 (1 chạm)</button>
           </div>
           <label style="display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:#334155;cursor:pointer;">
             <input type="checkbox" id="sm-cloud-ocr-chk" ${isCloudOcrOptedIn() ? 'checked' : ''} />
-            <span>Dùng Cloud AI tăng độ nét ảnh chữ viết tay (xử lý qua RAM, 0% lưu trữ; tắt = đọc 100% tại máy)</span>
+            <span>Dùng thêm Cloud AI khi đọc ảnh chữ viết tay khó (xử lý qua RAM, 0% lưu trữ; tắt = 100% xử lý tại máy)</span>
           </label>
           ${statusMsg ? `<div style="margin-top:10px;font-size:13px;font-weight:700;color:#0284c7;">⏳ ${escHtml(statusMsg)}</div>` : ''}
         </div>
@@ -104,6 +104,7 @@ export function openSmartImportModal({ initialParsed = null, onCommitted, showTo
     const hasRounding = rows.some((r) => r.roundedViet || r.roundedMath);
     const visible = rows.filter((r) => filterMode === 'all' || r.status === filterMode);
     const safePreview = SM_SAFE_DATA_IMG_RE.test(String(parsedDoc.previewDataUrl || '')) ? parsedDoc.previewDataUrl : '';
+    const ocrTag = parsedDoc.ocrEngine === 'chrome-nano' ? ' • 💻 Đọc bằng AI Chrome tại máy' : '';
 
     wrap.innerHTML = `
       <div class="edu-modal-box edu-staging-sheet">
@@ -120,7 +121,7 @@ export function openSmartImportModal({ initialParsed = null, onCommitted, showTo
         </div>
         ${safePreview ? `<div style="background:#0f172a;border-radius:10px;padding:8px;margin-bottom:8px;color:#fff;">
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:4px;">
-            <span>🖼️ Ảnh gốc đối chiếu (${escHtml(parsedDoc.filename || 'Ảnh chụp')})</span>
+            <span>🖼️ Ảnh gốc đối chiếu (${escHtml(parsedDoc.filename || 'Ảnh chụp')}${ocrTag})</span>
             <button type="button" class="zaui-btn zaui-btn-sm" id="sm-zoom-btn" style="min-height:26px;padding:2px 8px;font-size:11.5px;">${zoomImg ? 'Thu gọn ảnh' : 'Phóng to ảnh'}</button>
           </div>
           <div style="max-height:${zoomImg ? '300px' : '125px'};overflow:auto;background:#1e293b;border-radius:6px;text-align:center;"><img src="${escHtml(safePreview)}" alt="Ảnh gốc" style="max-width:100%;height:auto;" /></div>

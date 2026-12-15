@@ -1,4 +1,5 @@
-// Settings Event Wiring v6.4: Strict Homeroom-Only JSON Backup/Import (Zero Extra-Class/VietQR Cross-Pollution)
+// Settings Event Wiring v6.5: Strict Homeroom-Only JSON Backup/Import + Desktop Chrome Built-in AI Warmup
+import { probeChromeLocalAiStatus, warmupChromeLocalAi } from '../../core/chrome-local-ai.js';
 import { setCloudOcrOptIn } from '../../core/doc-media-ingest.js';
 import { getActiveClass, getRosterState, migrateRosterState, mutateRoster } from '../../core/roster-db.js';
 
@@ -34,6 +35,44 @@ export function applyHomeroomBackupPayload(st, parsed) {
 
 export function bindSettingsEvents(container, render, showToast) {
   const cls = getActiveClass();
+  const statusEl = container.querySelector('#ca-status-text');
+  const warmBtn = container.querySelector('#btn-warmup-chrome-ai');
+  const progEl = container.querySelector('#ca-dl-prog');
+
+  const syncAiStatusDom = (st) => {
+    if (!statusEl?.isConnected) return;
+    statusEl.textContent = st.labelVi;
+    if (warmBtn) {
+      warmBtn.textContent = st.textState === 'available'
+        ? '✅ AI Chrome Máy Tính đã sẵn sàng (Kiểm tra lại)'
+        : '⚡ Kích hoạt / Kiểm tra AI Chrome Máy Tính';
+    }
+  };
+  probeChromeLocalAiStatus().then(syncAiStatusDom).catch(() => {});
+
+  warmBtn?.addEventListener('click', async () => {
+    if (warmBtn.disabled) return;
+    warmBtn.disabled = true;
+    warmBtn.textContent = '⏳ Đang kiểm tra / kích hoạt...';
+    try {
+      const after = await warmupChromeLocalAi((pct) => {
+        if (progEl?.isConnected) { progEl.style.display = 'block'; progEl.value = pct; }
+        if (statusEl?.isConnected) statusEl.textContent = `⏳ Chrome Máy Tính đang tải mô hình AI miễn phí về máy (${pct}%)...`;
+      });
+      if (progEl?.isConnected) progEl.style.display = 'none';
+      syncAiStatusDom(after);
+      showToast(!after.isDesktop
+        ? '📱 Tính năng AI Chrome chỉ chạy trên Máy Tính PC/Laptop (trên điện thoại đã có sẵn bộ trộn câu & OCR Offline)!'
+        : after.textState === 'available'
+          ? '💻 AI Chrome Máy Tính đã sẵn sàng — Cô có thể đọc ảnh & trau chuốt lời nhận xét miễn phí 0đ!'
+          : '💻 Trình duyệt máy tính này chưa bật sẵn Gemini Nano (cần Chrome Máy Tính bản 138+/148+).');
+    } catch (_) {
+      if (progEl?.isConnected) progEl.style.display = 'none';
+      showToast('Không kích hoạt được AI Chrome lúc này — Hệ thống vẫn dùng bộ công cụ Offline chuẩn bình thường!');
+    } finally {
+      if (warmBtn?.isConnected) warmBtn.disabled = false;
+    }
+  });
 
   container.querySelector('#switch-class-sel').addEventListener('change', (e) => {
     mutateRoster((st) => { st.activeClassId = e.target.value; });
@@ -45,8 +84,7 @@ export function bindSettingsEvents(container, render, showToast) {
     mutateRoster((st) => {
       if (st.classes.length >= 20) return;
       const cloned = JSON.parse(JSON.stringify(cls));
-      cloned.id = newId;
-      cloned.isSampleSeed = false;
+      cloned.id = newId; cloned.isSampleSeed = false;
       cloned.className = emptyStudents ? `Lớp Mới ${st.classes.length + 1}` : `${cls.className} (Bản sao)`;
       cloned.attendance = Object.create(null); cloned.absentOverrides = Object.create(null); cloned.calledIds = [];
       if (emptyStudents) cloned.students = [];

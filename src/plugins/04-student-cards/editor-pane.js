@@ -1,4 +1,4 @@
-// Right-hand Pedagogical Student Editor Form (Grade-2 TT27 Integer Scores + Subject T/H/C + Preschool Habits/Medicine)
+// Right-hand Pedagogical Student Editor Form v6.5 (Grade-2 TT27 Integer Scores + Desktop Chrome Local AI Comment Polisher)
 import { COMMENT_CHIPS } from '../../core/comment-composer.js';
 import { validateGrade2Score } from '../../core/grade2-tt27.js';
 import { mutateRoster } from '../../core/roster-db.js';
@@ -17,6 +17,18 @@ function getQuickChipsForLevel(cls, st) {
   return [tier.attitude[0], tier.skill[0], tier.wish[0]];
 }
 
+function renderCommentFieldHtml(label, val, allowAi) {
+  return `
+    <div class="zaui-field">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+        <label class="zaui-label" for="cur-comment">${label}</label>
+        ${allowAi ? `<button type="button" class="zaui-btn zaui-btn-sm" id="btn-chrome-ai-cmt" style="min-height:28px;padding:3px 9px;font-size:12px;background:#eff6ff;border-color:#93c5fd;color:#1d4ed8;" title="Chỉ chạy trên Chrome Máy Tính PC/Laptop (0% gửi mạng)">💻 AI Chrome viết mượt (Chỉ PC • 0đ)</button>` : ''}
+      </div>
+      <textarea id="cur-comment" class="zaui-textarea" rows="2" style="min-height:64px;">${escHtml(val || '')}</textarea>
+      ${allowAi ? `<span style="font-size:11.5px;color:#64748b;">💻 Nút AI Chrome chỉ dùng trên <b>Máy Tính PC/Laptop</b> (0% gửi mạng • Trên điện thoại cô dùng nút "Trộn câu không trùng").</span>` : ''}
+    </div>`;
+}
+
 export function renderStudentEditorFieldsHtml(cls, st, subMode) {
   const chipsHtml = getQuickChipsForLevel(cls, st)
     .map((c) => `<button type="button" class="zaui-seg-pill" style="min-height:28px;padding:3px 9px;font-size:12px;" data-add-chip="${escHtml(c)}">+ ${escHtml(c.slice(0, 26))}…</button>`)
@@ -33,7 +45,7 @@ export function renderStudentEditorFieldsHtml(cls, st, subMode) {
           <label class="zaui-field"><span class="zaui-label">Giờ cô cho bé uống</span><input id="med-time" class="zaui-input" value="${escHtml(st.medTime || '')}" placeholder="11:15 trưa" /></label>
         </div>
         <label class="zaui-field"><span class="zaui-label">Theo dõi sức khỏe sau khi uống</span><input id="mn-hygiene" class="zaui-input" value="${escHtml(st.mnHygiene || 'Bé uống ngoan, không nôn trớ, chơi vui')}" /></label>
-        <label class="zaui-field"><span class="zaui-label">💌 Lời cô nhắn bố mẹ</span><textarea id="cur-comment" class="zaui-textarea" rows="2" style="min-height:64px;">${escHtml(st.comment || '')}</textarea></label>
+        ${renderCommentFieldHtml('💌 Lời cô nhắn bố mẹ', st.comment, false)}
       </div>`;
   }
 
@@ -55,9 +67,7 @@ export function renderStudentEditorFieldsHtml(cls, st, subMode) {
         </div>
         <label class="zaui-field"><span class="zaui-label">Vệ sinh & Sức khỏe</span><input id="mn-hygiene" class="zaui-input" value="${escHtml(st.mnHygiene || 'Vệ sinh ngoan, tự giác')}" /></label>
         <div style="display:flex;flex-wrap:wrap;gap:5px;">${chipsHtml}</div>
-        <label class="zaui-field"><span class="zaui-label">💌 Lời cô khen / nhắn phụ huynh (Ghi chú riêng 🔒 đã khóa kín)</span>
-          <textarea id="cur-comment" class="zaui-textarea" rows="2" style="min-height:64px;">${escHtml(st.comment || '')}</textarea>
-        </label>
+        ${renderCommentFieldHtml('💌 Lời cô khen / nhắn phụ huynh (Ghi chú riêng 🔒 đã khóa kín)', st.comment, true)}
       </div>`;
   }
 
@@ -71,7 +81,7 @@ export function renderStudentEditorFieldsHtml(cls, st, subMode) {
       ${
         subMode === 'periodic'
           ? `<div>
-               <div style="display:grid;grid-template-columns:${isGrade12 ? '1fr 1fr 1fr' : '1fr 1fr 1fr'};gap:8px;">
+               <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
                  <label class="zaui-field"><span class="zaui-label">Điểm Tiếng Việt (1–10)</span>
                    <input id="cur-viet" class="zaui-input" style="${vWarn ? 'border-color:#f59e0b;background:#fffbeb;' : ''}" value="${escHtml(st.viet || '')}" placeholder="9" />
                  </label>
@@ -104,9 +114,7 @@ export function renderStudentEditorFieldsHtml(cls, st, subMode) {
         <input id="cur-comp" class="zaui-input" value="${escHtml(st.competency || 'Tự giác học tập, lễ phép và hòa đồng cùng bạn')}" />
       </label>
       <div style="display:flex;flex-wrap:wrap;gap:5px;">${chipsHtml}</div>
-      <label class="zaui-field"><span class="zaui-label">💌 Lời nhận xét in lên phiếu & đồng bộ eNetViet (Ghi chú 🔒 đã khóa kín)</span>
-        <textarea id="cur-comment" class="zaui-textarea" rows="2" style="min-height:64px;">${escHtml(st.comment || '')}</textarea>
-      </label>
+      ${renderCommentFieldHtml('💌 Lời nhận xét in lên phiếu & đồng bộ eNetViet (Ghi chú 🔒 đã khóa kín)', st.comment, true)}
     </div>`;
 }
 

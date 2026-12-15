@@ -1,4 +1,4 @@
-// In-App Technology Introduction v6.4 (4 Real-World Teacher Data Sources Matrix & Transparent Privacy FAQ)
+// In-App Technology Introduction v6.5 (4 Real-World Teacher Data Sources Matrix, Desktop Chrome Built-in AI & Privacy FAQ)
 export const REAL_WORLD_INGEST_MATRIX = [
   {
     src: '1. Excel (.xlsx, .xls, .csv) từ CSDL ngành / eNetViet',
@@ -18,7 +18,7 @@ export const REAL_WORLD_INGEST_MATRIX = [
   {
     src: '4. Ảnh chụp / Ctrl+V ảnh Zalo (bảng phấn, màn hình eNetViet)',
     pain: 'Ảnh chụp nghiêng góc, chữ viết tay trên bảng xanh hoặc lưới bảng dày làm các phần mềm OCR cũ dễ vỡ cột, sai dấu tiếng Việt.',
-    tech: 'Mặc định nén & đọc Tiếng Việt 100% tại máy kết hợp Thanh Ghim Ảnh Gốc đối chiếu trên Bảng Nháp (cô có thể chủ động bật Cloud AI qua RAM không lưu trữ khi cần đọc chữ viết tay khó).',
+    tech: 'Trên Chrome Máy Tính (PC/Laptop): tự ưu tiên dùng AI Gemini Nano có sẵn trong Chrome đọc ảnh miễn phí 0đ (0% gửi mạng); trên Điện thoại tự dùng OCR Tiếng Việt Offline kèm Thanh Ghim Ảnh Gốc đối chiếu.',
   },
 ];
 
@@ -49,10 +49,14 @@ export function renderTechFaqSectionHtml() {
         </table>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;font-size:13px;color:#334155;line-height:1.5;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;font-size:13px;color:#334155;line-height:1.5;">
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;">
           <b>• Làm sao đồng bộ nhanh nhất với eNetViet & CSDL Hà Nội?</b><br/>
           Cô tải file <code>.xlsx</code> mẫu từ <code>csdl.hanoi.edu.vn</code> / eNetViet thả vào mục <b>In Phiếu A4</b>: Web tự khớp <b>Mã định danh Bộ GD&ĐT</b>, bơm điểm nguyên <b>Toán – Tiếng Việt</b> và lời nhận xét không trùng vào nguyên phôi của trường để cô upload lại 1 chạm.
+        </div>
+        <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 12px;">
+          <b>• 💻 AI Chrome miễn phí 0đ hoạt động thế nào? Có chạy trên điện thoại không?</b><br/>
+          Tính năng <b>AI Chrome</b> dùng mô hình <b>Gemini Nano</b> tích hợp sẵn bên trong trình duyệt <b>Chrome trên Máy Tính (PC/Laptop)</b> nên hoàn toàn miễn phí và <b>0% gửi dữ liệu học sinh ra ngoài</b>. Điện thoại / iPad / Zalo chưa có nhân AI này nên hệ thống tự dùng kho &gt;300 câu nhận xét và OCR Offline chuẩn.
         </div>
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;">
           <b>• Nạp file mới có sợ làm bay mất Sao thi đua hay Ghi chú riêng (🔒) cũ không?</b><br/>
@@ -60,7 +64,7 @@ export function renderTechFaqSectionHtml() {
         </div>
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;">
           <b>• Dữ liệu học sinh lưu ở đâu & Gói sao lưu có bị lẫn Lớp Học Thêm không?</b><br/>
-          100% hồ sơ, điểm số và ghi chú riêng 🔒 nằm trong trình duyệt máy cô (0% lưu máy chủ; đọc ảnh mặc định chạy cục bộ). Gói <code>So_Lop_*.json</code> và gói <code>Nhom_Hoc_Them_*.json</code> được tách kho độc lập 100%, không bao giờ ghi đè chéo nhau.
+          100% hồ sơ, điểm số và ghi chú riêng 🔒 nằm trong trình duyệt máy cô (0% lưu máy chủ). Gói <code>So_Lop_*.json</code> và gói <code>Nhom_Hoc_Them_*.json</code> được tách kho độc lập 100%, không bao giờ ghi đè chéo nhau.
         </div>
       </div>
     </section>`;

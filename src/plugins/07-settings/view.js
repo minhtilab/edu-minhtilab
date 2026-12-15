@@ -1,4 +1,4 @@
-// Dedicated Homeroom Settings v6.4 (School/Class/Grade-2 Profile, Isolated Homeroom Backup & Opt-In OCR Privacy)
+// Dedicated Homeroom Settings v6.5 (School/Class/Grade-2 Profile, Desktop Chrome Built-in AI Activation, Isolated Backup & Opt-In OCR)
 import { isCloudOcrOptedIn } from '../../core/doc-media-ingest.js';
 import { svgIcon } from '../../core/icons.js';
 import { getActiveClass, getRosterState } from '../../core/roster-db.js';
@@ -63,11 +63,23 @@ export function mount(container, { showToast, routeParams = {} }) {
           </section>
 
           <section class="zaui-card">
-            <div class="zaui-card-title"><span>2. Sao Lưu Sổ Lớp Chính Khóa & Quyền Riêng Tư Đọc Ảnh</span></div>
+            <div class="zaui-card-title"><span>2. Sao Lưu Sổ Lớp, AI Chrome Máy Tính (0đ) & Quyền Riêng Tư Đọc Ảnh</span></div>
             <p style="margin:0 0 12px;font-size:13.5px;color:var(--ink-muted);">Gói <b>So_Lop_*.json</b> chỉ chứa lớp chính khóa (tách rời 100% khỏi Lớp Học Thêm & tài khoản VietQR) để cô chuyển máy qua <b>Cloud của tôi</b> trên Zalo an toàn:</p>
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
               <button type="button" class="zaui-btn zaui-btn-primary" id="export-backup-btn">${svgIcon('share', 15)} Gửi / Tải gói Sổ Lớp</button>
               <label class="zaui-btn" style="cursor:pointer;">${svgIcon('upload', 15)} Mở gói Sổ Lớp từ máy khác<input type="file" id="import-backup-inp" accept=".json" style="display:none;" /></label>
+            </div>
+            <div style="padding:11px 12px;background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:10px;margin-bottom:10px;font-size:12.5px;color:#1e3a8a;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                <b>💻 AI Miễn Phí Có Sẵn Trong Chrome (Chỉ dùng trên Máy Tính PC/Laptop • 0đ)</b>
+                <span style="font-size:11px;font-weight:700;background:#dbeafe;color:#1d4ed8;padding:2px 8px;border-radius:999px;">0% gửi dữ liệu lên mạng</span>
+              </div>
+              <div id="ca-status-text" style="color:#334155;line-height:1.45;margin-bottom:8px;">⏳ Đang kiểm tra AI cục bộ trên trình duyệt của cô...</div>
+              <progress id="ca-dl-prog" max="100" value="0" style="display:none;width:100%;height:8px;margin-bottom:8px;"></progress>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                <button type="button" class="zaui-btn zaui-btn-sm" id="btn-warmup-chrome-ai" style="background:#ffffff;border-color:#60a5fa;color:#1d4ed8;">⚡ Kích hoạt / Kiểm tra AI Chrome Máy Tính</button>
+                <span style="font-size:11.5px;color:#475569;">Chạy trên Chrome Máy Tính (Windows / macOS / Linux); không chạy trên Điện thoại, iPad hay Zalo.</span>
+              </div>
             </div>
             <label style="display:flex;align-items:flex-start;gap:8px;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;font-size:12.5px;color:#334155;cursor:pointer;">
               <input type="checkbox" id="opt-cloud-ocr-chk" style="margin-top:2px;" ${cloudOcrOn ? 'checked' : ''} />

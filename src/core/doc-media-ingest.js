@@ -1,4 +1,5 @@
-// Multi-Format Document & Photo Ingest v6.4 (100% Local Default OCR + Explicit Opt-In Cloud AI + Full Worker/WASM SRI)
+// Multi-Format Document & Photo Ingest v6.5 (Tier-1 Free Chrome Desktop Gemini Nano + Local Tesseract SRI + Opt-In Cloud AI)
+import { tryExtractDocViaChromeAi } from './chrome-local-ai.js';
 import { readZipEntries } from './ooxml-zip.js';
 import { parseDelimitedTextGrid, parseSpreadsheetBuffer } from './sheet-parser.js';
 
@@ -151,9 +152,7 @@ export async function runClientVietnameseOcr(imageDataUrl, onProgress) {
     dmEnsureSriBlobUrl('tessCore', DM_TESS_CORE_URL, DM_TESS_CORE_SRI, '#core.js'),
   ]);
   const res = await window.Tesseract.recognize(imageDataUrl, 'vie', {
-    workerPath,
-    corePath,
-    workerBlobURL: false,
+    workerPath, corePath, workerBlobURL: false,
     logger: (m) => { if (onProgress && m.status === 'recognizing text') onProgress(Math.round((m.progress || 0) * 100)); },
   });
   const lines = String(res?.data?.text || '').trim().split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter((l) => l.length >= 2);
@@ -163,6 +162,9 @@ export async function runClientVietnameseOcr(imageDataUrl, onProgress) {
 
 export async function parseImageDataUrl(imageDataUrl, filename = 'anh_chup.jpg', onStatus) {
   const safePreview = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(imageDataUrl || '')) ? imageDataUrl : '';
+  const nanoDoc = safePreview ? await tryExtractDocViaChromeAi(safePreview, filename, onStatus) : null;
+  if (nanoDoc) return nanoDoc;
+
   if (isCloudOcrOptedIn() && safePreview && typeof location !== 'undefined' && /^https?:$/i.test(location.protocol)) {
     if (onStatus) onStatus('Đang đọc chữ Tiếng Việt qua Cloud AI (không lưu trữ)...');
     try {

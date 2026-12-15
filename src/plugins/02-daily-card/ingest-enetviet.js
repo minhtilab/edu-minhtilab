@@ -1,4 +1,5 @@
-// Daily & Weekend Card Helpers: Import from Word/PDF/Photo (Auto-Splits Weekend 2-Section!) + 1-Tap eNetViet Copy
+// Daily & Weekend Card Helpers v6.5: Import Word/PDF/Photo + Desktop Chrome Built-in AI Homework Polisher + 1-Tap eNetViet Copy
+import { polishHomeworkLinesViaChromeAi } from '../../core/chrome-local-ai.js';
 import { ingestAnyTeacherFile } from '../../core/doc-media-ingest.js';
 import { formatEnetVietNoticeText, GRADE2_KNTT_WEEKLY_TEMPLATES } from '../../core/grade2-tt27.js';
 import { escHtml } from '../../core/safe-dom.js';
@@ -70,10 +71,13 @@ export function renderDailyIngestToolbarHtml(cls, cardKind = 'daily') {
   return `
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
       <div style="display:flex;flex-wrap:wrap;gap:5px;">${g2Chips}</div>
-      <label class="zaui-btn zaui-btn-sm" style="cursor:pointer;border-color:#60a5fa;color:#1d4ed8;background:#eff6ff;">
-        📥 Lấy chữ từ Word / PDF / Ảnh chụp
-        <input type="file" id="dc-doc-inp" accept=".docx,.pdf,.xlsx,.xls,.txt,image/*" style="display:none;" />
-      </label>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <button type="button" class="zaui-btn zaui-btn-sm" id="dc-chrome-ai-btn" style="border-color:#93c5fd;color:#1d4ed8;background:#eff6ff;" title="Chỉ chạy trên Chrome Máy Tính PC/Laptop (0% gửi mạng)">💻 AI Chrome gọn lời dặn (Chỉ PC • 0đ)</button>
+        <label class="zaui-btn zaui-btn-sm" style="cursor:pointer;border-color:#60a5fa;color:#1d4ed8;background:#eff6ff;">
+          📥 Lấy chữ từ Word / PDF / Ảnh
+          <input type="file" id="dc-doc-inp" accept=".docx,.pdf,.xlsx,.xls,.txt,image/*" style="display:none;" />
+        </label>
+      </div>
     </div>`;
 }
 
@@ -84,6 +88,40 @@ export function bindDailyIngestAndEnetViet(container, { cls, state, getCardKind,
     state.signBadge = found.signBadge; state.linesRaw = found.lines.join('\n');
     onUpdated(); showToast(`Đã nạp mẫu "${found.label}"!`);
   }));
+
+  container.querySelector('#dc-chrome-ai-btn')?.addEventListener('click', async (e) => {
+    const aiBtn = e.currentTarget;
+    if (aiBtn.disabled) return;
+    const isWk = getCardKind() === 'weekend';
+    const rawSnapshot = isWk ? state.wkTasksRaw : state.linesRaw;
+    const rawLines = String(rawSnapshot || '').split(/\r?\n/).map(stripBulletPrefix).filter(Boolean);
+    if (!rawLines.length) { showToast('Cô hãy gõ vài dòng dặn dò trước khi bấm làm gọn nhé!'); return; }
+    const origText = aiBtn.textContent;
+    aiBtn.disabled = true;
+    aiBtn.textContent = '⏳ AI Chrome PC đang gọn câu...';
+    const res = await polishHomeworkLinesViaChromeAi(rawLines, (pct) => {
+      if (aiBtn.isConnected) aiBtn.textContent = `⏳ Tải AI Chrome (${pct}%)...`;
+    });
+    if (!container.isConnected) return;
+    const curRaw = isWk ? state.wkTasksRaw : state.linesRaw;
+    if ((getCardKind() === 'weekend') !== isWk || curRaw !== rawSnapshot) {
+      aiBtn.disabled = false; aiBtn.textContent = origText;
+      showToast('Cô vừa sửa tay nội dung nên hệ thống giữ nguyên chữ cô mới gõ!');
+      return;
+    }
+    if (res.ok && res.lines?.length) {
+      if (isWk) state.wkTasksRaw = res.lines.join('\n');
+      else state.linesRaw = res.lines.join('\n');
+      onUpdated();
+      showToast('💻 Đã chỉnh gọn lời dặn bằng AI Chrome ngay trên máy tính (0% gửi mạng)!');
+      return;
+    }
+    aiBtn.disabled = false;
+    aiBtn.textContent = origText;
+    showToast(res.reason === 'NOT_DESKTOP'
+      ? '📱 Nút AI Chrome chỉ dùng trên Máy Tính PC/Laptop — Trên điện thoại cô chọn các mẫu SGK 1 chạm phía trên nhé!'
+      : '💻 Trình duyệt này chưa bật sẵn Chrome Gemini Nano (cô xem mục Cài Đặt trên Chrome Máy Tính nhé)!');
+  });
 
   container.querySelector('#dc-doc-inp')?.addEventListener('change', async (e) => {
     const f = e.target.files?.[0];

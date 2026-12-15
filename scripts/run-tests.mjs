@@ -1,5 +1,6 @@
 import './test-weekend-v62.mjs';
 import './test-security-v64.mjs';
+import './test-chrome-ai-v65.mjs';
 import assert from 'node:assert/strict';
 import { CHIBI_THEME_LIST, getChibiTheme, STICKER_ATLAS_MAP } from '../src/core/chibi-assets.js';
 import { shortTeacherBookLabel } from '../src/core/chibi-character.js';
@@ -12,9 +13,8 @@ import { CSDL_GRADE2_DEMO_TSV, formatEnetVietNoticeText, normalizeExcelDob, norm
 import { patchXlsxCellsInPlace, readZipEntries, writeZipEntries } from '../src/core/ooxml-zip.js';
 import { drawRealQrOnCanvas } from '../src/core/qr-matrix.js';
 import {
-  getActiveClass, getActiveExtraClass, getEffectiveAbsentDays, getMonthAbsentDates,
-  isAbsentOnDate, migrateRosterState, mutateRoster,
-  parseBulkExtraStudents, parseBulkStudentLines, performUndo, setEffectiveAbsentDays, toggleAttendanceOnDate,
+  getActiveClass, getActiveExtraClass, getEffectiveAbsentDays, getMonthAbsentDates, isAbsentOnDate,
+  migrateRosterState, mutateRoster, parseBulkExtraStudents, parseBulkStudentLines, performUndo, setEffectiveAbsentDays, toggleAttendanceOnDate,
 } from '../src/core/roster-db.js';
 import { escHtml, formatCsvWithBom, isZaloWebView, parseTsvRows } from '../src/core/safe-dom.js';
 import { formatVnFullDate } from '../src/core/seed-data.js';
@@ -30,22 +30,12 @@ import { buildA4PrintPagesHtml } from '../src/plugins/05-export-print/worksheet-
 import { buildExtraCardSpec } from '../src/plugins/06-extra-class/extra-cards.js';
 import { handleFeedbackRequest, handleSmartOcrRequest, scrubAccidentalPii } from '../src/worker/index.mjs';
 // 1. XSS + Strict Separation Between Main School Classes (0% Tuition/Bank) & Standalone ExtraClasses
-assert.equal(
-  escHtml(`Trường MN "Hoa Hồng" <script>alert('xss')</script>`),
-  'Trường MN &quot;Hoa Hồng&quot; &lt;script&gt;alert(&#39;xss&#39;)&lt;/script&gt;'
-);
+assert.equal(escHtml(`Trường MN "Hoa Hồng" <script>alert('xss')</script>`), 'Trường MN &quot;Hoa Hồng&quot; &lt;script&gt;alert(&#39;xss&#39;)&lt;/script&gt;');
 const mig = migrateRosterState({
   activeClassId: 'c1',
   classes: [
-    {
-      id: 'c1', level: 'tieuhoc', chibiTheme: 'bear_bunny', baseTuition: 1200000, bankAccount: '0011',
-      attendance: { '2026-12': { s1: 12345 } },
-      students: [{ id: 's1', name: 'Bé An', note: 'Bố mẹ ly thân', absentDays: 3, stars: 4, groupNo: 2 }],
-    },
-    {
-      id: 'legacy_tutor', level: 'daythem', className: 'Nhóm Luyện Thi', sessionRate: 150000, totalSessions: 10,
-      students: [{ id: 't1', name: 'Em Bình', tutorSessions: 9, math: '9.5' }],
-    },
+    { id: 'c1', level: 'tieuhoc', chibiTheme: 'bear_bunny', baseTuition: 1200000, bankAccount: '0011', attendance: { '2026-12': { s1: 12345 } }, students: [{ id: 's1', name: 'Bé An', note: 'Bố mẹ ly thân', absentDays: 3, stars: 4, groupNo: 2 }] },
+    { id: 'legacy_tutor', level: 'daythem', className: 'Nhóm Luyện Thi', sessionRate: 150000, totalSessions: 10, students: [{ id: 't1', name: 'Em Bình', tutorSessions: 9, math: '9.5' }] },
   ],
 });
 assert.equal(mig.schemaVersion, 5);
@@ -64,8 +54,7 @@ assert.equal(shortTeacherBookLabel('Cô Nguyễn Thu Hương'), 'Cô Hương');
 assert.equal(shortTeacherBookLabel('Cô Linh'), 'Cô Linh');
 assert.equal(formatVnFullDate('2026-12-14'), 'Thứ Hai, ngày 14/12/2026');
 const toks = tokenizeHighlightedLine('Luyện đọc lại bài “ Mẹ ” và học thuộc 6 dòng thơ cuối.');
-assert.ok(toks.some((t) => t.hi && t.text === 'Mẹ'));
-assert.ok(toks.some((t) => t.hi && t.text === 'cuối'));
+assert.ok(toks.some((t) => t.hi && t.text === 'Mẹ') && toks.some((t) => t.hi && t.text === 'cuối'));
 for (const [txt, exp] of [
   ['Hoàn thành VBT Toán ( Bài 28 )', 'math'], ['Luyện đọc lại bài “ Mẹ ”', 'reading'],
   ['Hoàn thành phiếu bài tập Tiếng Việt.', 'viet'], ['Hoàn thành đề ôn tập Toán (Đề 1).', 'exam'],
@@ -112,7 +101,7 @@ assert.ok(validateGrade2Score('8.5', 2).warn.includes('điểm nguyên'));
 const demoParsed = parseDelimitedTextGrid(CSDL_GRADE2_DEMO_TSV);
 const cls = getActiveClass();
 const draft = buildStagingDraft(demoParsed, cls);
-assert.equal(draft.rows.length, 6, 'Must skip header titles and junk footer signature row');
+assert.equal(draft.rows.length, 6);
 assert.equal(draft.rows[0].name, 'Nguyễn Minh Khôi');
 assert.equal(draft.rows[0].parentPhone, '0912345678');
 assert.equal(draft.rows[1].dob, '24/12/2019');
@@ -127,9 +116,7 @@ assert.equal(dupDraft.rows[0].status, 'warn');
 assert.equal(dupDraft.rows[0].matchedId, '');
 const htmlXls = parseHtmlTableSpreadsheet('<table><tr><th>Họ và tên</th><th>Ngày sinh</th></tr><tr><td>Lê Bảo Châu</td><td>05/06/2019</td></tr></table>');
 assert.equal(htmlXls.sheets[0].grid[1][0], 'Lê Bảo Châu');
-const fakeDocxZip = await writeZipEntries(new Map([
-  ['word/document.xml', '<w:document><w:body><w:p><w:r><w:t>Hoàn thành VBT Toán Bài 28</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Họ và tên</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>'],
-]));
+const fakeDocxZip = await writeZipEntries(new Map([['word/document.xml', '<w:document><w:body><w:p><w:r><w:t>Hoàn thành VBT Toán Bài 28</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Họ và tên</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>']]));
 const parsedDocx = await parseDocxBuffer(fakeDocxZip);
 assert.equal(parsedDocx.lines[0], 'Hoàn thành VBT Toán Bài 28');
 assert.equal(parsedDocx.sheets[0].grid[0][0], 'Họ và tên');
@@ -156,8 +143,7 @@ clsComma.students[0].comment = 'Con tiến bộ rõ ($& thưởng sao)!';
 const rtTricky = buildCsdlRoundTripUpdates(await parseOoxmlWorkbook(trickyXlsx), clsComma);
 const xmlTrickyAfter = new TextDecoder().decode((await readZipEntries(await patchXlsxCellsInPlace(trickyXlsx, rtTricky.sheetPath, rtTricky.updates))).get('xl/worksheets/sheet1.xml'));
 assert.equal(xmlTrickyAfter.includes('NaN'), false);
-assert.ok(xmlTrickyAfter.includes('($&amp; thưởng sao)'));
-assert.ok(xmlTrickyAfter.includes('Ghi chú trường'));
+assert.ok(xmlTrickyAfter.includes('($&amp; thưởng sao)') && xmlTrickyAfter.includes('Ghi chú trường'));
 const row6Refs = [...xmlTrickyAfter.match(/<row r="6">([\s\S]*?)<\/row>/)[1].matchAll(/\br="([A-Z]+)6"/g)].map((m) => m[1]);
 assert.deepEqual(row6Refs, ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'L']);
 const origNote = cls.students[0].privateNote, origStars = cls.students[0].stars;
@@ -214,4 +200,4 @@ const n0 = getActiveClass().students.length;
 mutateRoster((s) => { s.classes[0].students.pop(); }, { undoLabel: 'Xóa' });
 performUndo();
 assert.equal(getActiveClass().students.length, n0);
-console.log('ALL V6.0..V6.4 KAWAII CHIBI ULTRA-HD + GRADE-2 ENETVIET/CSDL + STAGING + SECURITY TESTS PASSED!');
+console.log('ALL V6.0..V6.5 KAWAII CHIBI ULTRA-HD + GRADE-2 ENETVIET/CSDL + STAGING + SECURITY + CHROME LOCAL AI TESTS PASSED!');

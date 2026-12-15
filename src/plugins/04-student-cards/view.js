@@ -1,6 +1,7 @@
-// Individual Kawaii Chibi Student Cards View v6.0 (4 Watercolor Themes, Praise, Bé Ngoan, Medicine Log & TT27 — 0% Tuition/QR)
+// Individual Kawaii Chibi Student Cards View v6.5 (4 Watercolor Themes, Desktop Chrome AI Polisher, Bé Ngoan & TT27 — 0% Tuition/QR)
 import { copyOrShareCard, renderStandardCard } from '../../core/card-renderer.js';
 import { CHIBI_THEME_LIST } from '../../core/chibi-assets.js';
+import { polishTeacherCommentViaChromeAi } from '../../core/chrome-local-ai.js';
 import { composeDistinctClassComments } from '../../core/comment-composer.js';
 import { svgIcon } from '../../core/icons.js';
 import { getActiveClass, mutateRoster } from '../../core/roster-db.js';
@@ -12,10 +13,12 @@ import { bindStudentEditorEvents, renderStudentEditorFieldsHtml } from './editor
 export function mount(container, { showToast, routeParams = {} }) {
   let subMode = ['periodic', 'medicine'].includes(routeParams.subMode) ? routeParams.subMode : 'weekly';
   let selectedIdx = Number.isInteger(routeParams.studentIdx) ? routeParams.studentIdx : 0;
-  let bwPrint = false, includeScores = true;
+  let bwPrint = false, includeScores = true, activeAiAbort = null;
   const copiedMap = { weekly: new Set(), periodic: new Set(), medicine: new Set() };
 
   function render() {
+    activeAiAbort?.abort();
+    activeAiAbort = null;
     const cls = getActiveClass();
     if (!cls.students.length) {
       container.innerHTML = `<div class="zaui-card">Lớp chưa có học sinh. Cô quay sang mục <b>Lớp Của Cô</b> để dán danh sách nhé!</div>`;
@@ -54,8 +57,7 @@ export function mount(container, { showToast, routeParams = {} }) {
           </div>
           <div>
             ${cls.students.map((st, i) => {
-              const isDone = copiedIds.has(st.id);
-              const zaloHint = st.parentZalo ? ` • Zalo: ${st.parentZalo}` : '';
+              const isDone = copiedIds.has(st.id), zaloHint = st.parentZalo ? ` • Zalo: ${st.parentZalo}` : '';
               const subTxt = cls.level === 'mamnon'
                 ? `${st.avatar || '🌸'} ★ ${st.stars || 0} Hoa bé ngoan${zaloHint}`
                 : `Tổ ${st.groupNo || 1} • ★ ${st.stars || 0} sao • Mức ${st.levelCode || 'T'}${zaloHint}`;
@@ -69,12 +71,9 @@ export function mount(container, { showToast, routeParams = {} }) {
                   </div>
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-                  ${cls.level === 'tieuhoc' ? `
-                    <select class="zaui-select" style="width:64px;min-height:34px;padding:4px 6px;font-size:13.5px;" data-tier-idx="${i}">
-                      <option value="T" ${st.levelCode === 'T' ? 'selected' : ''}>T</option>
-                      <option value="H" ${st.levelCode === 'H' ? 'selected' : ''}>H</option>
-                      <option value="C" ${st.levelCode === 'C' ? 'selected' : ''}>C</option>
-                    </select>` : ''}
+                  ${cls.level === 'tieuhoc' ? `<select class="zaui-select" style="width:64px;min-height:34px;padding:4px 6px;font-size:13.5px;" data-tier-idx="${i}">
+                    <option value="T" ${st.levelCode === 'T' ? 'selected' : ''}>T</option><option value="H" ${st.levelCode === 'H' ? 'selected' : ''}>H</option><option value="C" ${st.levelCode === 'C' ? 'selected' : ''}>C</option>
+                  </select>` : ''}
                   <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary" data-copy-idx="${i}">Copy ${escHtml(st.name.split(' ').slice(-1)[0])}</button>
                 </div>
               </div>`;
@@ -91,9 +90,7 @@ export function mount(container, { showToast, routeParams = {} }) {
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;" role="group" aria-label="Chọn mẫu nhân vật Chibi">
             ${CHIBI_THEME_LIST.map((th) => `<button type="button" class="zaui-seg-pill ${curTheme === th.id && !bwPrint ? 'is-active' : ''}" style="min-height:30px;padding:3px 9px;font-size:12px;" data-chibi-theme="${th.id}">${escHtml(th.label)}</button>`).join('')}
           </div>
-          <div class="edu-canvas-mat">
-            <canvas id="st-canvas" style="width:100%;height:auto;border-radius:10px;display:block;"></canvas>
-          </div>
+          <div class="edu-canvas-mat"><canvas id="st-canvas" style="width:100%;height:auto;border-radius:10px;display:block;"></canvas></div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
             <button type="button" class="zaui-btn" id="st-prev-btn">← Trước</button>
             <button type="button" class="zaui-btn zaui-btn-primary" style="flex:1;" id="st-copy-next">${svgIcon('copy', 16)} Copy ${escHtml(shortName)} & Sang bé kế (${selectedIdx + 1}/${cls.students.length})</button>
@@ -116,13 +113,10 @@ export function mount(container, { showToast, routeParams = {} }) {
       render();
     }));
     container.querySelector('#st-bw-btn').addEventListener('click', () => { bwPrint = !bwPrint; render(); });
-    const incBtn = container.querySelector('#st-inc-score-btn');
-    if (incBtn) incBtn.addEventListener('click', () => { includeScores = !includeScores; render(); });
-    const allGoodBtn = container.querySelector('#mn-all-good-btn');
-    if (allGoodBtn) allGoodBtn.addEventListener('click', () => {
+    container.querySelector('#st-inc-score-btn')?.addEventListener('click', () => { includeScores = !includeScores; render(); });
+    container.querySelector('#mn-all-good-btn')?.addEventListener('click', () => {
       mutateRoster((st) => {
-        const c = st.classes.find((x) => x.id === st.activeClassId);
-        c.students.forEach((s) => {
+        st.classes.find((x) => x.id === st.activeClassId).students.forEach((s) => {
           s.mnStar = true; s.stars = (s.stars || 0) + 1;
           s.mnEat = 'Ăn hết suất, ngon miệng'; s.mnSleep = 'Ngủ trưa sâu giấc, đúng giờ'; s.mnHygiene = 'Vệ sinh ngoan, vui vẻ';
         });
@@ -150,6 +144,53 @@ export function mount(container, { showToast, routeParams = {} }) {
 
     bindStudentEditorEvents(container, () => selectedIdx, redrawCanvas);
 
+    container.querySelector('#btn-chrome-ai-cmt')?.addEventListener('click', async (e) => {
+      const aiBtn = e.currentTarget;
+      if (aiBtn.disabled) return;
+      const targetClassId = cls.id, targetStudentId = activeStudent.id, targetIdx = selectedIdx;
+      const initialComment = container.querySelector('#cur-comment')?.value ?? activeStudent.comment ?? '';
+      const curComp = container.querySelector('#cur-comp')?.value ?? activeStudent.competency ?? '';
+      const myAbort = new AbortController();
+      activeAiAbort = myAbort;
+      aiBtn.disabled = true;
+      aiBtn.textContent = '⏳ AI Chrome PC đang viết...';
+      const res = await polishTeacherCommentViaChromeAi({
+        level: cls.level, grade: cls.grade || 2, subMode, levelCode: activeStudent.levelCode || 'T',
+        studentName: activeStudent.name, competency: curComp, draftComment: initialComment, externalSignal: myAbort.signal,
+        onProgress: (pct) => { if (!myAbort.signal.aborted && aiBtn.isConnected) aiBtn.textContent = `⏳ Tải AI Chrome (${pct}%)...`; },
+      });
+      if (myAbort.signal.aborted || res.reason === 'ABORTED' || !container.isConnected) return;
+      const freshCls = getActiveClass(), freshSt = freshCls.students[targetIdx];
+      const curBox = container.querySelector('#cur-comment');
+      if (freshCls.id !== targetClassId || !freshSt || freshSt.id !== targetStudentId) return;
+      if (curBox && curBox.value !== initialComment) {
+        showToast('Cô vừa gõ sửa nội dung nên hệ thống giữ nguyên chữ cô mới gõ!');
+        render();
+        return;
+      }
+      if (res.ok && res.comment) {
+        mutateRoster((st) => {
+          const s = st.classes.find((x) => x.id === targetClassId)?.students.find((x) => x.id === targetStudentId);
+          if (s) s.comment = res.comment;
+        }, { undoLabel: 'Đã trau chuốt nhận xét bằng AI Chrome' });
+        render();
+        showToast('💻 Đã trau chuốt nhận xét bằng AI Chrome ngay trên máy tính (0% gửi mạng)!');
+        return;
+      }
+      const nextSeed = ((freshCls.commentSeed || 0) + 1 + (Date.now() % 17)) % 64;
+      const fallbackCmt = freshCls.level === 'mamnon'
+        ? composeDistinctClassComments(freshCls.students, 'mamnon', nextSeed)[targetIdx]
+        : pickNonDuplicateComment(freshSt.levelCode || 'T', targetIdx + nextSeed);
+      mutateRoster((st) => {
+        const s = st.classes.find((x) => x.id === targetClassId)?.students.find((x) => x.id === targetStudentId);
+        if (s && fallbackCmt) s.comment = fallbackCmt;
+      }, { undoLabel: 'Đã đổi câu nhận xét gợi ý mới' });
+      render();
+      showToast(res.reason === 'NOT_DESKTOP'
+        ? '📱 Nút AI Chrome chỉ dùng trên Máy Tính PC/Laptop — Đã đổi sang câu gợi ý Offline mới cho cô!'
+        : '💻 Trình duyệt này chưa bật sẵn Chrome Gemini Nano (xem mục Cài Đặt trên PC) — Đã đổi sang câu gợi ý Offline mới!');
+    });
+
     const doCopyStudent = async (idx, advance = false) => {
       selectedIdx = idx; redrawCanvas();
       const st = getActiveClass().students[idx];
@@ -168,4 +209,5 @@ export function mount(container, { showToast, routeParams = {} }) {
   }
 
   render();
+  return () => { activeAiAbort?.abort(); activeAiAbort = null; };
 }
