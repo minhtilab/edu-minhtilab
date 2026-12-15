@@ -1,4 +1,4 @@
-// Settings Event Wiring v6.5: Strict Homeroom-Only JSON Backup/Import + Desktop Chrome Built-in AI Warmup
+// Settings Event Wiring v7.0: Strict Homeroom-Only JSON Backup/Import + Desktop Chrome Built-in AI Warmup
 import { probeChromeLocalAiStatus, warmupChromeLocalAi } from '../../core/chrome-local-ai.js';
 import { setCloudOcrOptIn } from '../../core/doc-media-ingest.js';
 import { getActiveClass, getRosterState, migrateRosterState, mutateRoster } from '../../core/roster-db.js';
@@ -44,8 +44,8 @@ export function bindSettingsEvents(container, render, showToast) {
     statusEl.textContent = st.labelVi;
     if (warmBtn) {
       warmBtn.textContent = st.textState === 'available'
-        ? '✅ AI Chrome Máy Tính đã sẵn sàng (Kiểm tra lại)'
-        : '⚡ Kích hoạt / Kiểm tra AI Chrome Máy Tính';
+        ? 'AI Chrome Máy Tính đã sẵn sàng (Kiểm tra lại)'
+        : 'Kích hoạt / Kiểm tra AI Chrome Máy Tính';
     }
   };
   probeChromeLocalAiStatus().then(syncAiStatusDom).catch(() => {});
@@ -53,21 +53,21 @@ export function bindSettingsEvents(container, render, showToast) {
   warmBtn?.addEventListener('click', async () => {
     if (warmBtn.disabled) return;
     warmBtn.disabled = true;
-    warmBtn.textContent = '⏳ Đang kiểm tra / kích hoạt...';
+    warmBtn.textContent = 'Đang kiểm tra / kích hoạt...';
     try {
       const after = await warmupChromeLocalAi((pct) => {
-        if (progEl?.isConnected) { progEl.style.display = 'block'; progEl.value = pct; }
-        if (statusEl?.isConnected) statusEl.textContent = `⏳ Chrome Máy Tính đang tải mô hình AI miễn phí về máy (${pct}%)...`;
+        if (progEl?.isConnected) { progEl.classList.remove('u-hidden'); progEl.value = pct; }
+        if (statusEl?.isConnected) statusEl.textContent = `Chrome Máy Tính đang tải mô hình AI miễn phí về máy (${pct}%)...`;
       });
-      if (progEl?.isConnected) progEl.style.display = 'none';
+      if (progEl?.isConnected) progEl.classList.add('u-hidden');
       syncAiStatusDom(after);
       showToast(!after.isDesktop
-        ? '📱 Tính năng AI Chrome chỉ chạy trên Máy Tính PC/Laptop (trên điện thoại đã có sẵn bộ trộn câu & OCR Offline)!'
+        ? 'Tính năng AI Chrome chỉ chạy trên Máy Tính PC/Laptop (trên điện thoại đã có sẵn bộ trộn câu & OCR Offline)!'
         : after.textState === 'available'
-          ? '💻 AI Chrome Máy Tính đã sẵn sàng — Cô có thể đọc ảnh & trau chuốt lời nhận xét miễn phí 0đ!'
-          : '💻 Trình duyệt máy tính này chưa bật sẵn Gemini Nano (cần Chrome Máy Tính bản 138+/148+).');
+          ? 'AI Chrome Máy Tính đã sẵn sàng — Cô có thể đọc ảnh & trau chuốt lời nhận xét miễn phí 0đ!'
+          : 'Trình duyệt máy tính này chưa bật sẵn Gemini Nano (cần Chrome Máy Tính bản 138+/148+).');
     } catch (_) {
-      if (progEl?.isConnected) progEl.style.display = 'none';
+      if (progEl?.isConnected) progEl.classList.add('u-hidden');
       showToast('Không kích hoạt được AI Chrome lúc này — Hệ thống vẫn dùng bộ công cụ Offline chuẩn bình thường!');
     } finally {
       if (warmBtn?.isConnected) warmBtn.disabled = false;

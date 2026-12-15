@@ -1,4 +1,4 @@
-// Standalone Extra-Class Workspace v6.4 (100% Separated From Main School Class — Isolated Backup, Test Cards & VietQR)
+// Standalone Extra-Class Workspace v7.0 (100% Separated From Main School Class — Isolated Backup, Test Cards & VietQR)
 import { copyOrShareCard, renderStandardCard } from '../../core/card-renderer.js';
 import { composeDistinctClassComments } from '../../core/comment-composer.js';
 import { svgIcon } from '../../core/icons.js';
@@ -19,16 +19,16 @@ export function mount(container, { showToast }) {
 
     container.innerHTML = `
       <section class="zaui-card" data-webmcp-tool="manage_standalone_extra_class_tutoring">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-            <select id="ext-group-sel" class="zaui-select" style="width:auto;min-height:38px;font-weight:700;">
+        <div class="u-flex-between">
+          <div class="u-flex-wrap">
+            <select id="ext-group-sel" class="zaui-select u-w-auto" aria-label="Chọn nhóm học thêm">
               ${state.extraClasses.map((g) => `<option value="${escHtml(g.id)}" ${g.id === ext.id ? 'selected' : ''}>${escHtml(g.groupName)} (${g.students.length} HS)</option>`).join('')}
             </select>
             <button type="button" class="zaui-btn zaui-btn-sm" id="ext-new-grp">${svgIcon('plus', 14)} Nhóm mới</button>
             <button type="button" class="zaui-btn zaui-btn-sm ${showConfig ? 'zaui-btn-primary' : ''}" id="ext-cfg-btn">${svgIcon('settings', 14)} Cài ca dạy & VietQR</button>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;">
-            <button type="button" class="zaui-btn zaui-btn-sm" id="ext-plus-sess" style="background:#ecfdf5;color:#047857;border-color:#a7f3d0;">+1 Buổi cả nhóm</button>
+          <div class="u-flex-actions">
+            <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-emerald" id="ext-plus-sess">+1 Buổi cả nhóm</button>
             <button type="button" class="zaui-btn zaui-btn-sm" id="ext-paste-btn">${svgIcon('upload', 14)} Dán DS</button>
             <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary" id="ext-add-st">${svgIcon('plus', 14)} Thêm HS</button>
             <button type="button" class="zaui-btn zaui-btn-sm" id="ext-csv-btn">${svgIcon('download', 14)} Xuất CSV</button>
@@ -36,60 +36,60 @@ export function mount(container, { showToast }) {
         </div>
 
         ${showConfig ? `
-          <div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:14px;margin-top:12px;">
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;">
+          <div class="edu-callout u-mt-12">
+            <div class="u-grid-auto">
               <label class="zaui-field"><span class="zaui-label">Tên nhóm học thêm</span><input id="cfg-gname" class="zaui-input" value="${escHtml(ext.groupName)}" /></label>
               <label class="zaui-field"><span class="zaui-label">Khung giờ / Ca học</span><input id="cfg-sched" class="zaui-input" value="${escHtml(ext.scheduleNote)}" /></label>
               <label class="zaui-field"><span class="zaui-label">Giáo viên phụ trách</span><input id="cfg-tname" class="zaui-input" value="${escHtml(ext.teacherName)}" /></label>
-              <label class="zaui-field"><span class="zaui-label">Học phí / 1 buổi (đ)</span><input type="number" min="0" id="cfg-rate" class="zaui-input" value="${rate}" /></label>
+              <label class="zaui-field"><span class="zaui-label">Học phí / 1 buổi (đ)</span><input type="number" min="0" id="cfg-rate" class="zaui-input u-tabular" value="${rate}" /></label>
               <label class="zaui-field"><span class="zaui-label">Ngân hàng VietQR (${VIET_BANKS.length} NH)</span>
                 <select id="cfg-bank" class="zaui-select">${VIET_BANKS.map((b) => `<option value="${escHtml(b.code)}" ${ext.bankCode === b.code ? 'selected' : ''}>${escHtml(b.name)} (${escHtml(b.code)})</option>`).join('')}</select>
               </label>
-              <label class="zaui-field"><span class="zaui-label">Số tài khoản nhận</span><input id="cfg-acc" class="zaui-input" value="${escHtml(ext.bankAccount || '')}" placeholder="0123456789" /></label>
+              <label class="zaui-field"><span class="zaui-label">Số tài khoản nhận</span><input id="cfg-acc" class="zaui-input u-tabular" value="${escHtml(ext.bankAccount || '')}" placeholder="0123456789" /></label>
               <label class="zaui-field"><span class="zaui-label">Chủ tài khoản (không dấu)</span><input id="cfg-owner" class="zaui-input" value="${escHtml(ext.bankOwner || '')}" placeholder="NGUYEN THU HUONG" /></label>
             </div>
-            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:10px;">
-              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <div class="u-flex-between u-mt-12">
+              <div class="u-flex-wrap">
                 <button type="button" class="zaui-btn zaui-btn-sm" id="ext-json-exp">${svgIcon('share', 14)} Sao lưu riêng Học Thêm (.json)</button>
-                <label class="zaui-btn zaui-btn-sm" style="cursor:pointer;">${svgIcon('upload', 14)} Mở gói Học Thêm (.json)<input type="file" id="ext-json-imp" accept=".json" style="display:none;" /></label>
+                <label class="zaui-btn zaui-btn-sm u-pointer">${svgIcon('upload', 14)} Mở gói Học Thêm (.json)<input type="file" id="ext-json-imp" accept=".json" class="u-hidden" /></label>
               </div>
-              ${state.extraClasses.length > 1 ? `<button type="button" class="zaui-btn zaui-btn-sm" id="ext-del-grp" style="color:var(--danger-red);background:var(--danger-soft);border-color:#fecaca;">${svgIcon('trash', 14)} Xóa nhóm "${escHtml(ext.groupName)}"</button>` : ''}
+              ${state.extraClasses.length > 1 ? `<button type="button" class="zaui-btn zaui-btn-sm zaui-btn-danger" id="ext-del-grp">${svgIcon('trash', 14)} Xóa nhóm "${escHtml(ext.groupName)}"</button>` : ''}
             </div>
           </div>` : ''}
 
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid #e2e8f0;">
+        <div class="u-flex-between u-pt-divider">
           <div class="zaui-seg-row">
             <button type="button" class="zaui-seg-pill ${subMode === 'progress' ? 'is-active' : ''}" data-ext-mode="progress">1. Phiếu Báo Bài & Điểm Test</button>
             <button type="button" class="zaui-seg-pill ${subMode === 'tuition' ? 'is-active' : ''}" data-ext-mode="tuition">2. Phiếu Báo Buổi & Học Phí VietQR</button>
           </div>
-          <div style="display:flex;gap:6px;">
-            <button type="button" class="zaui-btn zaui-btn-sm" id="ext-mix-btn">✨ Trộn nhận xét</button>
-            <button type="button" class="zaui-seg-pill ${bwPrint ? 'is-active' : ''}" id="ext-bw-btn">Trắng đen: ${bwPrint ? 'Bật' : 'Tắt'}</button>
+          <div class="u-flex-actions">
+            <button type="button" class="zaui-btn zaui-btn-sm" id="ext-mix-btn">${svgIcon('sparkles', 14)} Trộn nhận xét</button>
+            <button type="button" class="zaui-btn zaui-btn-sm ${bwPrint ? 'zaui-btn-primary' : ''}" id="ext-bw-btn">${svgIcon('printer', 14)} Trắng đen: ${bwPrint ? 'Bật' : 'Tắt'}</button>
           </div>
         </div>
       </section>
 
-      ${!activeSt ? `<div class="zaui-card">Nhóm chưa có học sinh. Cô bấm <b>Dán DS</b> hoặc <b>+ Thêm HS</b> ở trên nhé!</div>` : `
+      ${!activeSt ? `<div class="zaui-card u-empty-state">Nhóm chưa có học sinh. Cô bấm <b>Dán DS</b> hoặc <b>Thêm HS</b> ở trên nhé!</div>` : `
       <div class="bw-workspace-split">
         <section class="zaui-card">
           <div class="zaui-card-title">
-            <span>Danh sách nhóm (${copiedIds.size}/${ext.students.length} đã copy)</span>
-            <span id="ext-rate-sub" style="font-size:12.5px;color:var(--ink-muted);">${fmtVnd(rate)}/buổi • Tách rời lớp chính</span>
+            <span class="u-tabular">Danh sách nhóm (${copiedIds.size}/${ext.students.length} đã copy)</span>
+            <span id="ext-rate-sub" class="u-text-muted u-tabular">${fmtVnd(rate)}/buổi • Tách rời lớp chính</span>
           </div>
-          <div>
+          <div class="edu-roster-list">
             ${ext.students.map((st, i) => {
               const isDone = copiedIds.has(st.id);
-              const subInfo = `${st.attendedSessions} buổi • Test ${st.testScore || '-'}${st.parentZalo ? ` • Zalo: ${st.parentZalo}` : ''}${st.privateNote ? ` • 🔒 ${st.privateNote}` : ''}`;
-              return `<div class="bw-student-row" style="background:${i === selectedIdx ? 'var(--zalo-blue-soft)' : '#ffffff'};border-color:${i === selectedIdx ? '#60a5fa' : '#d5e0ec'};">
-                <div style="display:flex;align-items:center;gap:9px;min-width:0;cursor:pointer;flex:1;" data-ext-pick="${i}">
-                  <span class="bw-stt-badge" style="background:${isDone ? '#dcfce7' : 'var(--zalo-blue-soft)'};color:${isDone ? '#15803d' : 'var(--zalo-blue)'};">${isDone ? '✓' : String(i + 1).padStart(2, '0')}</span>
-                  <div style="min-width:0;">
-                    <div style="font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(st.name)}</div>
-                    <div style="font-size:12.5px;color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(subInfo)}</div>
+              const subInfo = `${st.attendedSessions} buổi • Test ${st.testScore || '-'}${st.parentZalo ? ` • Zalo: ${st.parentZalo}` : ''}${st.privateNote ? ` • Riêng: ${st.privateNote}` : ''}`;
+              return `<div class="bw-student-row ${i === selectedIdx ? 'is-selected' : ''}">
+                <div class="u-flex-row u-pointer" data-ext-pick="${i}">
+                  <span class="bw-stt-badge u-tabular ${isDone ? 'is-done' : 'is-blue'}">${isDone ? svgIcon('check', 14) : String(i + 1).padStart(2, '0')}</span>
+                  <div class="u-grow">
+                    <div class="edu-st-name">${escHtml(st.name)}</div>
+                    <div class="edu-st-meta u-tabular">${escHtml(subInfo)}</div>
                   </div>
                 </div>
-                <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
-                  <button type="button" class="zaui-btn zaui-btn-sm" style="padding:5px 7px;" data-ext-edit="${escHtml(st.id)}">${svgIcon('edit', 13)}</button>
+                <div class="u-flex-actions">
+                  <button type="button" class="zaui-btn zaui-btn-icon" aria-label="Sửa học sinh ${escHtml(st.name)}" data-ext-edit="${escHtml(st.id)}">${svgIcon('edit', 14)}</button>
                   <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary" data-ext-copy="${i}">Copy ${escHtml(st.name.split(' ').slice(-1)[0])}</button>
                 </div>
               </div>`;
@@ -99,20 +99,22 @@ export function mount(container, { showToast }) {
 
         <section class="zaui-card">
           <div class="zaui-card-title">
-            <span>#${String(selectedIdx + 1).padStart(2, '0')} ${escHtml(activeSt.name)}</span>
-            <span style="font-size:12.5px;color:var(--zalo-blue);font-weight:700;">${activeSt.parentZalo ? `Zalo: ${escHtml(activeSt.parentZalo)}` : `HS ${selectedIdx + 1}/${ext.students.length}`}</span>
+            <span class="u-tabular">#${String(selectedIdx + 1).padStart(2, '0')} ${escHtml(activeSt.name)}</span>
+            <span class="u-text-accent u-tabular">${activeSt.parentZalo ? `Zalo: ${escHtml(activeSt.parentZalo)}` : `HS ${selectedIdx + 1}/${ext.students.length}`}</span>
           </div>
-          <div class="zaui-form-stack" style="margin-bottom:12px;">
-            <div style="display:grid;grid-template-columns:0.8fr 0.8fr 1.4fr;gap:8px;">
-              <label class="zaui-field"><span class="zaui-label">Số buổi học</span><input type="number" min="0" id="ex-inp-sess" class="zaui-input" value="${activeSt.attendedSessions}" /></label>
-              <label class="zaui-field"><span class="zaui-label">Điểm Test</span><input id="ex-inp-score" class="zaui-input" value="${escHtml(activeSt.testScore || '')}" /></label>
+          <div class="zaui-form-stack u-mb-12">
+            <div class="u-grid-ext-3">
+              <label class="zaui-field"><span class="zaui-label">Số buổi học</span><input type="number" min="0" id="ex-inp-sess" class="zaui-input u-tabular" value="${activeSt.attendedSessions}" /></label>
+              <label class="zaui-field"><span class="zaui-label">Điểm Test</span><input id="ex-inp-score" class="zaui-input u-tabular" value="${escHtml(activeSt.testScore || '')}" /></label>
               <label class="zaui-field"><span class="zaui-label">Bài tập về nhà</span><input id="ex-inp-hw" class="zaui-input" value="${escHtml(activeSt.hwStatus || '')}" /></label>
             </div>
-            ${subMode === 'tuition' ? `<div style="display:grid;grid-template-columns:1fr 1.3fr;gap:8px;"><label class="zaui-field"><span class="zaui-label">Cộng / Trừ riêng (+/- đ)</span><input type="number" step="10000" id="ex-inp-adj" class="zaui-input" value="${Number(activeSt.feeAdjust) || 0}" /></label><label class="zaui-field"><span class="zaui-label">Lý do điều chỉnh</span><input id="ex-inp-adjnote" class="zaui-input" value="${escHtml(activeSt.feeAdjustNote || '')}" placeholder="Tài liệu in / Giảm trừ" /></label></div>` : `<label class="zaui-field"><span class="zaui-label">💌 Nhận xét sau buổi học</span><textarea id="ex-inp-cmt" class="zaui-textarea" rows="2" style="min-height:64px;">${escHtml(activeSt.comment || '')}</textarea></label>`}
+            ${subMode === 'tuition'
+              ? `<div class="u-grid-ext-2"><label class="zaui-field"><span class="zaui-label">Cộng / Trừ riêng (+/- đ)</span><input type="number" step="10000" id="ex-inp-adj" class="zaui-input u-tabular" value="${Number(activeSt.feeAdjust) || 0}" /></label><label class="zaui-field"><span class="zaui-label">Lý do điều chỉnh</span><input id="ex-inp-adjnote" class="zaui-input" value="${escHtml(activeSt.feeAdjustNote || '')}" placeholder="Tài liệu in / Giảm trừ" /></label></div>`
+              : `<label class="zaui-field"><span class="zaui-label">Nhận xét sau buổi học</span><textarea id="ex-inp-cmt" class="zaui-textarea" rows="2">${escHtml(activeSt.comment || '')}</textarea></label>`}
           </div>
-          <div class="edu-canvas-mat"><canvas id="ext-canvas" style="width:100%;height:auto;border-radius:10px;display:block;"></canvas></div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
-            <button type="button" class="zaui-btn zaui-btn-primary" style="flex:1;" id="ext-copy-next">${svgIcon('copy', 16)} Copy ${escHtml(activeSt.name.split(' ').slice(-1)[0])} & Sang em kế (${selectedIdx + 1}/${ext.students.length})</button>
+          <div class="edu-canvas-mat"><canvas id="ext-canvas" class="u-canvas-fluid"></canvas></div>
+          <div class="u-flex-wrap u-mt-12">
+            <button type="button" class="zaui-btn zaui-btn-primary u-grow" id="ext-copy-next">${svgIcon('copy', 16)} Copy ${escHtml(activeSt.name.split(' ').slice(-1)[0])} & Sang em kế (${selectedIdx + 1}/${ext.students.length})</button>
             <button type="button" class="zaui-btn" id="ext-share-btn">${svgIcon('share', 16)} Zalo ĐT</button>
           </div>
         </section>
@@ -134,7 +136,7 @@ export function mount(container, { showToast }) {
       render(); showToast('Đã cộng +1 buổi học cho toàn bộ nhóm!');
     });
     container.querySelector('#ext-paste-btn').addEventListener('click', () => openExtraPasteModal(render, showToast));
-    container.querySelector('#ext-add-st').addEventListener('click', () => openExtraStudentModal(null, render));
+    container.querySelector('#ext-add-st').addEventListener('click', () => openExtraStudentModal(null, render, showToast));
     container.querySelector('#ext-csv-btn').addEventListener('click', () => {
       const g = getActiveExtraClass(), r = Number(g.sessionRate) || 0;
       const rows = [['STT', 'Họ và tên', 'Zalo Phụ huynh', 'Số buổi học', 'Điểm Test', 'BTVN', 'Điều chỉnh', 'Tổng học phí'], ...g.students.map((s, i) => [i + 1, s.name, s.parentZalo || '', s.attendedSessions, s.testScore || '', s.hwStatus || '', Number(s.feeAdjust) || 0, Math.max(0, s.attendedSessions * r + (Number(s.feeAdjust) || 0))])];
@@ -180,7 +182,7 @@ export function mount(container, { showToast }) {
     });
 
     container.querySelectorAll('[data-ext-pick]').forEach((el) => el.addEventListener('click', () => { selectedIdx = Number(el.dataset.extPick); render(); }));
-    container.querySelectorAll('[data-ext-edit]').forEach((b) => b.addEventListener('click', () => openExtraStudentModal(b.dataset.extEdit, render)));
+    container.querySelectorAll('[data-ext-edit]').forEach((b) => b.addEventListener('click', () => openExtraStudentModal(b.dataset.extEdit, render, showToast)));
     for (const [sel, key, isNum] of [['#ex-inp-sess', 'attendedSessions', true], ['#ex-inp-score', 'testScore'], ['#ex-inp-hw', 'hwStatus'], ['#ex-inp-adj', 'feeAdjust', true], ['#ex-inp-adjnote', 'feeAdjustNote'], ['#ex-inp-cmt', 'comment']]) {
       container.querySelector(sel)?.addEventListener('input', (e) => { mutateRoster((st) => { st.extraClasses.find((x) => x.id === st.activeExtraId).students[selectedIdx][key] = isNum ? Number(e.target.value) || 0 : e.target.value.slice(0, 600); }); redraw(); });
     }

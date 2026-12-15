@@ -1,4 +1,4 @@
-// Build-Time SSG + 8-Gate GEO/WebMCP Engine v6.4 for https://edu.minhtilab.com
+// Build-Time SSG + 8-Gate GEO/WebMCP Engine v7.0 for https://edu.minhtilab.com (Unbroken h1->h2->h3 Hierarchy)
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -114,18 +114,13 @@ for (const v of [
   const rows = plugins
     .map((p) => `<tr><td><a href="${esc(fullUrl(`${v.lang}/${p.seo.slugs[v.lang]}/`))}"><strong>${esc(p.title[v.lang])}</strong></a></td><td>${esc(p.badge)}</td><td>${esc(p.subtitle[v.lang])}</td></tr>`)
     .join('');
-  const bodyHtml = `<main class="edu-main"><article class="zaui-card"><h1>${esc(title)}</h1><p>${esc(desc)}</p><table><thead><tr><th>Module</th><th>Guarantee</th><th>Workflow</th></tr></thead><tbody>${rows}</tbody></table></article></main>`;
+  const h2Mod = isVi ? 'Các phân hệ chủ nhiệm tại máy' : 'Local-First Classroom Modules';
+  const bodyHtml = `<main class="edu-main"><article class="zaui-card"><h1>${esc(title)}</h1><p>${esc(desc)}</p><h2>${h2Mod}</h2><table class="edu-data-table"><thead><tr><th>Module</th><th>Guarantee</th><th>Workflow</th></tr></thead><tbody>${rows}</tbody></table></article></main>`;
   writeOut(
     v.file,
     injectPage({
-      baseHtml,
-      lang: v.lang,
-      title,
-      desc,
-      canonical: v.url,
-      enUrl: fullUrl('en/'),
-      viUrl: fullUrl('vi/'),
-      xDef: fullUrl(''),
+      baseHtml, lang: v.lang, title, desc, canonical: v.url,
+      enUrl: fullUrl('en/'), viUrl: fullUrl('vi/'), xDef: fullUrl(''),
       jsonLd: buildJsonLd({ url: v.url, lang: v.lang, title, desc, features: plugins.map((p) => p.title[v.lang]) }),
       bodyHtml,
     })
@@ -137,22 +132,16 @@ for (const p of plugins) {
   const enUrl = fullUrl(`en/${p.seo.slugs.en}/`);
   const viUrl = fullUrl(`vi/${p.seo.slugs.vi}/`);
   for (const lang of ['vi', 'en']) {
-    const S = p.seo[lang];
-    const url = lang === 'vi' ? viUrl : enUrl;
+    const S = p.seo[lang], isVi = lang === 'vi', url = isVi ? viUrl : enUrl;
     const specRows = S.specs.map(([k, val]) => `<tr><td><strong>${esc(k)}</strong></td><td>${esc(val)}</td></tr>`).join('');
     const faqHtml = S.faqs.map(([q, a]) => `<section><h3>${esc(q)}</h3><p>${esc(a)}</p></section>`).join('');
-    const bodyHtml = `<main class="edu-main"><article class="zaui-card" data-webmcp-tool="${esc(p.seo.mcpTool.name)}"><h1>${esc(S.h1)}</h1><p>${esc(S.answerFirst)}</p><table><thead><tr><th>Spec</th><th>Detail</th></tr></thead><tbody>${specRows}</tbody></table>${faqHtml}</article></main>`;
+    const h2Spec = isVi ? 'Thông số & Cam kết bảo mật' : 'Specifications & Privacy Guarantees';
+    const h2Faq = isVi ? 'Câu hỏi thường gặp' : 'Frequently Asked Questions';
+    const bodyHtml = `<main class="edu-main"><article class="zaui-card" data-webmcp-tool="${esc(p.seo.mcpTool.name)}"><h1>${esc(S.h1)}</h1><p>${esc(S.answerFirst)}</p><h2>${h2Spec}</h2><table class="edu-data-table"><thead><tr><th>Spec</th><th>Detail</th></tr></thead><tbody>${specRows}</tbody></table><h2>${h2Faq}</h2>${faqHtml}</article></main>`;
     writeOut(
       `${lang}/${p.seo.slugs[lang]}/index.html`,
       injectPage({
-        baseHtml,
-        lang,
-        title: S.metaTitle,
-        desc: S.metaDesc,
-        canonical: url,
-        enUrl,
-        viUrl,
-        xDef: viUrl,
+        baseHtml, lang, title: S.metaTitle, desc: S.metaDesc, canonical: url, enUrl, viUrl, xDef: viUrl,
         jsonLd: buildJsonLd({ url, lang, title: S.h1, desc: S.metaDesc, faqs: S.faqs, features: S.specs.map(([k, val]) => `${k}: ${val}`) }),
         bodyHtml,
       })
@@ -162,12 +151,10 @@ for (const p of plugins) {
 }
 
 writeOut('404.html', fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf8'));
-if (/^[A-Za-z0-9-]{16,128}$/.test(INDEXNOW_KEY)) {
-  writeOut(`${INDEXNOW_KEY}.txt`, `${INDEXNOW_KEY}\n`);
-}
+if (/^[A-Za-z0-9-]{16,128}$/.test(INDEXNOW_KEY)) writeOut(`${INDEXNOW_KEY}.txt`, `${INDEXNOW_KEY}\n`);
 
 const bots = ['Googlebot', 'Bingbot', 'Applebot', 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'Claude-SearchBot', 'GPTBot', 'ClaudeBot', 'Google-Extended'];
-writeOut('robots.txt', ['# MinhTiLab Edu GEO v4.0', ...bots.map((b) => `User-agent: ${b}\nAllow: /\nDisallow: /*?\n`), 'User-agent: *\nAllow: /\nDisallow: /*?\n', `Sitemap: ${fullUrl('sitemap.xml')}`, ''].join('\n'));
+writeOut('robots.txt', ['# MinhTiLab Edu GEO v7.0', ...bots.map((b) => `User-agent: ${b}\nAllow: /\nDisallow: /*?\n`), 'User-agent: *\nAllow: /\nDisallow: /*?\n', `Sitemap: ${fullUrl('sitemap.xml')}`, ''].join('\n'));
 
 const xml = sitemapEntries
   .map((e) => `  <url>\n    <loc>${e.loc}</loc>\n    <lastmod>${TODAY}</lastmod>\n    <xhtml:link rel="alternate" hreflang="en" href="${e.en}" />\n    <xhtml:link rel="alternate" hreflang="vi" href="${e.vi}" />\n    <xhtml:link rel="alternate" hreflang="x-default" href="${e.xDef}" />\n  </url>`)
@@ -193,10 +180,7 @@ writeOut(
       standard: 'SEP-2127 / Chrome WebMCP Progressive Catalog',
       organization: { name: 'MinhTiLab', url: 'https://minhtilab.com/', email: 'minhtilab@gmail.com' },
       tools: plugins.map((p) => ({
-        name: p.seo.mcpTool.name,
-        pluginId: p.id,
-        description: p.seo.mcpTool.description,
-        zeroUpload: true,
+        name: p.seo.mcpTool.name, pluginId: p.id, description: p.seo.mcpTool.description, zeroUpload: true,
         urls: { vi: fullUrl(`vi/${p.seo.slugs.vi}/`), en: fullUrl(`en/${p.seo.slugs.en}/`) },
       })),
     },

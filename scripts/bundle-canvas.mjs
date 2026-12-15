@@ -1,4 +1,4 @@
-// Bundles modular edu-minhtilab v6.5 source + 3 inline base64 Kawaii Chibi WebP atlases into a single Canvas HTML
+// Bundles modular edu-minhtilab v7.0 source + 3 inline base64 Kawaii Chibi WebP atlases into a single Canvas HTML
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -7,6 +7,7 @@ const OUT_PATH = path.resolve('../artifacts/file_generation/ttl=63d/output/edu_m
 const cssAll = [
   fs.readFileSync('src/styles/zaui-tokens.css', 'utf8'),
   fs.readFileSync('src/styles/brightwheel-components.css', 'utf8'),
+  fs.readFileSync('src/styles/studio-utilities.css', 'utf8'),
   fs.readFileSync('src/styles/print-and-modals.css', 'utf8'),
 ].join('\n');
 
@@ -83,8 +84,8 @@ const html = `<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Sổ Cô Giáo v6.5 — Chrome Built-in AI & Phiếu Kawaii Chibi (edu.minhtilab.com)</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=Mali:wght@700&display=swap" />
+    <title>Sổ Cô Giáo v7.0 — Warm Pedagogic Studio & Chrome Local AI (edu.minhtilab.com)</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Mali:wght@700&display=swap" />
     <style>
 ${cssAll}
     </style>
@@ -103,4 +104,4 @@ ${coreJs}
 
 fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
 fs.writeFileSync(OUT_PATH, html, 'utf8');
-console.log(`BUNDLED CANVAS PREVIEW v6.5: ${OUT_PATH} (${html.length} bytes)`);
+console.log(`BUNDLED CANVAS PREVIEW v7.0: ${OUT_PATH} (${html.length} bytes)`);

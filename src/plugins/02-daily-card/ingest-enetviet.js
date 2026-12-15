@@ -1,7 +1,8 @@
-// Daily & Weekend Card Helpers v6.5: Import Word/PDF/Photo + Desktop Chrome Built-in AI Homework Polisher + 1-Tap eNetViet Copy
+// Daily & Weekend Card Helpers v7.0: Import Word/PDF/Photo + Desktop Chrome Built-in AI Homework Polisher + 1-Tap eNetViet Copy
 import { polishHomeworkLinesViaChromeAi } from '../../core/chrome-local-ai.js';
 import { ingestAnyTeacherFile } from '../../core/doc-media-ingest.js';
 import { formatEnetVietNoticeText, GRADE2_KNTT_WEEKLY_TEMPLATES } from '../../core/grade2-tt27.js';
+import { svgIcon } from '../../core/icons.js';
 import { escHtml } from '../../core/safe-dom.js';
 import { stripBulletPrefix } from './weekend-pane.js';
 
@@ -51,11 +52,11 @@ export function formatWeekendEnetVietText({ level, schoolName, className, teache
   const cleanStr = (s) => String(s || '').replace(/\*([^*]+)\*/g, '$1').trim();
   const parts = [`【${cleanStr(signTop).toUpperCase()} ${cleanStr(signBottom).toUpperCase()} — ${className.toUpperCase()}】`, `Trường: ${schoolName}`];
   if (tasks.length) {
-    parts.push('', level === 'mamnon' ? '✅ 1. RÈN NỀ NẾP & VUI CHƠI CUỐI TUẦN:' : '✅ 1. BÀI TẬP HOÀN THÀNH CUỐI TUẦN:');
+    parts.push('', level === 'mamnon' ? '1. RÈN NỀ NẾP & VUI CHƠI CUỐI TUẦN:' : '1. BÀI TẬP HOÀN THÀNH CUỐI TUẦN:');
     tasks.forEach((t, i) => parts.push(`  ${i + 1}. ${cleanStr(t)}`));
   }
   if (prep.length) {
-    parts.push('', `⭐ 2. ${cleanStr(prepTitle || 'Chuẩn bị bài mới:').toUpperCase()}`);
+    parts.push('', `2. ${cleanStr(prepTitle || 'Chuẩn bị bài mới:').toUpperCase()}`);
     prep.forEach((p) => parts.push(`  - ${cleanStr(p)}`));
   }
   parts.push('', `Trân trọng — ${teacherName} (${className}).`);
@@ -65,17 +66,17 @@ export function formatWeekendEnetVietText({ level, schoolName, className, teache
 export function renderDailyIngestToolbarHtml(cls, cardKind = 'daily') {
   const g2Chips = cls.level === 'tieuhoc' && cardKind === 'daily'
     ? GRADE2_KNTT_WEEKLY_TEMPLATES.map((t) =>
-        `<button type="button" class="zaui-seg-pill" style="min-height:28px;padding:3px 9px;font-size:12px;background:#fff0f6;border-color:#f9a8d4;color:#be185d;" data-g2-tpl="${escHtml(t.id)}">✨ ${escHtml(t.label)}</button>`
+        `<button type="button" class="edu-chip edu-chip-rose" data-g2-tpl="${escHtml(t.id)}">${svgIcon('sparkles', 13)} ${escHtml(t.label)}</button>`
       ).join('')
-    : `<span style="font-size:12px;color:#64748b;">💡 Tự tách 2 phần nếu file có mục "Chuẩn bị bài mới"</span>`;
+    : `<span class="u-text-muted">Tự tách 2 phần nếu file có mục "Chuẩn bị bài mới"</span>`;
   return `
-    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
-      <div style="display:flex;flex-wrap:wrap;gap:5px;">${g2Chips}</div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;">
-        <button type="button" class="zaui-btn zaui-btn-sm" id="dc-chrome-ai-btn" style="border-color:#93c5fd;color:#1d4ed8;background:#eff6ff;" title="Chỉ chạy trên Chrome Máy Tính PC/Laptop (0% gửi mạng)">💻 AI Chrome gọn lời dặn (Chỉ PC • 0đ)</button>
-        <label class="zaui-btn zaui-btn-sm" style="cursor:pointer;border-color:#60a5fa;color:#1d4ed8;background:#eff6ff;">
-          📥 Lấy chữ từ Word / PDF / Ảnh
-          <input type="file" id="dc-doc-inp" accept=".docx,.pdf,.xlsx,.xls,.txt,image/*" style="display:none;" />
+    <div class="u-flex-between u-mb-12">
+      <div class="edu-chip-row">${g2Chips}</div>
+      <div class="u-flex-wrap">
+        <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-soft" id="dc-chrome-ai-btn" title="Chỉ chạy trên Chrome Máy Tính PC/Laptop (0% gửi mạng)">${svgIcon('laptop', 14)} AI Chrome gọn lời dặn (Chỉ PC • 0đ)</button>
+        <label class="zaui-btn zaui-btn-sm">
+          ${svgIcon('upload', 14)} Lấy chữ từ Word / PDF / Ảnh
+          <input type="file" id="dc-doc-inp" accept=".docx,.pdf,.xlsx,.xls,.txt,image/*" class="u-hidden" />
         </label>
       </div>
     </div>`;
@@ -96,16 +97,16 @@ export function bindDailyIngestAndEnetViet(container, { cls, state, getCardKind,
     const rawSnapshot = isWk ? state.wkTasksRaw : state.linesRaw;
     const rawLines = String(rawSnapshot || '').split(/\r?\n/).map(stripBulletPrefix).filter(Boolean);
     if (!rawLines.length) { showToast('Cô hãy gõ vài dòng dặn dò trước khi bấm làm gọn nhé!'); return; }
-    const origText = aiBtn.textContent;
+    const origHtml = aiBtn.innerHTML;
     aiBtn.disabled = true;
-    aiBtn.textContent = '⏳ AI Chrome PC đang gọn câu...';
+    aiBtn.textContent = 'AI Chrome PC đang gọn câu…';
     const res = await polishHomeworkLinesViaChromeAi(rawLines, (pct) => {
-      if (aiBtn.isConnected) aiBtn.textContent = `⏳ Tải AI Chrome (${pct}%)...`;
+      if (aiBtn.isConnected) aiBtn.textContent = `Tải AI Chrome (${pct}%)…`;
     });
     if (!container.isConnected) return;
     const curRaw = isWk ? state.wkTasksRaw : state.linesRaw;
     if ((getCardKind() === 'weekend') !== isWk || curRaw !== rawSnapshot) {
-      aiBtn.disabled = false; aiBtn.textContent = origText;
+      aiBtn.disabled = false; aiBtn.innerHTML = origHtml;
       showToast('Cô vừa sửa tay nội dung nên hệ thống giữ nguyên chữ cô mới gõ!');
       return;
     }
@@ -113,20 +114,20 @@ export function bindDailyIngestAndEnetViet(container, { cls, state, getCardKind,
       if (isWk) state.wkTasksRaw = res.lines.join('\n');
       else state.linesRaw = res.lines.join('\n');
       onUpdated();
-      showToast('💻 Đã chỉnh gọn lời dặn bằng AI Chrome ngay trên máy tính (0% gửi mạng)!');
+      showToast('Đã chỉnh gọn lời dặn bằng AI Chrome ngay trên máy tính (0% gửi mạng)!');
       return;
     }
     aiBtn.disabled = false;
-    aiBtn.textContent = origText;
+    aiBtn.innerHTML = origHtml;
     showToast(res.reason === 'NOT_DESKTOP'
-      ? '📱 Nút AI Chrome chỉ dùng trên Máy Tính PC/Laptop — Trên điện thoại cô chọn các mẫu SGK 1 chạm phía trên nhé!'
-      : '💻 Trình duyệt này chưa bật sẵn Chrome Gemini Nano (cô xem mục Cài Đặt trên Chrome Máy Tính nhé)!');
+      ? 'Nút AI Chrome chỉ dùng trên Máy Tính PC/Laptop — Trên điện thoại cô chọn các mẫu SGK 1 chạm phía trên nhé!'
+      : 'Trình duyệt này chưa bật sẵn Chrome Gemini Nano (cô xem mục Cài Đặt trên Chrome Máy Tính nhé)!');
   });
 
   container.querySelector('#dc-doc-inp')?.addEventListener('change', async (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    showToast(`Đang đọc nội dung từ "${f.name}"...`);
+    showToast(`Đang đọc nội dung từ "${f.name}"…`);
     try {
       const parsed = await ingestAnyTeacherFile(f);
       const raw = (parsed.lines?.length ? parsed.lines : (parsed.sheets?.[0]?.grid || []).map((r) => r.filter(Boolean).join(' — ')))

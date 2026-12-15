@@ -1,4 +1,4 @@
-// School Homeroom Gradebook CSV, eNetViet/CSDL .xlsx Round-Trip Filler, WHO Growth Tracker & 6-Mode A4 Print Studio
+// School Homeroom Gradebook CSV, eNetViet/CSDL .xlsx Round-Trip Filler, WHO Growth Tracker & 6-Mode A4 Print Studio v7.0
 import { composeDistinctClassComments } from '../../core/comment-composer.js';
 import { svgIcon } from '../../core/icons.js';
 import {
@@ -12,12 +12,12 @@ import { buildA4PreviewHtml, buildA4PrintPagesHtml } from './worksheet-maker.js'
 export { formatCsvWithBom };
 
 const PRINT_MODES = [
-  ['slips', '📄 1. Phiếu Họp PH / Bé Ngoan (4/A4)'],
-  ['ws_count', '🍎 2. Bài Tập Đếm Hình 1–10'],
-  ['ws_viet', '🔤 3. Chữ a/ă/â – b/d/đ'],
-  ['ws_math', '➕ 4. Toán Cộng Trừ Lớp 1–2'],
-  ['labels', '🏷️ 5. Nhãn Vở & Thẻ Tủ Đồ 🐰'],
-  ['rewards', '🌟 6. Thẻ Tích 20 Sao Đổi Quà'],
+  ['slips', '1. Phiếu Họp PH / Bé Ngoan (4/A4)'],
+  ['ws_count', '2. Bài Tập Đếm Hình 1–10'],
+  ['ws_viet', '3. Chữ a/ă/â – b/d/đ'],
+  ['ws_math', '4. Toán Cộng Trừ Lớp 1–2'],
+  ['labels', '5. Nhãn Vở & Thẻ Tủ Đồ'],
+  ['rewards', '6. Thẻ Tích 20 Sao Đổi Quà'],
 ];
 
 function downloadCsvWithBom(filename, rows) {
@@ -44,27 +44,27 @@ export function mount(container, { showToast }) {
       ${cls.level === 'tieuhoc' ? renderCsdlRoundTripCardHtml(cls, rtState) : ''}
       <section class="zaui-card" data-webmcp-tool="export_classroom_excel_and_a4_print_slips">
         <div class="zaui-card-title">
-          <span>1. Xuất Sổ Excel Trường & Xưởng In Phiếu Học Liệu A4 (${escHtml(cls.className)} • T${escHtml(ym.slice(5, 7))})</span>
-          <span style="font-size:13px;color:var(--teal-save);font-weight:600;">Chuẩn CSDL/eNetViet & Máy in Canon 2900</span>
+          <span>1. Xuất Sổ Excel Trường & Xưởng In Học Liệu A4 (${escHtml(cls.className)} • T${escHtml(ym.slice(5, 7))})</span>
+          <span class="edu-stat-pill is-emerald">Chuẩn CSDL/eNetViet & Canon 2900</span>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div class="u-flex-wrap u-mb-12">
           <button type="button" class="zaui-btn zaui-btn-primary" id="exp-tt27-csv">
             ${svgIcon('download', 16)} ${cls.level === 'mamnon' ? 'Tải Sổ Theo Dõi & Cân Đo (.CSV)' : `Tải Bảng Nhận Xét TT27 Khối ${cls.grade || 2} (.CSV)`}
           </button>
           <button type="button" class="zaui-btn" id="exp-att-csv">${svgIcon('download', 16)} Tải Điểm Danh & Sao T${escHtml(ym.slice(5, 7))} (.CSV)</button>
-          <button type="button" class="zaui-btn" id="btn-mix-all">✨ Trộn Nhận Xét Không Trùng</button>
+          <button type="button" class="zaui-btn" id="btn-mix-all">${svgIcon('sparkles', 15)} Trộn Nhận Xét Không Trùng</button>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:8px;border-top:1px dashed #cbd5e1;">
+        <div class="zaui-seg-row">
           ${PRINT_MODES.map(([id, lbl]) => `<button type="button" class="zaui-seg-pill ${printKind === id ? 'is-active' : ''}" data-pkind="${id}">${escHtml(lbl)}</button>`).join('')}
         </div>
       </section>
 
       <div class="bw-workspace-split">
         <section class="zaui-card">
-          <div class="zaui-card-title" style="flex-wrap:wrap;gap:8px;">
+          <div class="zaui-card-title">
             <span>2. Xem Trước Tờ In A4 Trắng Đen</span>
-            <div style="display:flex;gap:6px;">
-              ${printKind.startsWith('ws_') ? `<button type="button" class="zaui-btn zaui-btn-sm" id="btn-new-ws">🎲 Đổi đề bài mới</button>` : ''}
+            <div class="u-flex-actions">
+              ${printKind.startsWith('ws_') ? `<button type="button" class="zaui-btn zaui-btn-sm" id="btn-new-ws">${svgIcon('refresh', 14)} Đổi đề bài mới</button>` : ''}
               <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary" id="btn-print-a4">${svgIcon('printer', 15)} Bấm In A4 Ngay</button>
             </div>
           </div>
@@ -75,25 +75,25 @@ export function mount(container, { showToast }) {
           <div class="zaui-card-title">
             <span>3. Sổ Cân Đo Tăng Trưởng WHO (${cls.students.length} bé)</span>
             ${cls.level === 'mamnon'
-              ? `<label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#334155;cursor:pointer;"><input type="checkbox" id="who-standing-chk" ${standingFlag ? 'checked' : ''} /> Đo đứng trẻ &lt;24th (+0.7cm)</label>`
-              : `<span style="font-size:12.5px;color:var(--ink-muted);">Z-score theo tuổi & giới</span>`}
+              ? `<label class="u-flex-wrap u-pointer u-text-muted"><input type="checkbox" id="who-standing-chk" ${standingFlag ? 'checked' : ''} /> Đo đứng trẻ &lt;24th (+0.7cm)</label>`
+              : `<span class="u-text-muted">Z-score theo tuổi & giới</span>`}
           </div>
-          <div>
+          <div class="edu-roster-list">
             ${cls.students.map((st, i) => {
               const who = classifyChildGrowth({ weightKg: st.weightKg, heightCm: st.heightCm, dob: st.dob, gender: st.gender, measuredStandingUnder24m: standingFlag });
               const isWarn = who.status !== 'normal' && who.status !== 'empty';
               const zTag = who.zScore !== null ? ` (${who.zScore > 0 ? '+' : ''}${who.zScore} SD)` : '';
-              return `<div class="bw-student-row" style="flex-wrap:wrap;">
-                <div style="display:flex;align-items:center;gap:8px;min-width:155px;flex:1;">
-                  <span class="bw-stt-badge">${String(i + 1).padStart(2, '0')}</span>
-                  <div>
-                    <div style="font-weight:600;font-size:14.5px;">${escHtml(st.name)} <span style="font-weight:400;font-size:12px;color:#64748b;">${escHtml(st.dob || 'Chưa có NS')}</span></div>
-                    <div style="font-size:12px;color:${isWarn ? 'var(--amber-warn)' : 'var(--teal-save)'};font-weight:600;" data-who-lbl="${i}">${escHtml(who.bmi ? `BMI ${who.bmi}${zTag} • ${who.label}` : who.label)}</div>
+              return `<div class="bw-student-row">
+                <div class="u-flex-row">
+                  <span class="bw-stt-badge u-tabular">${String(i + 1).padStart(2, '0')}</span>
+                  <div class="u-grow">
+                    <div class="edu-st-name">${escHtml(st.name)} <span class="u-text-muted">${escHtml(st.dob || 'Chưa có NS')}</span></div>
+                    <div class="${isWarn ? 'u-text-amber' : 'u-text-emerald'} u-tabular" data-who-lbl="${i}">${escHtml(who.bmi ? `BMI ${who.bmi}${zTag} • ${who.label}` : who.label)}</div>
                   </div>
                 </div>
-                <div style="display:flex;gap:6px;align-items:center;">
-                  <input type="number" step="0.1" class="zaui-input" style="width:76px;min-height:36px;padding:5px 7px;font-size:13.5px;" placeholder="Kg" value="${escHtml(st.weightKg || '')}" data-w-idx="${i}" />
-                  <input type="number" step="0.5" class="zaui-input" style="width:76px;min-height:36px;padding:5px 7px;font-size:13.5px;" placeholder="Cm" value="${escHtml(st.heightCm || '')}" data-h-idx="${i}" />
+                <div class="u-flex-actions">
+                  <input type="number" step="0.1" class="zaui-input u-w-num u-tabular" aria-label="Cân nặng kg của ${escHtml(st.name)}" placeholder="Kg" value="${escHtml(st.weightKg || '')}" data-w-idx="${i}" />
+                  <input type="number" step="0.5" class="zaui-input u-w-num u-tabular" aria-label="Chiều cao cm của ${escHtml(st.name)}" placeholder="Cm" value="${escHtml(st.heightCm || '')}" data-h-idx="${i}" />
                 </div>
               </div>`;
             }).join('')}

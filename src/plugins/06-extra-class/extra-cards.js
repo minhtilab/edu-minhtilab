@@ -1,7 +1,7 @@
-// Extra-Class Card Builders, Isolated Extra-Only JSON Backup/Restore & Student Modals v6.4
+// Extra-Class Card Builders, Isolated Extra-Only JSON Backup/Restore & Accessible Student Modals v7.0
 import { svgIcon } from '../../core/icons.js';
 import { getActiveExtraClass, getRosterState, migrateRosterState, mutateRoster, parseBulkExtraStudents } from '../../core/roster-db.js';
-import { escHtml } from '../../core/safe-dom.js';
+import { escHtml, wireDialogModal } from '../../core/safe-dom.js';
 import { buildVietQrPayload, stripAccentsAscii } from '../../core/vietqr-emv.js';
 
 export const stripAccents = stripAccentsAscii;
@@ -68,7 +68,7 @@ export function buildExtraCardSpec(ext, st, idx, { subMode = 'progress', bwPrint
         memo: qr.cleanMemo,
       },
       footerSign: `Kính gửi Phụ huynh em ${st.name} — ${ext.teacherName}`,
-      accentColor: '#0d9488',
+      accentColor: '#047857',
       bwPrint,
     };
   }
@@ -83,7 +83,7 @@ export function buildExtraCardSpec(ext, st, idx, { subMode = 'progress', bwPrint
       `Nhận xét chi tiết của giáo viên: ${st.comment || 'Em nắm chắc phương pháp giải và làm bài rất cẩn thận.'}`,
     ],
     footerSign: `Giáo viên phụ trách: ${ext.teacherName}`,
-    accentColor: '#0068ff',
+    accentColor: '#1d4ed8',
     bwPrint,
   };
 }
@@ -94,18 +94,18 @@ export function openExtraPasteModal(onDone, showToast) {
   wrap.className = 'edu-modal-backdrop';
   wrap.innerHTML = `
     <div class="edu-modal-box">
-      <h3 class="zaui-card-title">Dán Danh Sách Nhóm Học Thêm (${escHtml(ext.groupName)})</h3>
-      <p style="margin:0 0 10px;font-size:13.5px;color:var(--ink-muted);">
+      <h2 class="zaui-card-title">Dán Danh Sách Nhóm Học Thêm (${escHtml(ext.groupName)})</h2>
+      <p class="u-text-muted u-mb-12">
         Danh sách này độc lập 100% với lớp trên trường (Mỗi dòng: <b>Họ tên | Tên Zalo PH | Ghi chú riêng</b>):
       </p>
       <textarea id="ext-paste-area" class="zaui-textarea" rows="6" placeholder="Đặng Quốc Bảo | Mẹ Quốc Bảo | Thi lớp chọn&#10;Lương Mai Chi | Chị Hạnh&#10;Ngô Tuấn Kiệt"></textarea>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:flex-end;">
+      <div class="u-flex-end u-mt-12">
         <button type="button" class="zaui-btn" data-close-modal="1">Đóng</button>
         <button type="button" class="zaui-btn" id="ext-append-btn">Thêm nối tiếp</button>
         <button type="button" class="zaui-btn zaui-btn-primary" id="ext-replace-btn">Thay danh sách nhóm</button>
       </div>
     </div>`;
-  const close = () => wrap.remove();
+  const close = wireDialogModal(wrap);
   wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-close-modal]')) close(); });
   const apply = (replaceAll) => {
     const list = parseBulkExtraStudents(wrap.querySelector('#ext-paste-area').value, ext.totalSessions || 8);
@@ -121,7 +121,7 @@ export function openExtraPasteModal(onDone, showToast) {
   document.body.appendChild(wrap);
 }
 
-export function openExtraStudentModal(studentId, onDone) {
+export function openExtraStudentModal(studentId, onDone, showToast) {
   const ext = getActiveExtraClass();
   const existing = ext.students.find((s) => s.id === studentId);
   const isNew = !existing;
@@ -130,7 +130,7 @@ export function openExtraStudentModal(studentId, onDone) {
   wrap.className = 'edu-modal-backdrop';
   wrap.innerHTML = `
     <div class="edu-modal-box">
-      <h3 class="zaui-card-title">${isNew ? 'Thêm Học Sinh Nhóm Dạy Thêm' : 'Sửa Học Sinh Nhóm Dạy Thêm'}</h3>
+      <h2 class="zaui-card-title">${isNew ? 'Thêm Học Sinh Nhóm Dạy Thêm' : 'Sửa Học Sinh Nhóm Dạy Thêm'}</h2>
       <div class="zaui-form-stack">
         <label class="zaui-field"><span class="zaui-label">Họ và tên học sinh *</span>
           <input id="ex-name" class="zaui-input" value="${escHtml(init.name)}" placeholder="Ví dụ: Đặng Quốc Bảo" />
@@ -138,20 +138,20 @@ export function openExtraStudentModal(studentId, onDone) {
         <label class="zaui-field"><span class="zaui-label">Tên Zalo Phụ huynh</span>
           <input id="ex-zalo" class="zaui-input" value="${escHtml(init.parentZalo || '')}" placeholder="Ví dụ: Mẹ Quốc Bảo" />
         </label>
-        <label class="zaui-field" style="background:#fffbeb;border:1px solid #fde68a;padding:10px;border-radius:11px;">
-          <span class="zaui-label" style="color:#92400e;">🔒 Ghi chú riêng (Không in lên phiếu phụ huynh)</span>
+        <label class="zaui-field edu-callout edu-callout-amber">
+          <span class="zaui-label">${svgIcon('lock', 13)} Ghi chú riêng (Không in lên phiếu phụ huynh)</span>
           <input id="ex-note" class="zaui-input" value="${escHtml(init.privateNote || '')}" placeholder="Mục tiêu điểm, phần kiến thức hổng..." />
         </label>
       </div>
-      <div style="display:flex;justify-content:space-between;margin-top:16px;">
-        <div>${!isNew ? `<button type="button" class="zaui-btn zaui-btn-sm" id="ex-del" style="color:var(--danger-red);background:var(--danger-soft);border-color:#fecaca;">${svgIcon('trash', 14)} Xóa khỏi nhóm</button>` : ''}</div>
-        <div style="display:flex;gap:8px;">
+      <div class="u-flex-between u-mt-12">
+        <div>${!isNew ? `<button type="button" class="zaui-btn zaui-btn-sm zaui-btn-danger" id="ex-del">${svgIcon('trash', 14)} Xóa khỏi nhóm</button>` : ''}</div>
+        <div class="u-flex-actions">
           <button type="button" class="zaui-btn" data-close-modal="1">Đóng</button>
           <button type="button" class="zaui-btn zaui-btn-primary" id="ex-save">Lưu</button>
         </div>
       </div>
     </div>`;
-  const close = () => wrap.remove();
+  const close = wireDialogModal(wrap);
   wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-close-modal]')) close(); });
   if (!isNew) {
     wrap.querySelector('#ex-del').addEventListener('click', () => {
@@ -160,8 +160,13 @@ export function openExtraStudentModal(studentId, onDone) {
     });
   }
   wrap.querySelector('#ex-save').addEventListener('click', () => {
-    const name = wrap.querySelector('#ex-name').value.trim().slice(0, 120);
-    if (!name) return;
+    const nameEl = wrap.querySelector('#ex-name'), name = nameEl.value.trim().slice(0, 120);
+    if (!name) {
+      nameEl.setAttribute('aria-invalid', 'true');
+      nameEl.focus();
+      showToast?.('Cô vui lòng nhập Họ và tên học sinh nhé!');
+      return;
+    }
     const parentZalo = wrap.querySelector('#ex-zalo').value.trim().slice(0, 120);
     const privateNote = wrap.querySelector('#ex-note').value.trim().slice(0, 600);
     mutateRoster((st) => {

@@ -1,8 +1,9 @@
-// Adaptive Human-in-the-Loop Staging Modal v6.5 (Chrome Desktop Built-in AI Badge, Opt-In Cloud Toggle & Safe Allowlist)
+// Adaptive Human-in-the-Loop Staging Modal v7.0 (Accessible Escape/Focus Dialog, Chrome Desktop AI Badge & Clean Tokens)
 import { compressImageFileToDataUrl, ingestAnyTeacherFile, isCloudOcrOptedIn, parseImageDataUrl, setCloudOcrOptIn } from './doc-media-ingest.js';
 import { CSDL_GRADE2_DEMO_TSV, validateGrade2Score } from './grade2-tt27.js';
+import { svgIcon } from './icons.js';
 import { getActiveClass, mutateRoster } from './roster-db.js';
-import { escHtml } from './safe-dom.js';
+import { escHtml, wireDialogModal } from './safe-dom.js';
 import { parseDelimitedTextGrid } from './sheet-parser.js';
 import { applyStagingToClass, buildStagingDraft } from './smart-staging.js';
 
@@ -16,7 +17,7 @@ export function openSmartImportModal({ initialParsed = null, onCommitted, showTo
   let parsedDoc = initialParsed, draft = parsedDoc ? buildStagingDraft(parsedDoc, getActiveClass()) : null;
   let filterMode = 'all', statusMsg = '', zoomImg = false;
 
-  const closeModal = () => { window.removeEventListener('paste', onPasteImage); wrap.remove(); };
+  const closeModal = wireDialogModal(wrap, () => window.removeEventListener('paste', onPasteImage));
   const loadParsed = async (doc) => { parsedDoc = doc; draft = buildStagingDraft(parsedDoc, getActiveClass()); filterMode = 'all'; statusMsg = ''; renderModal(); };
 
   async function onPasteImage(e) {
@@ -26,7 +27,7 @@ export function openSmartImportModal({ initialParsed = null, onCommitted, showTo
         const file = it.getAsFile();
         if (!file) return;
         if (file.size > 15 * 1024 * 1024) { showToast('Ảnh dán quá lớn (>15MB) — Cô cắt gọn ảnh trước nhé!'); return; }
-        statusMsg = 'Đang nén và đọc chữ từ ảnh dán Ctrl+V...'; renderModal();
+        statusMsg = 'Đang nén và đọc chữ từ ảnh dán Ctrl+V…'; renderModal();
         const dataUrl = await compressImageFileToDataUrl(file);
         await loadParsed(await parseImageDataUrl(dataUrl, 'Anh_Zalo_CtrlV.jpg', (m) => { statusMsg = m; renderModal(); }));
         return;
@@ -48,30 +49,30 @@ export function openSmartImportModal({ initialParsed = null, onCommitted, showTo
 
   function renderSourceStep(cls) {
     wrap.innerHTML = `
-      <div class="edu-modal-box edu-staging-sheet" style="max-width:680px;">
+      <div class="edu-modal-box edu-staging-sheet">
         <div class="zaui-card-title">
-          <span>📥 Nạp Dữ Liệu Đa Định Dạng Vào ${escHtml(cls.className)}</span>
+          <span>${svgIcon('upload', 18)} Nạp Dữ Liệu Đa Định Dạng Vào ${escHtml(cls.className)}</span>
           <button type="button" class="zaui-btn zaui-btn-sm" id="sm-close">Đóng</button>
         </div>
-        <div style="border:2px dashed #3b82f6;background:#eff6ff;border-radius:14px;padding:18px;text-align:center;margin-bottom:12px;">
-          <div style="font-size:15px;font-weight:700;color:#1e3a8a;margin-bottom:6px;">Thả file Excel (.xlsx/.xls), Word (.docx), PDF hoặc Ảnh chụp danh sách lớp</div>
-          <div style="font-size:12.5px;color:#475569;margin-bottom:12px;">Ấn <b>Ctrl + V</b> dán ảnh màn hình eNetViet / Zalo • 💻 <b>Chỉ trên Chrome Máy Tính:</b> Tự dùng AI có sẵn của Chrome đọc ảnh miễn phí 0đ (0% gửi mạng)!</div>
-          <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
-            <label class="zaui-btn zaui-btn-primary" style="cursor:pointer;">📂 Chọn File Excel / Word / PDF / Ảnh<input type="file" id="sm-file-inp" accept=".xlsx,.xls,.csv,.tsv,.txt,.docx,.pdf,image/*" style="display:none;" /></label>
-            <button type="button" class="zaui-btn" id="sm-demo-csdl">✨ Nạp thử File Mẫu CSDL Lớp 2 (1 chạm)</button>
+        <div class="edu-dropzone">
+          <div class="edu-st-name u-mb-8">Thả file Excel (.xlsx/.xls), Word (.docx), PDF hoặc Ảnh chụp danh sách lớp</div>
+          <div class="edu-st-meta u-mb-12">Ấn <b>Ctrl + V</b> dán ảnh màn hình eNetViet / Zalo • <b>Chỉ trên Chrome Máy Tính:</b> Tự dùng AI có sẵn của Chrome đọc ảnh miễn phí 0đ (0% gửi mạng)!</div>
+          <div class="u-flex-wrap">
+            <label class="zaui-btn zaui-btn-primary u-pointer">${svgIcon('fileText', 16)} Chọn File Excel / Word / PDF / Ảnh<input type="file" id="sm-file-inp" accept=".xlsx,.xls,.csv,.tsv,.txt,.docx,.pdf,image/*" class="u-hidden" /></label>
+            <button type="button" class="zaui-btn zaui-btn-amber" id="sm-demo-csdl">${svgIcon('sparkles', 15)} Nạp thử File Mẫu CSDL Lớp 2</button>
           </div>
-          <label style="display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:#334155;cursor:pointer;">
+          <label class="edu-check-row u-mt-12">
             <input type="checkbox" id="sm-cloud-ocr-chk" ${isCloudOcrOptedIn() ? 'checked' : ''} />
             <span>Dùng thêm Cloud AI khi đọc ảnh chữ viết tay khó (xử lý qua RAM, 0% lưu trữ; tắt = 100% xử lý tại máy)</span>
           </label>
-          ${statusMsg ? `<div style="margin-top:10px;font-size:13px;font-weight:700;color:#0284c7;">⏳ ${escHtml(statusMsg)}</div>` : ''}
+          ${statusMsg ? `<div class="u-text-accent u-mt-12" role="status" aria-live="polite">${escHtml(statusMsg)}</div>` : ''}
         </div>
         <label class="zaui-field">
           <span class="zaui-label">Hoặc dán trực tiếp bảng copy từ Excel / Zalo / văn bản chọn từ ảnh:</span>
-          <textarea id="sm-raw-paste" class="zaui-textarea" rows="4" placeholder="1. Nguyễn Minh Khôi | 12/12/2019 | Nam | 0912345678"></textarea>
+          <textarea id="sm-raw-paste" class="zaui-textarea" rows="4" placeholder="1. Nguyễn Minh Khôi | 12/12/2019 | Nam | 0912345678…"></textarea>
         </label>
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
-          <button type="button" class="zaui-btn zaui-btn-primary" id="sm-parse-text">Tiếp tục sang Bảng Cô Duyệt →</button>
+        <div class="u-flex-end u-mt-12">
+          <button type="button" class="zaui-btn zaui-btn-primary" id="sm-parse-text">Tiếp tục sang Bảng Cô Duyệt ${svgIcon('arrowRight', 15)}</button>
         </div>
       </div>`;
     wrap.querySelector('#sm-close').addEventListener('click', closeModal);
@@ -85,7 +86,7 @@ export function openSmartImportModal({ initialParsed = null, onCommitted, showTo
     wrap.querySelector('#sm-file-inp').addEventListener('change', async (e) => {
       const f = e.target.files?.[0];
       if (!f) return;
-      statusMsg = `Đang đọc file "${f.name}"...`; renderModal();
+      statusMsg = `Đang đọc file "${f.name}"…`; renderModal();
       try { await loadParsed(await ingestAnyTeacherFile(f, (m) => { statusMsg = m; renderModal(); })); }
       catch (err) {
         statusMsg = '';
@@ -104,67 +105,67 @@ export function openSmartImportModal({ initialParsed = null, onCommitted, showTo
     const hasRounding = rows.some((r) => r.roundedViet || r.roundedMath);
     const visible = rows.filter((r) => filterMode === 'all' || r.status === filterMode);
     const safePreview = SM_SAFE_DATA_IMG_RE.test(String(parsedDoc.previewDataUrl || '')) ? parsedDoc.previewDataUrl : '';
-    const ocrTag = parsedDoc.ocrEngine === 'chrome-nano' ? ' • 💻 Đọc bằng AI Chrome tại máy' : '';
+    const ocrTag = parsedDoc.ocrEngine === 'chrome-nano' ? ' • Đọc bằng AI Chrome tại máy' : '';
 
     wrap.innerHTML = `
       <div class="edu-modal-box edu-staging-sheet">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #e2e8f0;padding-bottom:8px;margin-bottom:8px;">
+        <div class="zaui-card-title">
           <div>
-            <div style="font-weight:800;font-size:16px;">🔍 Bảng Nháp Để Cô Duyệt & Sửa Trước Khi Lưu (${escHtml(cls.className)})</div>
-            <div style="font-size:12px;color:#475569;">🟢 Xanh: Gộp an toàn (giữ nguyên Sao & Ghi chú 🔒) • 🟡 Vàng: Cần cô liếc mắt kiểm tra</div>
+            <div>Bảng Nháp Để Cô Duyệt & Sửa Trước Khi Lưu (${escHtml(cls.className)})</div>
+            <div class="edu-st-meta">Xanh lá: Gộp an toàn (giữ nguyên Sao & Ghi chú riêng) • Vàng: Cần cô liếc mắt kiểm tra</div>
           </div>
-          <div style="display:flex;gap:6px;align-items:center;">
-            ${parsedDoc.sheets?.length > 1 ? `<select id="sm-sheet-sel" class="zaui-select" style="width:auto;min-height:34px;padding:4px 8px;font-size:12.5px;">${parsedDoc.sheets.map((s, idx) => `<option value="${idx}" ${idx === (parsedDoc.activeSheetIdx || 0) ? 'selected' : ''}>Sheet: ${escHtml(s.name)}</option>`).join('')}</select>` : ''}
-            <button type="button" class="zaui-btn zaui-btn-sm" id="sm-back-src">← Chọn file khác</button>
-            <button type="button" class="zaui-btn zaui-btn-sm" id="sm-close">✕</button>
+          <div class="u-flex-wrap">
+            ${parsedDoc.sheets?.length > 1 ? `<select id="sm-sheet-sel" class="zaui-select u-w-auto" aria-label="Chọn trang bảng tính">${parsedDoc.sheets.map((s, idx) => `<option value="${idx}" ${idx === (parsedDoc.activeSheetIdx || 0) ? 'selected' : ''}>Sheet: ${escHtml(s.name)}</option>`).join('')}</select>` : ''}
+            <button type="button" class="zaui-btn zaui-btn-sm" id="sm-back-src">${svgIcon('arrowLeft', 14)} Chọn file khác</button>
+            <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-icon" id="sm-close" aria-label="Đóng cửa sổ nạp dữ liệu">${svgIcon('close', 16)}</button>
           </div>
         </div>
-        ${safePreview ? `<div style="background:#0f172a;border-radius:10px;padding:8px;margin-bottom:8px;color:#fff;">
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:4px;">
-            <span>🖼️ Ảnh gốc đối chiếu (${escHtml(parsedDoc.filename || 'Ảnh chụp')}${ocrTag})</span>
-            <button type="button" class="zaui-btn zaui-btn-sm" id="sm-zoom-btn" style="min-height:26px;padding:2px 8px;font-size:11.5px;">${zoomImg ? 'Thu gọn ảnh' : 'Phóng to ảnh'}</button>
+        ${safePreview ? `<div class="edu-callout edu-callout-dark u-mb-12">
+          <div class="u-flex-between u-mb-8">
+            <span>${svgIcon('image', 15)} Ảnh gốc đối chiếu (${escHtml(parsedDoc.filename || 'Ảnh chụp')}${ocrTag})</span>
+            <button type="button" class="zaui-btn zaui-btn-sm" id="sm-zoom-btn">${zoomImg ? 'Thu gọn ảnh' : 'Phóng to ảnh'}</button>
           </div>
-          <div style="max-height:${zoomImg ? '300px' : '125px'};overflow:auto;background:#1e293b;border-radius:6px;text-align:center;"><img src="${escHtml(safePreview)}" alt="Ảnh gốc" style="max-width:100%;height:auto;" /></div>
+          <div style="max-height:${zoomImg ? '300px' : '125px'};overflow:auto;"><img src="${escHtml(safePreview)}" alt="Ảnh gốc đối chiếu" class="u-canvas-fluid" /></div>
         </div>` : ''}
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <div class="u-flex-between u-mb-8">
           <div class="zaui-seg-row">
             <button type="button" class="zaui-seg-pill ${filterMode === 'all' ? 'is-active' : ''}" data-smf="all">Tất cả (${rows.length})</button>
-            <button type="button" class="zaui-seg-pill ${filterMode === 'warn' ? 'is-active' : ''}" data-smf="warn" style="${warnCnt ? 'border-color:#f59e0b;color:#b45309;background:#fffbeb;' : ''}">⚠️ Cần kiểm tra (${warnCnt})</button>
-            <button type="button" class="zaui-seg-pill ${filterMode === 'merge' ? 'is-active' : ''}" data-smf="merge">🟢 Khớp bé cũ (${mergeCnt})</button>
-            <button type="button" class="zaui-seg-pill ${filterMode === 'new' ? 'is-active' : ''}" data-smf="new">➕ Bé mới (${newCnt})</button>
+            <button type="button" class="zaui-seg-pill ${filterMode === 'warn' ? 'is-active' : ''}" data-smf="warn">Cần kiểm tra (${warnCnt})</button>
+            <button type="button" class="zaui-seg-pill ${filterMode === 'merge' ? 'is-active' : ''}" data-smf="merge">Khớp bé cũ (${mergeCnt})</button>
+            <button type="button" class="zaui-seg-pill ${filterMode === 'new' ? 'is-active' : ''}" data-smf="new">Bé mới (${newCnt})</button>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            ${hasRounding ? `<button type="button" class="zaui-btn zaui-btn-sm" id="sm-round-all" style="background:#fef3c7;border-color:#f59e0b;color:#92400e;">✨ Làm tròn điểm lẻ chuẩn TT27</button>` : ''}
-            <button type="button" class="zaui-btn zaui-btn-sm" id="sm-add-row">+ Thêm dòng</button>
+          <div class="u-flex-wrap">
+            ${hasRounding ? `<button type="button" class="zaui-btn zaui-btn-sm zaui-btn-amber" id="sm-round-all">${svgIcon('sparkles', 14)} Làm tròn điểm lẻ chuẩn TT27</button>` : ''}
+            <button type="button" class="zaui-btn zaui-btn-sm" id="sm-add-row">${svgIcon('plus', 14)} Thêm dòng</button>
           </div>
         </div>
-        <div style="max-height:50vh;overflow:auto;border:1px solid #cbd5e1;border-radius:12px;padding:6px;background:#f8fafc;">
-          ${!visible.length ? `<div style="padding:18px;text-align:center;color:#64748b;font-size:13.5px;">Không có dòng nào trong bộ lọc này. Cô có thể bấm "+ Thêm dòng" để gõ bổ sung.</div>` : visible.map((r) => {
+        <div class="edu-staging-list">
+          ${!visible.length ? `<div class="u-empty-state">Không có dòng nào trong bộ lọc này. Cô có thể bấm "Thêm dòng" để gõ bổ sung.</div>` : visible.map((r) => {
             const realIdx = rows.indexOf(r);
-            const bg = r.status === 'warn' ? '#fffbeb' : r.status === 'merge' ? '#f0fdf4' : '#ffffff';
-            const bd = r.status === 'warn' ? '#f59e0b' : r.status === 'merge' ? '#86efac' : '#cbd5e1';
-            const badge = r.status === 'warn' ? `⚠️ ${escHtml(r.warnings.join(' • '))}` : r.status === 'merge' ? `🟢 ${escHtml(r.matchedLabel)}` : '➕ Học sinh mới';
-            return `<div style="background:${bg};border:1.5px solid ${bd};border-radius:10px;padding:8px;margin-bottom:6px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;flex-wrap:wrap;">
-                <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;"><input type="checkbox" data-sm-chk="${realIdx}" ${r.checked ? 'checked' : ''} /><span style="color:${r.status === 'warn' ? '#b45309' : r.status === 'merge' ? '#15803d' : '#1d4ed8'};">${badge}</span></label>
-                ${r.moetId ? `<span style="font-size:11px;color:#475569;background:#e2e8f0;padding:1px 7px;border-radius:999px;">Mã ĐD: ${escHtml(r.moetId)}</span>` : ''}
+            const rowCls = r.status === 'warn' ? 'is-warn' : r.status === 'merge' ? 'is-merge' : '';
+            const badge = r.status === 'warn' ? escHtml(r.warnings.join(' • ')) : r.status === 'merge' ? escHtml(r.matchedLabel) : 'Học sinh mới';
+            const txtCls = r.status === 'warn' ? 'u-text-amber' : r.status === 'merge' ? 'u-text-emerald' : 'u-text-accent';
+            return `<div class="edu-staging-row ${rowCls}">
+              <div class="u-flex-between u-mb-8">
+                <label class="u-flex-wrap"><input type="checkbox" data-sm-chk="${realIdx}" ${r.checked ? 'checked' : ''} /><span class="${txtCls}">${badge}</span></label>
+                ${r.moetId ? `<span class="edu-stat-pill u-tabular">Mã ĐD: ${escHtml(r.moetId)}</span>` : ''}
               </div>
               <div class="edu-staging-fields">
-                <input class="zaui-input" style="min-height:34px;padding:4px 8px;font-size:13.5px;font-weight:700;" value="${escHtml(r.name)}" placeholder="Họ và tên" data-sm-f="name" data-sm-i="${realIdx}" />
-                <input class="zaui-input" style="min-height:34px;padding:4px 8px;font-size:13px;" value="${escHtml(r.dob)}" placeholder="Ngày sinh dd/mm/yyyy" data-sm-f="dob" data-sm-i="${realIdx}" />
-                <input class="zaui-input" style="min-height:34px;padding:4px 8px;font-size:13px;" value="${escHtml(r.gender)}" placeholder="Nam/Nữ" data-sm-f="gender" data-sm-i="${realIdx}" />
-                <input class="zaui-input" style="min-height:34px;padding:4px 8px;font-size:13px;" value="${escHtml(r.parentPhone)}" placeholder="SĐT eNetViet" data-sm-f="parentPhone" data-sm-i="${realIdx}" />
-                <input class="zaui-input" style="min-height:34px;padding:4px 8px;font-size:13px;" value="${escHtml(r.viet)}" placeholder="Đ.TV" data-sm-f="viet" data-sm-i="${realIdx}" />
-                <input class="zaui-input" style="min-height:34px;padding:4px 8px;font-size:13px;" value="${escHtml(r.math)}" placeholder="Đ.Toán" data-sm-f="math" data-sm-i="${realIdx}" />
+                <input class="zaui-input" value="${escHtml(r.name)}" placeholder="Họ và tên…" aria-label="Họ và tên dòng ${realIdx + 1}" data-sm-f="name" data-sm-i="${realIdx}" />
+                <input class="zaui-input u-tabular" value="${escHtml(r.dob)}" placeholder="dd/mm/yyyy" aria-label="Ngày sinh dòng ${realIdx + 1}" data-sm-f="dob" data-sm-i="${realIdx}" />
+                <input class="zaui-input" value="${escHtml(r.gender)}" placeholder="Nam/Nữ" aria-label="Giới tính dòng ${realIdx + 1}" data-sm-f="gender" data-sm-i="${realIdx}" />
+                <input class="zaui-input u-tabular" value="${escHtml(r.parentPhone)}" inputmode="tel" placeholder="SĐT eNetViet" aria-label="Số điện thoại dòng ${realIdx + 1}" data-sm-f="parentPhone" data-sm-i="${realIdx}" />
+                <input class="zaui-input u-tabular" value="${escHtml(r.viet)}" inputmode="numeric" placeholder="Đ.TV" aria-label="Điểm Tiếng Việt dòng ${realIdx + 1}" data-sm-f="viet" data-sm-i="${realIdx}" />
+                <input class="zaui-input u-tabular" value="${escHtml(r.math)}" inputmode="numeric" placeholder="Đ.Toán" aria-label="Điểm Toán dòng ${realIdx + 1}" data-sm-f="math" data-sm-i="${realIdx}" />
               </div>
             </div>`;
           }).join('')}
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;">
+        <div class="u-flex-between u-mt-12">
           <button type="button" class="zaui-btn zaui-btn-sm" id="sm-commit-replace">Thay mới toàn bộ lớp (${checkedCnt} bé)</button>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div class="u-flex-wrap">
             <button type="button" class="zaui-btn" id="sm-cancel-btn">Hủy</button>
-            <button type="button" class="zaui-btn zaui-btn-primary" style="white-space:normal;text-align:center;" id="sm-commit-merge">✓ Đồng ý gộp & lưu ${checkedCnt} bé vào ${escHtml(cls.className)}</button>
+            <button type="button" class="zaui-btn zaui-btn-primary" id="sm-commit-merge">${svgIcon('check', 15)} Đồng ý gộp & lưu ${checkedCnt} bé vào ${escHtml(cls.className)}</button>
           </div>
         </div>
       </div>`;

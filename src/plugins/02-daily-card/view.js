@@ -1,4 +1,4 @@
-// Kawaii Chibi Zalo & eNetViet Studio v6.2: Daily Homework vs Standalone 2-Section Weekend Card, Timetable, Holiday & Birthdays
+// Kawaii Chibi Zalo & eNetViet Studio v7.0: Clean Semantic Tokens, Cohesive SVG Icons & Warm Paper Matting
 import { copyOrShareCard, renderStandardCard } from '../../core/card-renderer.js';
 import { CHIBI_THEME_LIST } from '../../core/chibi-assets.js';
 import { shortTeacherBookLabel } from '../../core/chibi-character.js';
@@ -14,10 +14,13 @@ import {
   renderWeekendTemplateChipsHtml, WEEKEND_TEMPLATES,
 } from './weekend-pane.js';
 
+const PRESET_TONES = ['is-rose', 'is-blue', 'is-emerald', 'is-amber', 'is-violet'];
+const stripLeadEmoji = (s = '') => String(s).replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\s]+/u, '').trim();
+
 function buildHonorRollLines(cls, fallbackLines) {
   const top = [...cls.students].sort((a, b) => (b.stars || 0) - (a.stars || 0)).slice(0, 5);
   if (!top.length || !top.some((s) => (s.stars || 0) > 0)) return fallbackLines;
-  const names = top.filter((s) => (s.stars || 0) > 0).map((s) => `${s.name} (${s.stars}★)`).join(', ');
+  const names = top.filter((s) => (s.stars || 0) > 0).map((s) => `${s.name} (${s.stars} sao)`).join(', ');
   return [`Gương mặt tiêu biểu dẫn đầu Sao thi đua tuần này: (${names}).`, ...fallbackLines];
 }
 
@@ -48,67 +51,65 @@ export function mount(container, { showToast, routeParams = {} }) {
     const isHomework = cardKind === 'daily' || cardKind === 'weekend';
     const defWk = curCls.level === 'mamnon' ? (curCls.chibiTheme || 'bear_bunny') : 'student_duo';
     const activeTheme = cardKind === 'weekend' ? (curCls.weekendTheme || defWk) : (curCls.chibiTheme || 'pink_aodai');
-    const themeOptions = cardKind === 'weekend' ? [{ id: 'student_duo', label: '🎒 Đôi Bạn Học Trò' }, ...CHIBI_THEME_LIST] : CHIBI_THEME_LIST;
+    const themeOptions = cardKind === 'weekend' ? [{ id: 'student_duo', label: 'Đôi Bạn Học Trò' }, ...CHIBI_THEME_LIST] : CHIBI_THEME_LIST;
 
     container.innerHTML = `
       <section class="zaui-card" data-webmcp-tool="render_daily_classroom_notice_card">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+        <div class="u-flex-between">
           <div class="zaui-seg-row">
-            <button type="button" class="zaui-seg-pill ${cardKind === 'daily' ? 'is-active' : ''}" data-kind="daily">🌸 1. Dặn Dò Hằng Ngày</button>
-            <button type="button" class="zaui-seg-pill ${cardKind === 'weekend' ? 'is-active' : ''}" data-kind="weekend">🎒 2. Phiếu Cuối Tuần</button>
-            <button type="button" class="zaui-seg-pill ${cardKind === 'schedule' ? 'is-active' : ''}" data-kind="schedule">📅 3. ${curCls.level === 'mamnon' ? 'Thực Đơn 4 Bữa' : 'Thời Khóa Biểu'}</button>
-            <button type="button" class="zaui-seg-pill ${cardKind === 'holiday' ? 'is-active' : ''}" data-kind="holiday">🗓️ 4. Lịch Nghỉ Lễ</button>
-            <button type="button" class="zaui-seg-pill ${cardKind === 'birthday' ? 'is-active' : ''}" data-kind="birthday">🎂 5. Sinh Nhật Tháng</button>
+            <button type="button" class="zaui-seg-pill ${cardKind === 'daily' ? 'is-active' : ''}" data-kind="daily">${svgIcon('megaphone', 15)} Dặn Dò Hằng Ngày</button>
+            <button type="button" class="zaui-seg-pill ${cardKind === 'weekend' ? 'is-active' : ''}" data-kind="weekend">${svgIcon('book', 15)} Phiếu Cuối Tuần</button>
+            <button type="button" class="zaui-seg-pill ${cardKind === 'schedule' ? 'is-active' : ''}" data-kind="schedule">${svgIcon('calendar', 15)} ${curCls.level === 'mamnon' ? 'Thực Đơn 4 Bữa' : 'Thời Khóa Biểu'}</button>
+            <button type="button" class="zaui-seg-pill ${cardKind === 'holiday' ? 'is-active' : ''}" data-kind="holiday">${svgIcon('clock', 15)} Lịch Nghỉ Lễ</button>
+            <button type="button" class="zaui-seg-pill ${cardKind === 'birthday' ? 'is-active' : ''}" data-kind="birthday">${svgIcon('gift', 15)} Sinh Nhật Tháng</button>
           </div>
-          ${isHomework ? `<button type="button" class="zaui-seg-pill ${bwPrint ? 'is-active' : ''}" id="toggle-bw-btn">In trắng đen: ${bwPrint ? 'Bật' : 'Tắt'}</button>` : ''}
+          ${isHomework ? `<button type="button" class="zaui-btn zaui-btn-sm ${bwPrint ? 'zaui-btn-primary' : ''}" id="toggle-bw-btn">${svgIcon('printer', 15)} In trắng đen: ${bwPrint ? 'Bật' : 'Tắt'}</button>` : ''}
         </div>
         ${cardKind === 'daily' ? `
-          <div class="bw-circle-grid" style="margin-top:12px;">
-            ${presets.map((p) => `<button type="button" class="bw-circle-item" data-preset="${escHtml(p.id)}"><span class="bw-circle-icon" style="background:${p.bg};color:${p.fg};">${svgIcon(p.icon, 21)}</span><span class="bw-circle-label">${escHtml(p.label)}</span></button>`).join('')}
+          <div class="bw-circle-grid u-mt-12">
+            ${presets.map((p, idx) => `<button type="button" class="bw-circle-item" data-preset="${escHtml(p.id)}"><span class="bw-circle-icon ${PRESET_TONES[idx % PRESET_TONES.length]}">${svgIcon(p.icon, 19)}</span><span class="bw-circle-label">${escHtml(p.label)}</span></button>`).join('')}
           </div>
-          ${curCls.level === 'tieuhoc' ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">
+          ${curCls.level === 'tieuhoc' ? `<div class="edu-chip-row u-mt-12">
             ${[['kntt', 'Mẫu SGK Kết nối tri thức'], ['canhdieu', 'Mẫu SGK Cánh Diều'], ['ctst', 'Mẫu SGK Chân trời sáng tạo']]
-              .map(([code, lbl]) => `<button type="button" class="zaui-seg-pill ${curCls.textbook === code ? 'is-active' : ''}" style="min-height:30px;padding:4px 10px;font-size:12px;" data-sgk="${code}">${lbl}</button>`).join('')}
+              .map(([code, lbl]) => `<button type="button" class="edu-chip ${curCls.textbook === code ? 'is-active' : ''}" data-sgk="${code}">${lbl}</button>`).join('')}
           </div>` : ''}` : cardKind === 'weekend' ? renderWeekendTemplateChipsHtml(curCls) : ''}
       </section>
 
       <div class="bw-workspace-split">
         <section class="zaui-card">
           <div class="zaui-card-title">
-            <span>${cardKind === 'weekend' ? 'Soạn Phiếu Cuối Tuần 2 Phần (Ô tích [✓] + Chuẩn bị bài mới ★)' : 'Soạn nội dung (100% chuẩn chính tả Tiếng Việt)'}</span>
-            <span style="font-size:12px;color:#be185d;font-weight:700;">Co giãn tự động 0% ô trống</span>
+            <span>${cardKind === 'weekend' ? 'Soạn Phiếu Cuối Tuần 2 Phần (Bài tập tuần + Chuẩn bị bài mới)' : 'Soạn nội dung phiếu gửi Phụ huynh'}</span>
+            <span class="u-text-emerald">Co giãn tự động 0% ô trống</span>
           </div>
           ${cardKind === 'daily' ? `
             ${renderDailyIngestToolbarHtml(curCls, 'daily')}
             <div class="zaui-form-stack">
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                <label class="zaui-field"><span class="zaui-label">Chữ trên bảng gỗ treo</span><input id="dc-sign" class="zaui-input" value="${escHtml(state.signBadge)}" placeholder="Dặn dò" /></label>
-                <label class="zaui-field"><span class="zaui-label">Tên cô trên bìa sổ</span><input id="dc-book" class="zaui-input" value="${escHtml(state.teacherShort)}" placeholder="Cô Linh" /></label>
+              <div class="u-grid-2">
+                <label class="zaui-field"><span class="zaui-label">Chữ trên bảng gỗ treo</span><input id="dc-sign" class="zaui-input" value="${escHtml(state.signBadge)}" placeholder="Dặn dò…" /></label>
+                <label class="zaui-field"><span class="zaui-label">Tên cô trên bìa sổ</span><input id="dc-book" class="zaui-input" value="${escHtml(state.teacherShort)}" placeholder="Cô Linh…" /></label>
               </div>
               <label class="zaui-field"><span class="zaui-label">Băng Thứ / Ngày</span><input id="dc-sub" class="zaui-input" value="${escHtml(state.ribbonDate)}" /></label>
               <label class="zaui-field"><span class="zaui-label">Các mục dặn dò hằng ngày (Mỗi dòng 1 khung hoa • 3 bài tự co khít 3 khung)</span>
                 <textarea id="dc-lines" class="zaui-textarea" rows="5">${escHtml(state.linesRaw)}</textarea>
               </label>
-              <label class="zaui-field"><span class="zaui-label">Lời chúc viết tay dưới bãi cỏ</span><input id="dc-wish" class="zaui-input" value="${escHtml(state.wishText)}" /></label>
+              <label class="zaui-field"><span class="zaui-label">Lời chúc viết tay dưới chân phiếu</span><input id="dc-wish" class="zaui-input" value="${escHtml(state.wishText)}" /></label>
             </div>` : cardKind === 'weekend' ? renderWeekendEditorHtml(curCls, state, renderDailyIngestToolbarHtml(curCls, 'weekend')) : renderSpecialEditorHtml(cardKind, curCls, state)}
         </section>
 
         <section class="zaui-card">
           <div class="zaui-card-title">
-            <span>${cardKind === 'weekend' ? 'Phiếu Cuối Tuần Khổ Dọc Ultra-HD' : 'Mẫu hoạ sĩ Kawaii Chibi Ultra-HD'}</span>
-            <span style="font-size:12.5px;color:var(--teal-save);font-weight:700;">1440px sắc nét • 0% lỗi dấu</span>
+            <span>${cardKind === 'weekend' ? 'Phiếu Cuối Tuần Khổ Dọc Ultra-HD' : 'Bản Xem Trước Kawaii Chibi Ultra-HD'}</span>
+            <span class="u-text-emerald u-tabular">1440px sắc nét</span>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;" role="group" aria-label="Chọn mẫu nhân vật Chibi">
-            ${themeOptions.map((th) => `<button type="button" class="zaui-seg-pill ${activeTheme === th.id && !(isHomework && bwPrint) ? 'is-active' : ''}" style="min-height:32px;padding:4px 10px;font-size:12.5px;" data-chibi-theme="${th.id}">${escHtml(th.label)}</button>`).join('')}
+          <div class="edu-chip-row u-mb-12" role="group" aria-label="Chọn mẫu nhân vật Chibi">
+            ${themeOptions.map((th) => `<button type="button" class="edu-chip ${activeTheme === th.id && !(isHomework && bwPrint) ? 'is-active' : ''}" data-chibi-theme="${th.id}">${escHtml(stripLeadEmoji(th.label))}</button>`).join('')}
           </div>
-          <div class="edu-canvas-mat">
-            <canvas id="dc-canvas" style="width:100%;height:auto;border-radius:12px;display:block;"></canvas>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
-            <button type="button" class="zaui-btn zaui-btn-primary" style="flex:1;" id="dc-copy-btn">${svgIcon('copy', 17)} Copy Ảnh Zalo</button>
-            ${isHomework ? `<button type="button" class="zaui-btn" id="dc-enetviet-btn" title="Copy văn bản thông báo đẩy chuẩn eNetViet">📋 Copy chữ eNetViet</button>` : ''}
-            <button type="button" class="zaui-btn" id="dc-share-btn">${svgIcon('share', 17)} Zalo ĐT</button>
-            <button type="button" class="zaui-btn" id="dc-dl-btn">${svgIcon('download', 17)} Tải PNG</button>
+          <div class="edu-canvas-mat"><canvas id="dc-canvas" class="u-canvas-fluid"></canvas></div>
+          <div class="u-flex-wrap u-mt-12">
+            <button type="button" class="zaui-btn zaui-btn-primary u-grow" id="dc-copy-btn">${svgIcon('copy', 16)} Copy Ảnh Zalo</button>
+            ${isHomework ? `<button type="button" class="zaui-btn" id="dc-enetviet-btn" title="Copy văn bản thông báo đẩy chuẩn eNetViet">${svgIcon('fileText', 15)} Copy chữ eNetViet</button>` : ''}
+            <button type="button" class="zaui-btn" id="dc-share-btn">${svgIcon('share', 16)} Zalo ĐT</button>
+            <button type="button" class="zaui-btn" id="dc-dl-btn">${svgIcon('download', 16)} Tải PNG</button>
           </div>
         </section>
       </div>`;
@@ -137,8 +138,7 @@ export function mount(container, { showToast, routeParams = {} }) {
       bwPrint = false;
       mutateRoster((st) => {
         const c = st.classes.find((x) => x.id === st.activeClassId);
-        if (cardKind === 'weekend') c.weekendTheme = b.dataset.chibiTheme;
-        else c.chibiTheme = b.dataset.chibiTheme;
+        if (cardKind === 'weekend') c.weekendTheme = b.dataset.chibiTheme; else c.chibiTheme = b.dataset.chibiTheme;
       });
       render();
     }));

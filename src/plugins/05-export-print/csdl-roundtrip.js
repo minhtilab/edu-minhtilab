@@ -1,4 +1,5 @@
-// Surgical CSDL Hà Nội / eNetViet Round-Trip .xlsx Template Filler v6.4 (10MB File Cap & Active-Content Guard)
+// Surgical CSDL Hà Nội / eNetViet Round-Trip .xlsx Template Filler v7.0 (10MB File Cap & Active-Content Guard)
+import { svgIcon } from '../../core/icons.js';
 import { patchXlsxCellsInPlace, writeZipEntries } from '../../core/ooxml-zip.js';
 import { getActiveClass } from '../../core/roster-db.js';
 import { escHtml } from '../../core/safe-dom.js';
@@ -42,23 +43,23 @@ export async function generateSampleCsdlGrade2Xlsx(cls) {
 
 export function renderCsdlRoundTripCardHtml(cls, rtState) {
   return `
-    <section class="zaui-card" style="background:linear-gradient(135deg,#f0fdf4 0%,#eff6ff 100%);border:1.5px solid #86efac;">
-      <div class="zaui-card-title" style="margin-bottom:8px;">
-        <span>🔄 Tương Thích Cao eNetViet / CSDL Hà Nội: Bơm Điểm & Nhận Xét Trả Lại File Mẫu (.xlsx)</span>
-        <span style="font-size:12px;color:#15803d;font-weight:700;">Giữ nguyên 100% biểu mẫu trường</span>
+    <section class="zaui-card">
+      <div class="zaui-card-title">
+        <span>Đồng Bộ eNetViet / CSDL Hà Nội: Bơm Điểm & Nhận Xét Trả Lại File Mẫu (.xlsx)</span>
+        <span class="edu-stat-pill is-emerald">Giữ nguyên 100% biểu mẫu trường</span>
       </div>
-      <div style="font-size:13px;color:#334155;margin-bottom:10px;line-height:1.45;">
+      <div class="edu-callout edu-callout-emerald u-mb-12">
         Cô tải file <b>.xlsx mẫu trống</b> từ <code>csdl.hanoi.edu.vn</code> / <b>eNetViet</b> về rồi thả vào đây: Hệ thống tự khớp theo <b>Mã định danh Bộ GD&ĐT</b> (hoặc Họ tên), bơm điểm nguyên <b>Tiếng Việt – Toán</b>, mức <b>T/H/C</b> và nhận xét không trùng của <b>${escHtml(cls.className)}</b> rồi xuất trả lại nguyên phôi để cô upload 1 chạm!
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-        <label class="zaui-btn zaui-btn-primary" style="cursor:pointer;">
-          📤 Chọn File .xlsx Mẫu Của Trường Để Điền Tự Động
-          <input type="file" id="csdl-rt-inp" accept=".xlsx" style="display:none;" />
+      <div class="u-flex-wrap">
+        <label class="zaui-btn zaui-btn-primary u-pointer">
+          ${svgIcon('upload', 15)} Chọn File .xlsx Mẫu Của Trường Để Điền Tự Động
+          <input type="file" id="csdl-rt-inp" accept=".xlsx" class="u-hidden" />
         </label>
-        <button type="button" class="zaui-btn" id="csdl-dl-blank">📥 Tải File .xlsx Mẫu CSDL Lớp ${cls.grade || 2} (Để thử ngay)</button>
-        ${rtState.patchedU8 ? `<button type="button" class="zaui-btn" id="csdl-dl-filled" style="background:#16a34a;color:#fff;border-color:#15803d;">✅ Tải File Đã Điền (${rtState.matchedCount} HS): ${escHtml(rtState.outName)}</button>` : ''}
+        <button type="button" class="zaui-btn" id="csdl-dl-blank">${svgIcon('download', 15)} Tải File .xlsx Mẫu CSDL Lớp ${cls.grade || 2} (Để thử ngay)</button>
+        ${rtState.patchedU8 ? `<button type="button" class="zaui-btn zaui-btn-emerald" id="csdl-dl-filled">${svgIcon('check', 15)} Tải File Đã Điền (${rtState.matchedCount} HS): ${escHtml(rtState.outName)}</button>` : ''}
       </div>
-      ${rtState.summary ? `<div style="margin-top:8px;font-size:12.5px;font-weight:700;color:#15803d;">${escHtml(rtState.summary)}</div>` : ''}
+      ${rtState.summary ? `<div class="u-text-emerald u-mt-12">${escHtml(rtState.summary)}</div>` : ''}
     </section>`;
 }
 
@@ -90,7 +91,7 @@ export function bindCsdlRoundTripEvents(container, rtState, render, showToast) {
       rtState.patchedU8 = await patchXlsxCellsInPlace(buf, info.sheetPath, info.updates);
       rtState.matchedCount = info.matchedCount;
       rtState.outName = `Da_Dien_TT27_${f.name.replace(/[^\w.\-\p{L}]/gu, '_')}`;
-      rtState.summary = `✓ Đã điền tự động ${info.updates.length} ô (Điểm nguyên & Nhận xét) cho ${info.matchedCount}/${cls.students.length} học sinh trên sheet "${info.sheetName}" — Bấm nút màu xanh lá để tải về!`;
+      rtState.summary = `Đã điền tự động ${info.updates.length} ô (Điểm nguyên & Nhận xét) cho ${info.matchedCount}/${cls.students.length} học sinh trên sheet "${info.sheetName}" — Bấm nút tải file đã điền bên trên!`;
       render();
       showToast(`Đã điền xong ${info.matchedCount} học sinh vào nguyên phôi Excel trường!`);
     } catch (err) {

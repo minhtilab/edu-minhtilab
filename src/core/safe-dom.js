@@ -1,4 +1,4 @@
-// Safe HTML Escaping, Unicode NFC, Multi-Locale Single-Line CSV Formula Guard, vnEdu/SMAS TSV Parser & Zalo Detector
+// Safe HTML Escaping, Unicode NFC, Accessible Dialog Wiring, CSV Formula Guard, TSV Parser & Zalo Detector
 export function normNfc(val = '') {
   return String(val ?? '').normalize('NFC');
 }
@@ -15,6 +15,28 @@ export function escHtml(val = '') {
 export function isZaloWebView(ua) {
   const agent = String(ua ?? (typeof navigator !== 'undefined' ? navigator.userAgent : ''));
   return /\bZalo\b|ZaloTheme|ZaloPC/i.test(agent);
+}
+
+export function wireDialogModal(wrap, onBeforeClose) {
+  const prevFocus = typeof document !== 'undefined' ? document.activeElement : null;
+  wrap.setAttribute('role', 'dialog');
+  wrap.setAttribute('aria-modal', 'true');
+  let closed = false;
+  const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+  function close() {
+    if (closed) return;
+    closed = true;
+    if (typeof window !== 'undefined') window.removeEventListener('keydown', onKey);
+    if (typeof onBeforeClose === 'function') onBeforeClose();
+    wrap.remove();
+    try { prevFocus?.focus?.(); } catch (_) {}
+  }
+  if (typeof window !== 'undefined') window.addEventListener('keydown', onKey);
+  setTimeout(() => {
+    const first = wrap.querySelector('input:not([type="hidden"]):not([type="file"]), textarea, select, button');
+    try { first?.focus?.(); } catch (_) {}
+  }, 10);
+  return close;
 }
 
 export function formatCsvWithBom(rows) {

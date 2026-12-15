@@ -1,4 +1,4 @@
-// Interactive Vietnamese 4-Group Double-Desk Seating Chart (Teacher's Podium Bottom-Right View + Ultra-HD Chibi PNG Export)
+// Interactive Vietnamese 4-Group Double-Desk Seating Chart v7.0 (Clean Semantic Tokens + Ultra-HD Chibi PNG Export)
 import { copyOrShareCard, roundBox } from '../../core/card-primitives.js';
 import { ensureChibiImagesLoaded, getChibiTheme } from '../../core/chibi-assets.js';
 import { drawKawaiiMeadowFooter, drawKawaiiTopScene } from '../../core/chibi-character.js';
@@ -14,46 +14,45 @@ export function renderSeatingMapHtml(cls, swapSourceId) {
   const maxPairs = Math.max(2, ...byGroup.map((arr) => Math.ceil(arr.length / 2)));
 
   return `
-    <div style="background:#fffdf7;border:2px solid #f9a8d4;border-radius:16px;padding:14px;margin-top:12px;">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+    <section class="zaui-card">
+      <div class="zaui-card-title">
         <div>
-          <div style="font-weight:700;font-size:15px;color:#be185d;">🪑 Sơ đồ chỗ ngồi bàn đôi 4 Tổ (Góc nhìn từ bục giảng nhìn xuống lớp)</div>
-          <div style="font-size:12.5px;color:#64748b;">Chạm vào 2 học sinh bất kỳ để đổi chỗ ngồi cho nhau • Xuất ảnh gửi GV bộ môn</div>
+          <div>Sơ đồ chỗ ngồi bàn đôi 4 Tổ (Góc nhìn từ bục giảng nhìn xuống lớp)</div>
+          <div class="edu-st-meta">Chạm vào 2 học sinh bất kỳ để đổi chỗ ngồi cho nhau • Xuất ảnh gửi giáo viên bộ môn</div>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <div class="u-flex-wrap">
           <button type="button" class="zaui-btn zaui-btn-sm" id="btn-seat-alt">Xen kẽ Nam – Nữ</button>
           <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary" id="btn-seat-png">${svgIcon('download', 14)} Tải Ảnh Sơ Đồ Chibi (.PNG)</button>
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:10px;">
+      <div class="edu-seat-grid">
         ${[0, 1, 2, 3].map((gIdx) => {
-          const list = byGroup[gIdx];
-          const pairs = [];
+          const list = byGroup[gIdx], pairs = [];
           for (let p = maxPairs - 1; p >= 0; p--) pairs.push([list[p * 2] || null, list[p * 2 + 1] || null, p + 1]);
           return `
-            <div style="background:${GROUP_BG[gIdx]};border:2px solid ${GROUP_BD[gIdx]};border-radius:12px;padding:9px;">
-              <div style="text-align:center;font-weight:700;font-size:13px;color:#1e293b;margin-bottom:6px;">DÃY TỔ ${gIdx + 1} (${list.length} bé)</div>
+            <div class="edu-seat-col">
+              <div class="u-text-accent u-mb-8">DÃY TỔ ${gIdx + 1} (${list.length} bé)</div>
               ${pairs.map(([a, b, rowNo]) => `
-                <div style="background:#ffffff;border:1.5px dashed ${GROUP_BD[gIdx]};border-radius:9px;padding:5px;margin-bottom:6px;">
-                  <div style="font-size:10.5px;color:#94a3b8;text-align:center;margin-bottom:3px;">Bàn ${rowNo} ${rowNo === 1 ? '(Đầu dãy)' : ''}</div>
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
+                <div class="edu-seat-desk">
+                  <div class="u-text-muted u-mb-8">Bàn ${rowNo}${rowNo === 1 ? ' (Đầu dãy)' : ''}</div>
+                  <div class="u-grid-2">
                     ${[a, b].map((slot) => slot ? `
-                      <button type="button" data-seat-id="${escHtml(slot.st.id)}" style="border:1.5px solid ${swapSourceId === slot.st.id ? '#ec2677' : '#cbd5e1'};background:${swapSourceId === slot.st.id ? '#ffe4e6' : '#f8fafc'};border-radius:7px;padding:5px 4px;font-size:12px;font-weight:700;color:#0f172a;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="Bấm để đổi chỗ: ${escHtml(slot.st.name)}">
-                        ${escHtml(slot.st.avatar || '🌸')} ${escHtml(slot.st.name.split(' ').slice(-2).join(' '))}
-                      </button>` : `<div style="border:1px dotted #e2e8f0;border-radius:7px;padding:5px;font-size:11px;color:#cbd5e1;text-align:center;">Trống</div>`).join('')}
+                      <button type="button" class="edu-seat-slot ${swapSourceId === slot.st.id ? 'is-swapping' : ''}" data-seat-id="${escHtml(slot.st.id)}" title="Bấm để đổi chỗ: ${escHtml(slot.st.name)}">
+                        ${escHtml(slot.st.name.split(' ').slice(-2).join(' '))}
+                      </button>` : `<div class="edu-seat-slot u-text-muted">Trống</div>`).join('')}
                   </div>
                 </div>`).join('')}
             </div>`;
         }).join('')}
       </div>
 
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:8px 14px;background:#e0f2fe;border:1.5px solid #7dd3fc;border-radius:10px;font-size:13px;font-weight:700;color:#0369a1;">
-        <span>🚪 Cửa lớp / Bảng xanh phía dưới</span>
-        <span style="background:#ffffff;padding:4px 12px;border-radius:8px;border:1.5px solid #0284c7;">👩‍🏫 BÀN GIÁO VIÊN (${escHtml(cls.teacherName)})</span>
+      <div class="edu-callout edu-callout-info u-flex-between u-mt-12">
+        <span>Cửa lớp / Bảng viết phía dưới</span>
+        <strong>BÀN GIÁO VIÊN (${escHtml(cls.teacherName)})</strong>
       </div>
-      <canvas id="seat-export-canvas" style="display:none;"></canvas>
-    </div>`;
+      <canvas id="seat-export-canvas" class="u-hidden"></canvas>
+    </section>`;
 }
 
 export function bindSeatingMapEvents(container, seatState, rerender, showToast) {
@@ -81,8 +80,7 @@ export function bindSeatingMapEvents(container, seatState, rerender, showToast) 
     })
   );
 
-  const altBtn = container.querySelector('#btn-seat-alt');
-  if (altBtn) altBtn.addEventListener('click', () => {
+  container.querySelector('#btn-seat-alt')?.addEventListener('click', () => {
     mutateRoster((st) => {
       const c = st.classes.find((x) => x.id === st.activeClassId);
       const boys = c.students.filter((s) => s.gender === 'Nam'), girls = c.students.filter((s) => s.gender !== 'Nam');
@@ -94,8 +92,7 @@ export function bindSeatingMapEvents(container, seatState, rerender, showToast) 
     rerender(); showToast('Đã tự động xếp bàn đôi xen kẽ Nam – Nữ cho 4 Tổ!');
   });
 
-  const pngBtn = container.querySelector('#btn-seat-png');
-  if (pngBtn) pngBtn.addEventListener('click', async () => {
+  container.querySelector('#btn-seat-png')?.addEventListener('click', async () => {
     await ensureChibiImagesLoaded();
     const cls = getActiveClass(), cv = container.querySelector('#seat-export-canvas');
     const themeId = cls.chibiTheme || 'pink_aodai', theme = getChibiTheme(themeId);
@@ -105,8 +102,7 @@ export function bindSeatingMapEvents(container, seatState, rerender, showToast) 
     drawKawaiiTopScene(ctx, W, { themeId, cardBg: theme.cardBg, signText: 'Sơ đồ lớp', ribbonText: `SƠ ĐỒ CHỖ NGỒI 4 TỔ • ${cls.className.toUpperCase()} (${cls.schoolName.toUpperCase()})`, teacherName: cls.teacherName, signFill: '#0284c7' });
 
     const byG = [1, 2, 3, 4].map((g) => cls.students.filter((s) => (s.groupNo || 1) === g));
-    const maxP = Math.max(2, ...byG.map((a) => Math.ceil(a.length / 2)));
-    const colW = 346, startX = 42;
+    const maxP = Math.max(2, ...byG.map((a) => Math.ceil(a.length / 2))), colW = 346, startX = 42;
     byG.forEach((list, g) => {
       const x = startX + g * (colW + 18), y = 338, h = 584;
       roundBox(ctx, x, y, colW, h, 26); ctx.fillStyle = GROUP_BG[g]; ctx.fill(); ctx.strokeStyle = GROUP_BD[g]; ctx.lineWidth = 3.5; ctx.stroke();

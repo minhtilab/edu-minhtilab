@@ -1,12 +1,13 @@
-// 1-Second Web-to-Telegram Teacher Feedback Box v6.4 (Same-Origin Relative Endpoint & Exact Hostname Check)
+// 1-Second Web-to-Telegram Teacher Feedback Box v7.0 (Same-Origin Relative Endpoint & Touch-Safe Chips)
+import { svgIcon } from '../../core/icons.js';
 import { getActiveClass } from '../../core/roster-db.js';
 import { escHtml } from '../../core/safe-dom.js';
 
 const PILOT_CHIPS = [
-  '📊 File Excel eNetViet/CSDL trường tôi có cột khác...',
-  '🌸 Muốn thêm mẫu phiếu Chibi mới cho Lớp 2...',
-  '📱 Chỗ này bấm trên điện thoại cần gọn hơn...',
-  '❤️ Dùng thử cho Lớp 2 rất tiện, cô thích phần...',
+  'File Excel eNetViet/CSDL trường tôi có cột khác...',
+  'Muốn thêm mẫu phiếu Chibi mới cho Lớp 2...',
+  'Chỗ này bấm trên điện thoại cần gọn hơn...',
+  'Dùng thử cho Lớp 2 rất tiện, cô thích phần...',
 ];
 
 export function renderFeedbackBoxHtml() {
@@ -14,23 +15,23 @@ export function renderFeedbackBoxHtml() {
     <section class="zaui-card" id="edu-feedback-card">
       <div class="zaui-card-title">
         <span>3. Góp Ý Dùng Thử Cho Đội Phát Triển (1 chạm)</span>
-        <span style="font-size:12px;color:var(--teal-save);font-weight:600;">Ẩn danh & Bảo mật</span>
+        <span class="edu-stat-pill is-emerald">Ẩn danh & Bảo mật</span>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;">
-        ${PILOT_CHIPS.map((c) => `<button type="button" class="zaui-seg-pill" style="min-height:28px;padding:3px 9px;font-size:12px;" data-fb-chip="${escHtml(c)}">${escHtml(c)}</button>`).join('')}
+      <div class="edu-chip-row u-mb-12">
+        ${PILOT_CHIPS.map((c) => `<button type="button" class="edu-chip" data-fb-chip="${escHtml(c)}">${escHtml(c)}</button>`).join('')}
       </div>
       <div class="zaui-form-stack">
-        <input type="text" id="fb-hp-inp" autocomplete="off" tabindex="-1" style="display:none;" />
+        <input type="text" id="fb-hp-inp" autocomplete="off" tabindex="-1" aria-hidden="true" class="u-hidden" />
         <label class="zaui-field">
           <span class="zaui-label">Cô muốn chỉnh sửa gì để sát nhất với việc chủ nhiệm ở trường?</span>
-          <textarea id="fb-msg-inp" class="zaui-textarea" rows="3" maxlength="800" style="min-height:74px;" placeholder="Cô bấm chọn gợi ý bên trên hoặc gõ vài dòng góp ý thực tế nhé..."></textarea>
+          <textarea id="fb-msg-inp" class="zaui-textarea" rows="3" maxlength="800" placeholder="Cô bấm chọn gợi ý bên trên hoặc gõ vài dòng góp ý thực tế nhé..."></textarea>
         </label>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;">
-          <label class="zaui-field" style="flex:1;min-width:170px;">
+        <div class="u-flex-between">
+          <label class="zaui-field u-grow">
             <span class="zaui-label">Tên / Zalo của cô (tùy chọn)</span>
             <input id="fb-contact-inp" class="zaui-input" maxlength="80" placeholder="Không bắt buộc" />
           </label>
-          <button type="button" class="zaui-btn zaui-btn-primary" style="min-height:42px;" id="fb-send-btn">Gửi góp ý ngay</button>
+          <button type="button" class="zaui-btn zaui-btn-primary" id="fb-send-btn">${svgIcon('chat', 15)} Gửi góp ý ngay</button>
         </div>
       </div>
     </section>`;
@@ -78,7 +79,7 @@ export function bindFeedbackBoxEvents(container, showToast) {
     } catch (_) {
       showToast('Tạm chưa gửi được do mạng yếu — cô thử lại sau ít phút nhé!');
     } finally {
-      sendBtn.disabled = false; sendBtn.textContent = 'Gửi góp ý ngay';
+      sendBtn.disabled = false; sendBtn.innerHTML = `${svgIcon('chat', 15)} Gửi góp ý ngay`;
     }
   });
 }

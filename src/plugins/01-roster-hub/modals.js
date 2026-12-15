@@ -1,8 +1,8 @@
-// Student Profile Modal (Cubby Avatar, Nickname, MOET CSDL ID, eNetViet Parent Phone, Stars & Private Note)
+// Student Profile Modal v7.0 (Accessible Escape/Focus Dialog, Inputmode Hints, Tabular Numerals & Validation)
 import { normalizeExcelDob, normalizeVnPhone, sanitizeStudentV5Fields } from '../../core/grade2-tt27.js';
 import { svgIcon } from '../../core/icons.js';
 import { getActiveClass, mutateRoster } from '../../core/roster-db.js';
-import { escHtml } from '../../core/safe-dom.js';
+import { escHtml, wireDialogModal } from '../../core/safe-dom.js';
 import { CUBBY_AVATARS, pickNonDuplicateComment } from '../../core/seed-data.js';
 import { openSmartImportModal } from '../../core/staging-modal-ui.js';
 
@@ -10,7 +10,7 @@ export function openBulkPasteModal(onDone, showToast) {
   openSmartImportModal({ onCommitted: onDone, showToast });
 }
 
-export function openStudentEditModal(studentId, onDone) {
+export function openStudentEditModal(studentId, onDone, showToast) {
   const cls = getActiveClass();
   const existing = cls.students.find((s) => s.id === studentId);
   const isNew = !existing;
@@ -23,14 +23,14 @@ export function openStudentEditModal(studentId, onDone) {
   wrap.className = 'edu-modal-backdrop';
   wrap.innerHTML = `
     <div class="edu-modal-box">
-      <h3 class="zaui-card-title">${isNew ? 'Thêm Học Sinh Mới' : 'Hồ Sơ Học Sinh (Khớp eNetViet & CSDL)'}</h3>
+      <h2 class="zaui-card-title">${isNew ? 'Thêm Học Sinh Mới' : 'Hồ Sơ Học Sinh (Khớp eNetViet & CSDL)'}</h2>
       <div class="zaui-form-stack">
-        <div style="display:grid;grid-template-columns:1.4fr 0.8fr 0.7fr;gap:8px;">
+        <div class="u-grid-3">
           <label class="zaui-field"><span class="zaui-label">Họ và tên học sinh *</span>
-            <input id="st-edit-name" class="zaui-input" value="${escHtml(init.name)}" placeholder="Nguyễn Minh Anh" />
+            <input id="st-edit-name" class="zaui-input" autocomplete="off" value="${escHtml(init.name)}" placeholder="Nguyễn Minh Anh…" />
           </label>
           <label class="zaui-field"><span class="zaui-label">Tên ở nhà</span>
-            <input id="st-edit-nick" class="zaui-input" value="${escHtml(init.nickname || '')}" placeholder="Bống" />
+            <input id="st-edit-nick" class="zaui-input" autocomplete="off" value="${escHtml(init.nickname || '')}" placeholder="Bống…" />
           </label>
           <label class="zaui-field"><span class="zaui-label">Ký hiệu</span>
             <select id="st-edit-av" class="zaui-select">
@@ -38,9 +38,9 @@ export function openStudentEditModal(studentId, onDone) {
             </select>
           </label>
         </div>
-        <div style="display:grid;grid-template-columns:1.1fr 0.9fr 0.8fr 0.8fr;gap:8px;">
-          <label class="zaui-field"><span class="zaui-label">Ngày sinh (dd/mm/yyyy)</span>
-            <input id="st-edit-dob" class="zaui-input" value="${escHtml(init.dob || '')}" placeholder="15/12/2019" />
+        <div class="u-grid-4">
+          <label class="zaui-field"><span class="zaui-label">Ngày sinh</span>
+            <input id="st-edit-dob" class="zaui-input u-tabular" autocomplete="off" value="${escHtml(init.dob || '')}" placeholder="15/12/2019" />
           </label>
           <label class="zaui-field"><span class="zaui-label">Giới tính</span>
             <select id="st-edit-gender" class="zaui-select">
@@ -53,35 +53,35 @@ export function openStudentEditModal(studentId, onDone) {
               ${[1, 2, 3, 4].map((g) => `<option value="${g}" ${(init.groupNo || 1) === g ? 'selected' : ''}>Tổ ${g}</option>`).join('')}
             </select>
           </label>
-          <label class="zaui-field"><span class="zaui-label">Sao (★)</span>
-            <input type="number" min="0" id="st-edit-stars" class="zaui-input" value="${init.stars || 0}" />
+          <label class="zaui-field"><span class="zaui-label">Sao thi đua</span>
+            <input type="number" min="0" id="st-edit-stars" class="zaui-input u-tabular" value="${init.stars || 0}" />
           </label>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="u-grid-2">
           <label class="zaui-field"><span class="zaui-label">Mã định danh Bộ GD&ĐT (CSDL)</span>
-            <input id="st-edit-moet" class="zaui-input" value="${escHtml(init.moetId || '')}" placeholder="012019001581" />
+            <input id="st-edit-moet" class="zaui-input u-tabular" inputmode="numeric" autocomplete="off" value="${escHtml(init.moetId || '')}" placeholder="012019001581…" />
           </label>
           <label class="zaui-field"><span class="zaui-label">SĐT nhận tin eNetViet</span>
-            <input id="st-edit-phone" class="zaui-input" value="${escHtml(init.parentPhone || '')}" placeholder="0912345678" />
+            <input id="st-edit-phone" class="zaui-input u-tabular" type="tel" inputmode="tel" autocomplete="off" value="${escHtml(init.parentPhone || '')}" placeholder="0912345678…" />
           </label>
         </div>
         <label class="zaui-field"><span class="zaui-label">Tên gợi nhớ Zalo Phụ huynh</span>
-          <input id="st-edit-zalo" class="zaui-input" value="${escHtml(init.parentZalo || '')}" placeholder="Mẹ Bắp / Anh Tuấn (Bố Bách)" />
+          <input id="st-edit-zalo" class="zaui-input" autocomplete="off" value="${escHtml(init.parentZalo || '')}" placeholder="Mẹ Bắp / Anh Tuấn (Bố Bách)…" />
         </label>
-        <label class="zaui-field" style="background:#fffbeb;border:1px solid #fde68a;padding:10px;border-radius:11px;">
-          <span class="zaui-label" style="color:#92400e;">🔒 Ghi chú riêng của cô (KHÔNG BAO GIỜ hiện lên phiếu phụ huynh & Excel)</span>
-          <input id="st-edit-note" class="zaui-input" value="${escHtml(init.privateNote || '')}" placeholder="Dị ứng thực phẩm, thị lực, tâm lý, chỗ ngồi..." />
+        <label class="zaui-field edu-callout edu-callout-amber">
+          <span class="zaui-label">${svgIcon('lock', 14)} Ghi chú riêng của cô (Không bao giờ hiện lên phiếu phụ huynh & Excel)</span>
+          <input id="st-edit-note" class="zaui-input" autocomplete="off" value="${escHtml(init.privateNote || '')}" placeholder="Dị ứng thực phẩm, thị lực, tâm lý, chỗ ngồi…" />
         </label>
       </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px;">
-        <div>${!isNew ? `<button type="button" class="zaui-btn zaui-btn-sm" id="st-delete-btn" style="color:var(--danger-red);border-color:#fecaca;background:var(--danger-soft);">${svgIcon('trash', 14)} Xóa khỏi lớp</button>` : ''}</div>
-        <div style="display:flex;gap:8px;">
+      <div class="u-flex-between u-mt-12">
+        <div>${!isNew ? `<button type="button" class="zaui-btn zaui-btn-sm zaui-btn-danger" id="st-delete-btn">${svgIcon('trash', 14)} Xóa khỏi lớp</button>` : ''}</div>
+        <div class="u-flex-wrap">
           <button type="button" class="zaui-btn" data-close-modal="1">Đóng</button>
           <button type="button" class="zaui-btn zaui-btn-primary" id="st-save-btn">Lưu thông tin</button>
         </div>
       </div>
     </div>`;
-  const close = () => wrap.remove();
+  const close = wireDialogModal(wrap);
   wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-close-modal]')) close(); });
 
   if (!isNew) {
@@ -95,8 +95,13 @@ export function openStudentEditModal(studentId, onDone) {
   }
 
   wrap.querySelector('#st-save-btn').addEventListener('click', () => {
-    const name = wrap.querySelector('#st-edit-name').value.trim();
-    if (!name) return;
+    const nameEl = wrap.querySelector('#st-edit-name'), name = nameEl.value.trim();
+    if (!name) {
+      nameEl.setAttribute('aria-invalid', 'true');
+      nameEl.focus();
+      showToast?.('Cô vui lòng nhập Họ và tên học sinh nhé!');
+      return;
+    }
     const patch = {
       name,
       nickname: wrap.querySelector('#st-edit-nick').value.trim(),

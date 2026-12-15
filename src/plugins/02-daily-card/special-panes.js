@@ -1,4 +1,4 @@
-// Special Kawaii Chibi Form Panes & Canvas Drivers: 2-Session Timetable / 4-Meal Menu, Holiday Calendar & Monthly Birthdays
+// Special Kawaii Chibi Form Panes & Canvas Drivers v7.0: Timetable / 4-Meal Menu, Holiday Calendar & Monthly Birthdays
 import { renderBirthdayMonthCard, renderGridScheduleCard, renderHolidayCalendarCard } from '../../core/chibi-special.js';
 import { escHtml } from '../../core/safe-dom.js';
 
@@ -43,9 +43,9 @@ export function renderSpecialEditorHtml(cardKind, cls, state) {
     const isMn = cls.level === 'mamnon';
     return isMn
       ? `<div class="zaui-form-stack">
-           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-             <button type="button" class="zaui-btn zaui-btn-sm" data-menu-season="mamnon_winter">🍲 Mẫu thực đơn Mùa Lạnh</button>
-             <button type="button" class="zaui-btn zaui-btn-sm" data-menu-season="mamnon_summer">🍉 Mẫu thực đơn Mùa Mát</button>
+           <div class="edu-chip-row">
+             <button type="button" class="edu-chip" data-menu-season="mamnon_winter">Mẫu thực đơn Mùa Lạnh</button>
+             <button type="button" class="edu-chip" data-menu-season="mamnon_summer">Mẫu thực đơn Mùa Mát</button>
            </div>
            <label class="zaui-field"><span class="zaui-label">Tiêu đề phụ (Tuần / Tháng)</span>
              <input id="sp-sched-sub" class="zaui-input" value="${escHtml(state.schedSub)}" />
@@ -55,13 +55,13 @@ export function renderSpecialEditorHtml(cardKind, cls, state) {
            </label>
          </div>`
       : `<div class="zaui-form-stack">
-           <label class="zaui-field"><span class="zaui-label">Tiêu đề phụ (Áp dụng từ tuần...)</span>
+           <label class="zaui-field"><span class="zaui-label">Tiêu đề phụ (Áp dụng từ tuần…)</span>
              <input id="sp-sched-sub" class="zaui-input" value="${escHtml(state.schedSub)}" />
            </label>
-           <label class="zaui-field"><span class="zaui-label">Buổi Sáng (5 dòng = Tiết 1..5, ngăn cách Thứ 2..Thứ 6 bằng dấu |)</span>
+           <label class="zaui-field"><span class="zaui-label">Buổi Sáng (5 dòng = Tiết 1–5, ngăn cách Thứ 2–Thứ 6 bằng dấu |)</span>
              <textarea id="sp-tkb-am" class="zaui-textarea" rows="5">${escHtml(state.tkbAm)}</textarea>
            </label>
-           <label class="zaui-field"><span class="zaui-label">Buổi Chiều (3–4 dòng = Tiết 1..4, ngăn cách bằng dấu |)</span>
+           <label class="zaui-field"><span class="zaui-label">Buổi Chiều (3–4 dòng = Tiết 1–4, ngăn cách bằng dấu |)</span>
              <textarea id="sp-tkb-pm" class="zaui-textarea" rows="3">${escHtml(state.tkbPm)}</textarea>
            </label>
          </div>`;
@@ -69,17 +69,17 @@ export function renderSpecialEditorHtml(cardKind, cls, state) {
 
   if (cardKind === 'holiday') {
     return `<div class="zaui-form-stack">
-      <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        ${Object.entries(HOLIDAY_PRESETS).map(([k, v]) => `<button type="button" class="zaui-seg-pill" style="min-height:30px;padding:4px 10px;font-size:12px;" data-hol-pre="${k}">${escHtml(v.label)}</button>`).join('')}
+      <div class="edu-chip-row">
+        ${Object.entries(HOLIDAY_PRESETS).map(([k, v]) => `<button type="button" class="edu-chip" data-hol-pre="${k}">${escHtml(v.label)}</button>`).join('')}
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div class="u-grid-2">
         <label class="zaui-field"><span class="zaui-label">Tên dịp nghỉ / Sự kiện</span><input id="hol-badge" class="zaui-input" value="${escHtml(state.holBadge)}" /></label>
         <label class="zaui-field"><span class="zaui-label">Tháng / Năm</span><input type="month" id="hol-ym" class="zaui-input" value="${escHtml(state.holYm)}" /></label>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+      <div class="u-grid-3">
         <label class="zaui-field"><span class="zaui-label">Nghỉ từ ngày</span><input type="number" min="1" max="31" id="hol-s" class="zaui-input" value="${state.holStart}" /></label>
         <label class="zaui-field"><span class="zaui-label">Đến hết ngày</span><input type="number" min="1" max="31" id="hol-e" class="zaui-input" value="${state.holEnd}" /></label>
-        <label class="zaui-field"><span class="zaui-label">Đi học lại (★)</span><input type="number" min="1" max="31" id="hol-b" class="zaui-input" value="${state.holBack}" /></label>
+        <label class="zaui-field"><span class="zaui-label">Đi học trở lại</span><input type="number" min="1" max="31" id="hol-b" class="zaui-input" value="${state.holBack}" /></label>
       </div>
       <label class="zaui-field"><span class="zaui-label">3 khung đám mây dặn dò phụ huynh (Mỗi dòng 1 khung)</span>
         <textarea id="hol-notes" class="zaui-textarea" rows="4">${escHtml(state.holNotes)}</textarea>
@@ -96,8 +96,8 @@ export function renderSpecialEditorHtml(cardKind, cls, state) {
     <label class="zaui-field"><span class="zaui-label">Câu chúc mừng sinh nhật cuối thiệp</span>
       <input id="bday-wish" class="zaui-input" value="${escHtml(state.bdayWish)}" />
     </label>
-    <div style="background:#fff0f6;border:1px solid #fbcfe8;border-radius:11px;padding:10px 12px;font-size:13px;color:#9d174d;">
-      💡 Hệ thống tự lọc các bé có ngày sinh thuộc <b>Tháng ${state.bdayMonth}</b> trong mục <b>Lớp Của Cô</b> để ghép Ký hiệu riêng + Tên bé lên thiệp!
+    <div class="edu-callout edu-callout-rose">
+      Hệ thống tự lọc các bé có ngày sinh thuộc <b>Tháng ${state.bdayMonth}</b> trong mục <b>Lớp Của Cô</b> để ghép Ký hiệu riêng + Tên bé lên thiệp!
     </div>
   </div>`;
 }
@@ -147,6 +147,6 @@ export function drawSpecialCardToCanvas(canvas, cardKind, cls, state) {
   const kids = cls.students.filter((s) => {
     const m = String(s.dob || '').match(/^\d{1,2}[\/\-.](\d{1,2})/);
     return m && Number(m[1]) === Number(state.bdayMonth);
-  }).map((s) => ({ name: s.nickname ? `${s.name} (${s.nickname})` : s.name, dob: s.dob, avatar: s.avatar || '🎂' }));
+  }).map((s) => ({ name: s.nickname ? `${s.name} (${s.nickname})` : s.name, dob: s.dob, avatar: s.avatar || '★' }));
   renderBirthdayMonthCard(canvas, { chibiTheme, month: state.bdayMonth, className: cls.className, teacherName: cls.teacherName, kids, wishText: state.bdayWish });
 }

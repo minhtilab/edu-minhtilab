@@ -1,4 +1,5 @@
-// 55-Inch Classroom TV Interactive View: Duck Race Caller, 6 Mystery Gift Boxes, Signal Timer & 4-Team Scoreboard
+// 55-Inch Classroom TV Interactive View v7.0: Clean Semantic Tokens, Accessible Team Controls & Cohesive SVG Icons
+import { svgIcon } from '../../core/icons.js';
 import { getActiveClass, getTodayIso, isAbsentOnDate, mutateRoster } from '../../core/roster-db.js';
 import { CLASS_SIGNALS, parseCustomQuizBoxes, playTvChime, renderTvModeBodyHtml } from './tv-games.js';
 
@@ -80,8 +81,7 @@ export function mount(container, { showToast }) {
         const bar = container.querySelector('#tv-noise-bar'), badge = container.querySelector('#tv-noise-lbl');
         if (bar && badge) {
           bar.style.width = `${noiseDb}%`;
-          bar.style.background = noiseDb < 38 ? '#16a34a' : noiseDb < 68 ? '#f59e0b' : '#e11d48';
-          badge.textContent = noiseDb < 38 ? `🌟 Lớp rất trật tự (${quietStars} Sao yên lặng)` : noiseDb < 68 ? '🌼 Hơi rì rầm rồi nhé...' : '🔔 Cô mời cả lớp giữ trật tự nào!';
+          badge.textContent = noiseDb < 38 ? `Lớp rất trật tự (${quietStars} Sao yên lặng)` : noiseDb < 68 ? 'Hơi rì rầm rồi nhé…' : 'Cô mời cả lớp giữ trật tự nào!';
         }
         micRaf = requestAnimationFrame(loop);
       };
@@ -99,28 +99,28 @@ export function mount(container, { showToast }) {
     const boxes = parseCustomQuizBoxes(quizKey === 'custom' ? cls.quizCustomRaw : '', quizKey === 'custom' ? 'tieuhoc_toan' : quizKey);
 
     container.innerHTML = `
-      <section class="zaui-card" data-webmcp-tool="run_classroom_tv_interactive_tools" style="background:linear-gradient(135deg,#eff6ff 0%,#fdf2f8 100%);border-color:#93c5fd;">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+      <section class="zaui-card" data-webmcp-tool="run_classroom_tv_interactive_tools">
+        <div class="u-flex-between u-mb-12">
           <div class="zaui-seg-row">
-            <button type="button" class="zaui-seg-pill ${tvMode === 'duck' ? 'is-active' : ''}" data-tvm="duck">🦆 1. Đua Vịt Gọi Tên (${present.length} bé có mặt)</button>
-            <button type="button" class="zaui-seg-pill ${tvMode === 'gift' ? 'is-active' : ''}" data-tvm="gift">🎁 2. Hộp Quà Bí Mật (6 ô)</button>
-            <button type="button" class="zaui-seg-pill ${tvMode === 'signal' ? 'is-active' : ''}" data-tvm="signal">🤫 3. Đèn Trật Tự & Đồng Hồ TV</button>
+            <button type="button" class="zaui-seg-pill ${tvMode === 'duck' ? 'is-active' : ''}" data-tvm="duck">${svgIcon('shuffle', 15)} Đua Vịt Gọi Tên (${present.length} bé)</button>
+            <button type="button" class="zaui-seg-pill ${tvMode === 'gift' ? 'is-active' : ''}" data-tvm="gift">${svgIcon('gift', 15)} Hộp Quà Bí Mật (6 ô)</button>
+            <button type="button" class="zaui-seg-pill ${tvMode === 'signal' ? 'is-active' : ''}" data-tvm="signal">${svgIcon('clock', 15)} Đèn Trật Tự & Đồng Hồ TV</button>
           </div>
-          <div style="display:flex;gap:6px;">
-            <button type="button" class="zaui-btn zaui-btn-sm" id="tv-mute-btn">${soundMuted ? '🔇 Đang tắt tiếng' : '🔊 Chuông vui'}</button>
-            <button type="button" class="zaui-btn zaui-btn-sm" id="tv-fs-btn">⛶ Toàn màn hình TV</button>
+          <div class="u-flex-wrap">
+            <button type="button" class="zaui-btn zaui-btn-sm" id="tv-mute-btn">${svgIcon(soundMuted ? 'mute' : 'volume', 15)} ${soundMuted ? 'Đang tắt tiếng' : 'Chuông vui'}</button>
+            <button type="button" class="zaui-btn zaui-btn-sm" id="tv-fs-btn">${svgIcon('maximize', 15)} Toàn màn hình TV</button>
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+        <div class="edu-tv-team-grid">
           ${teams.map((sc, i) => `
-            <div style="background:#fff;border:1.5px solid #bfdbfe;border-radius:12px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <div class="edu-tv-team-card">
               <div>
-                <div style="font-size:11.5px;font-weight:700;color:#1d4ed8;">🏆 TỔ ${i + 1}</div>
-                <div style="font-size:21px;font-weight:800;color:#0f172a;">${sc} <span style="font-size:12px;font-weight:600;color:#64748b;">điểm</span></div>
+                <div class="u-text-accent">TỔ ${i + 1}</div>
+                <div class="edu-tv-team-score">${sc} <span class="u-text-muted">điểm</span></div>
               </div>
-              <div style="display:flex;gap:4px;">
-                <button type="button" class="zaui-btn zaui-btn-sm" style="min-height:32px;padding:2px 8px;" data-team-dec="${i}">−</button>
-                <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary" style="min-height:32px;padding:2px 9px;" data-team-inc="${i}">+1</button>
+              <div class="u-flex-actions">
+                <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-icon" aria-label="Trừ 1 điểm Tổ ${i + 1}" data-team-dec="${i}">−</button>
+                <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary" aria-label="Cộng 1 điểm Tổ ${i + 1}" data-team-inc="${i}">+1</button>
               </div>
             </div>`).join('')}
         </div>
@@ -136,35 +136,28 @@ export function mount(container, { showToast }) {
     container.querySelectorAll('[data-team-inc]').forEach((b) => b.addEventListener('click', () => addTeamPts(Number(b.dataset.teamInc), 1)));
     container.querySelectorAll('[data-team-dec]').forEach((b) => b.addEventListener('click', () => addTeamPts(Number(b.dataset.teamDec), -1)));
 
-    const goBtn = container.querySelector('#duck-go-btn');
-    if (goBtn) goBtn.addEventListener('click', () => startDuckRace(present));
-    const rstBtn = container.querySelector('#duck-reset-btn');
-    if (rstBtn) rstBtn.addEventListener('click', () => { calledIds.clear(); raceWinner = null; duckProgress = []; render(); });
-    const starBtn = container.querySelector('#duck-star-btn');
-    if (starBtn && raceWinner) starBtn.addEventListener('click', () => {
-      mutateRoster((st) => {
-        const s = st.classes.find((x) => x.id === st.activeClassId).students.find((x) => x.id === raceWinner.id);
-        if (s) s.stars = (s.stars || 0) + 1;
+    container.querySelector('#duck-go-btn')?.addEventListener('click', () => startDuckRace(present));
+    container.querySelector('#duck-reset-btn')?.addEventListener('click', () => { calledIds.clear(); raceWinner = null; duckProgress = []; render(); });
+    if (raceWinner) {
+      container.querySelector('#duck-star-btn')?.addEventListener('click', () => {
+        mutateRoster((st) => {
+          const s = st.classes.find((x) => x.id === st.activeClassId).students.find((x) => x.id === raceWinner.id);
+          if (s) s.stars = (s.stars || 0) + 1;
+        });
+        playTvChime('win', soundMuted); showToast(`Đã thưởng +1 Sao cho ${raceWinner.name}!`); render();
       });
-      playTvChime('win', soundMuted); showToast(`Đã thưởng +1 Sao cho ${raceWinner.name}!`); render();
-    });
+    }
 
-    const qSel = container.querySelector('#tv-quiz-sel');
-    if (qSel) qSel.addEventListener('change', (e) => { quizKey = e.target.value; openedBoxes.clear(); activeBoxIdx = null; showCustomEditor = quizKey === 'custom'; render(); });
-    const edBtn = container.querySelector('#tv-edit-quiz-btn');
-    if (edBtn) edBtn.addEventListener('click', () => { showCustomEditor = !showCustomEditor; quizKey = 'custom'; render(); });
-    const rawInp = container.querySelector('#tv-custom-raw');
-    if (rawInp) rawInp.addEventListener('input', (e) => mutateRoster((st) => { st.classes.find((x) => x.id === st.activeClassId).quizCustomRaw = e.target.value; }));
-    const rstGift = container.querySelector('#tv-reset-gift-btn');
-    if (rstGift) rstGift.addEventListener('click', () => { openedBoxes.clear(); activeBoxIdx = null; revealAns = false; render(); });
+    container.querySelector('#tv-quiz-sel')?.addEventListener('change', (e) => { quizKey = e.target.value; openedBoxes.clear(); activeBoxIdx = null; showCustomEditor = quizKey === 'custom'; render(); });
+    container.querySelector('#tv-edit-quiz-btn')?.addEventListener('click', () => { showCustomEditor = !showCustomEditor; quizKey = 'custom'; render(); });
+    container.querySelector('#tv-custom-raw')?.addEventListener('input', (e) => mutateRoster((st) => { st.classes.find((x) => x.id === st.activeClassId).quizCustomRaw = e.target.value; }));
+    container.querySelector('#tv-reset-gift-btn')?.addEventListener('click', () => { openedBoxes.clear(); activeBoxIdx = null; revealAns = false; render(); });
     container.querySelectorAll('[data-open-box]').forEach((b) => b.addEventListener('click', () => {
       activeBoxIdx = Number(b.dataset.openBox); openedBoxes.add(activeBoxIdx); revealAns = Boolean(boxes[activeBoxIdx]?.lucky);
       playTvChime('tick', soundMuted); render();
     }));
-    const ansBtn = container.querySelector('#tv-show-ans');
-    if (ansBtn) ansBtn.addEventListener('click', () => { revealAns = true; playTvChime('win', soundMuted); render(); });
-    const clsBox = container.querySelector('#tv-close-box');
-    if (clsBox) clsBox.addEventListener('click', () => { activeBoxIdx = null; render(); });
+    container.querySelector('#tv-show-ans')?.addEventListener('click', () => { revealAns = true; playTvChime('win', soundMuted); render(); });
+    container.querySelector('#tv-close-box')?.addEventListener('click', () => { activeBoxIdx = null; render(); });
     container.querySelectorAll('[data-gift-award]').forEach((b) => b.addEventListener('click', () => {
       const pts = boxes[activeBoxIdx]?.lucky ? 2 : 1;
       addTeamPts(Number(b.dataset.giftAward), pts);
@@ -178,8 +171,7 @@ export function mount(container, { showToast }) {
       if (timerId) { clearInterval(timerId); timerId = null; }
       remainSec = Number(b.dataset.setMin) * 60; render();
     }));
-    const tglBtn = container.querySelector('#tv-timer-toggle');
-    if (tglBtn) tglBtn.addEventListener('click', () => {
+    container.querySelector('#tv-timer-toggle')?.addEventListener('click', () => {
       if (timerId) { clearInterval(timerId); timerId = null; render(); return; }
       timerId = setInterval(() => {
         if (!document.body.contains(container)) { stopTimersAndMic(); return; }
@@ -190,8 +182,7 @@ export function mount(container, { showToast }) {
       }, 1000);
       render();
     });
-    const micBtn = container.querySelector('#tv-mic-btn');
-    if (micBtn) micBtn.addEventListener('click', toggleMicMeter);
+    container.querySelector('#tv-mic-btn')?.addEventListener('click', toggleMicMeter);
   }
 
   window.addEventListener('pagehide', stopTimersAndMic, { once: true });

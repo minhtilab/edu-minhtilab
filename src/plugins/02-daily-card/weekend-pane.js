@@ -1,4 +1,4 @@
-// Standalone Weekend Homework Card Form, SGK Grade-2 / Preschool Templates & Canvas Driver (v6.2)
+// Standalone Weekend Homework Card Form, SGK Grade-2 / Preschool Templates & Canvas Driver v7.0
 import { renderWeekendKawaiiCard } from '../../core/chibi-weekend.js';
 import { escHtml } from '../../core/safe-dom.js';
 
@@ -46,7 +46,7 @@ export const WEEKEND_TEMPLATES = {
   },
   mamnon: {
     mn_routine: {
-      label: '🧸 Rèn nề nếp cuối tuần',
+      label: 'Rèn nề nếp cuối tuần',
       signTop: 'Nhắn gửi', signBottom: 'Cuối tuần', prepTitle: 'Chuẩn bị sáng Thứ Hai:',
       tasks: [
         'Khuyến khích bé tự xúc ăn gọn gàng và uống đủ sữa tươi tại nhà.',
@@ -59,7 +59,7 @@ export const WEEKEND_TEMPLATES = {
       ],
     },
     mn_health: {
-      label: '🌡️ Giữ ấm & Dinh dưỡng',
+      label: 'Giữ ấm & Dinh dưỡng',
       signTop: 'Chăm sóc', signBottom: 'Cuối tuần', prepTitle: 'Chuẩn bị sáng Thứ Hai:',
       tasks: [
         'Giữ ấm cổ, bàn chân và cho bé uống nước ấm khi trời chuyển lạnh.',
@@ -89,19 +89,15 @@ export function getInitialWeekendFields(cls) {
 
 export function stripBulletPrefix(line = '') {
   return String(line)
-    .replace(/^(?:(?:[-•*+★☆⭐✅☑✓☐]|\[[xX✓\s]\])\s*)+/u, '')
+    .replace(/^(?:(?:[-•*+\u2605\u2606\u2b50\u2705\u2611\u2713\u2610]|\[[xX\u2713\s]\])\s*)+/u, '')
     .replace(/^\d+[.)]\s*/, '')
     .trim();
 }
 
 export function renderWeekendTemplateChipsHtml(cls) {
-  if (cls.level === 'mamnon') {
-    return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">
-      ${Object.entries(WEEKEND_TEMPLATES.mamnon).map(([k, v]) => `<button type="button" class="zaui-seg-pill" style="min-height:30px;padding:4px 10px;font-size:12px;" data-wk-tpl="${k}">${escHtml(v.label)}</button>`).join('')}
-    </div>`;
-  }
-  return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">
-    ${Object.entries(WEEKEND_TEMPLATES.tieuhoc).map(([k, v]) => `<button type="button" class="zaui-seg-pill ${cls.textbook === k ? 'is-active' : ''}" style="min-height:30px;padding:4px 10px;font-size:12px;" data-wk-tpl="${k}">${escHtml(v.label)}</button>`).join('')}
+  const pool = cls.level === 'mamnon' ? WEEKEND_TEMPLATES.mamnon : WEEKEND_TEMPLATES.tieuhoc;
+  return `<div class="edu-chip-row u-mt-12">
+    ${Object.entries(pool).map(([k, v]) => `<button type="button" class="edu-chip ${cls.level !== 'mamnon' && cls.textbook === k ? 'is-active' : ''}" data-wk-tpl="${k}">${escHtml(v.label)}</button>`).join('')}
   </div>`;
 }
 
@@ -110,25 +106,25 @@ export function renderWeekendEditorHtml(cls, state, ingestToolbarHtml) {
   return `
     ${ingestToolbarHtml}
     <div class="zaui-form-stack">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div class="u-grid-2">
         <label class="zaui-field"><span class="zaui-label">Bảng gỗ dòng trên (chữ xanh)</span>
-          <input id="wk-top" class="zaui-input" value="${escHtml(state.wkSignTop)}" placeholder="Dặn dò" />
+          <input id="wk-top" class="zaui-input" value="${escHtml(state.wkSignTop)}" placeholder="Dặn dò…" />
         </label>
         <label class="zaui-field"><span class="zaui-label">Bảng gỗ dòng dưới (chữ hồng)</span>
-          <input id="wk-bot" class="zaui-input" value="${escHtml(state.wkSignBottom)}" placeholder="Cuối tuần" />
+          <input id="wk-bot" class="zaui-input" value="${escHtml(state.wkSignBottom)}" placeholder="Cuối tuần…" />
         </label>
       </div>
       <label class="zaui-field">
-        <span class="zaui-label">${isMn ? '✅ Phần 1 — Rèn nề nếp & Vui chơi cuối tuần (Mỗi dòng 1 ô tích [✓])' : '✅ Phần 1 — Bài tập hoàn thành cuối tuần (Mỗi dòng 1 khung ô tích [✓])'}</span>
+        <span class="zaui-label">${isMn ? 'Phần 1 — Rèn nề nếp & Vui chơi cuối tuần (Mỗi dòng 1 ô tích)' : 'Phần 1 — Bài tập hoàn thành cuối tuần (Mỗi dòng 1 khung ô tích)'}</span>
         <textarea id="wk-tasks" class="zaui-textarea" rows="4">${escHtml(state.wkTasksRaw)}</textarea>
       </label>
-      <div style="background:#fffbeb;border:1.5px dashed #f59e0b;border-radius:12px;padding:10px;">
-        <label class="zaui-field" style="margin-bottom:8px;">
-          <span class="zaui-label" style="color:#b45309;">♥ Tiêu đề khung đám mây chuẩn bị tuần tới (Xoá trắng ô dưới nếu muốn ẩn khung này)</span>
+      <div class="edu-callout edu-callout-amber zaui-form-stack">
+        <label class="zaui-field">
+          <span class="zaui-label">Tiêu đề khung đám mây chuẩn bị tuần tới (Xoá trắng ô dưới nếu muốn ẩn khung này)</span>
           <input id="wk-prep-title" class="zaui-input" value="${escHtml(state.wkPrepTitle)}" placeholder="Chuẩn bị bài mới:" />
         </label>
         <label class="zaui-field">
-          <span class="zaui-label" style="color:#b45309;">${isMn ? '⭐ Phần 2 — Chuẩn bị ba lô sáng Thứ Hai (Mỗi dòng 1 mục ngôi sao ★)' : '⭐ Phần 2 — Chuẩn bị bài mới tuần tới (Mỗi dòng 1 mục ngôi sao ★ • Chữ trong “ngoặc kép” tự tô hồng)'}</span>
+          <span class="zaui-label">${isMn ? 'Phần 2 — Chuẩn bị ba lô sáng Thứ Hai' : 'Phần 2 — Chuẩn bị bài mới tuần tới (Chữ trong “ngoặc kép” tự tô nổi bật)'}</span>
           <textarea id="wk-prep" class="zaui-textarea" rows="4">${escHtml(state.wkPrepRaw)}</textarea>
         </label>
       </div>
