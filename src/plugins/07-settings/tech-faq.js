@@ -69,5 +69,9 @@ export function renderTechFaqSectionHtml() {
           100% hồ sơ, điểm số và ghi chú riêng nằm trong trình duyệt máy cô (0% lưu máy chủ). Gói <code>So_Lop_*.json</code> và gói <code>Nhom_Hoc_Them_*.json</code> được tách kho độc lập 100%, không bao giờ ghi đè chéo nhau.
         </div>
       </div>
+      <div class="u-flex-between u-pt-divider">
+        <span class="u-text-muted">Tài liệu kiến trúc kỹ thuật &amp; kiểm chứng bảo mật tiếng Anh (dành cho quản trị CNTT / đối tác quốc tế):</span>
+        <a href="/en/" class="zaui-btn zaui-btn-sm">${svgIcon('book', 14)} Docs EN (English Spec)</a>
+      </div>
     </section>`;
 }

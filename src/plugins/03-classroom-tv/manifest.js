@@ -1,5 +1,6 @@
 export default {
   id: 'classroom-tv',
+  hash: 'tv',
   order: 3,
   icon: 'tv',
   category: 'classroom-tv',

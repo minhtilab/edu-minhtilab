@@ -1,5 +1,6 @@
 export default {
   id: 'daily-card',
+  hash: 'zalo',
   order: 2,
   icon: 'megaphone',
   category: 'daily',

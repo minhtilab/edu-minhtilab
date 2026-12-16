@@ -39,7 +39,7 @@ assert.ok(wranglerCfg.includes('"workers_dev": false') && wranglerCfg.includes('
 
 // 2. [F-3f6ee4677b, P2/F-3cbc42fc24, P3/F-1c9b3be4ec] SW Cache v7.1.2 Normalization & Verified SHA-384 SRI Hashes
 const swCode = fs.readFileSync('public/sw.js', 'utf8');
-assert.ok(swCode.includes("CACHE_NAME = 'edu-minhtilab-v7.1.7'"));
+assert.ok(swCode.includes("CACHE_NAME = 'edu-minhtilab-v7.1.8'"));
 assert.ok(!swCode.includes("'/index.html'") && swCode.includes('response.redirected') && swCode.includes('stripRedirect'));
 assert.ok(!swCode.includes('cdn.jsdelivr.net') && swCode.includes('const cleanKey = `${url.origin}${url.pathname}`') && swCode.includes('MAX_DYNAMIC_ENTRIES'));
 assert.equal(fs.readFileSync('src/main.js', 'utf8').includes('controllerchange'), false);

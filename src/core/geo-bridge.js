@@ -1,11 +1,88 @@
-// Bilingual SSG Hydration Bridge, iOS/WKWebView Loop-Free SW Registration & Tab-Preserving Chunk Recovery v7.1.6
+// Bilingual SSG Hydration Bridge, URL #hash + sessionStorage + History Sync, Loop-Free SW & Chunk Recovery v7.1.8
 import { svgIcon } from './icons.js';
 import { escHtml } from './safe-dom.js';
 
 const CHUNK_RELOAD_TS_KEY = 'edu_chunk_reload_ts';
 const RESUME_TAB_KEY = 'edu_resume_tab';
+const ACTIVE_TAB_KEY = 'edu_active_tab';
 const CHUNK_RELOAD_COOLDOWN_MS = 60_000;
 let memReloadAttempted = false;
+
+export function findPluginByToken(plugins, rawToken = '') {
+  const tok = String(rawToken ?? '').replace(/^#+/, '').trim().toLowerCase();
+  if (!tok || !Array.isArray(plugins)) return null;
+  const compact = tok.replace(/-/g, '');
+  return (
+    plugins.find(
+      (p) =>
+        p &&
+        (p.id === tok ||
+          p.hash === tok ||
+          (typeof p.hash === 'string' && p.hash.replace(/-/g, '') === compact))
+    ) || null
+  );
+}
+
+export function persistActiveTab(tabId, storage = globalThis.sessionStorage) {
+  if (!tabId) return;
+  try { storage?.setItem(ACTIVE_TAB_KEY, String(tabId)); } catch (_) {}
+}
+
+export function readStoredActiveTab(plugins, storage = globalThis.sessionStorage) {
+  try {
+    const raw = storage?.getItem(ACTIVE_TAB_KEY);
+    return findPluginByToken(plugins, raw)?.id || null;
+  } catch (_) {
+    return null;
+  }
+}
+
+export function buildTabHash(plugin, plugins, pathname = '/') {
+  if (!plugin) return '';
+  const defaultId = plugins?.[0]?.id || 'roster-hub';
+  const isRootPath = pathname === '/' || pathname === '/index.html' || /^\/vi\/?(?:index\.html)?$/.test(pathname);
+  if (plugin.id === defaultId && isRootPath) return '';
+  return `#${plugin.hash || plugin.id}`;
+}
+
+export function syncTabHistory(plugin, plugins, opts = {}) {
+  const win = 'win' in opts ? opts.win : globalThis.window;
+  if (!plugin || !win?.history || !win?.location) return;
+  const loc = win.location;
+  const pathname = String(loc.pathname || '/');
+  if (/^\/en(?:\/|$)/.test(pathname)) return;
+  const nextHash = buildTabHash(plugin, plugins, pathname);
+  const nextUrl = `${pathname}${loc.search || ''}${nextHash}`;
+  const curState = win.history.state && typeof win.history.state === 'object' ? win.history.state : {};
+  const sameEntry = curState.eduTabId === plugin.id && String(loc.hash || '') === nextHash;
+  const method = opts.replace || sameEntry ? 'replaceState' : 'pushState';
+  try {
+    win.history[method]({ ...curState, eduTabId: plugin.id }, '', nextUrl);
+  } catch (_) {}
+}
+
+export function resolveTabFromHistoryEvent(plugins, win = globalThis.window) {
+  const hashHit = findPluginByToken(plugins, win?.location?.hash);
+  if (hashHit) return hashHit.id;
+  const stateHit = findPluginByToken(plugins, win?.history?.state?.eduTabId);
+  if (stateHit) return stateHit.id;
+  return plugins?.[0]?.id || 'roster-hub';
+}
+
+export function bindTabHistoryEvents(plugins, getActiveTabId, onTabChange, win = globalThis.window) {
+  if (!win?.addEventListener) return () => {};
+  const handle = () => {
+    if (/^\/en(?:\/|$)/.test(String(win?.location?.pathname || '/'))) return;
+    const nextId = resolveTabFromHistoryEvent(plugins, win);
+    if (nextId && nextId !== getActiveTabId()) onTabChange(nextId);
+  };
+  win.addEventListener('popstate', handle);
+  win.addEventListener('hashchange', handle);
+  return () => {
+    win.removeEventListener?.('popstate', handle);
+    win.removeEventListener?.('hashchange', handle);
+  };
+}
 
 export function consumeResumedTab(plugins, storage = globalThis.sessionStorage) {
   try {
@@ -14,9 +91,10 @@ export function consumeResumedTab(plugins, storage = globalThis.sessionStorage) 
     storage.removeItem(RESUME_TAB_KEY);
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed.tabId !== 'string') return null;
-    if (!plugins.some((p) => p.id === parsed.tabId)) return null;
+    const hit = findPluginByToken(plugins, parsed.tabId);
+    if (!hit) return null;
     const params = parsed.params && typeof parsed.params === 'object' && !Array.isArray(parsed.params) ? parsed.params : {};
-    return { tabId: parsed.tabId, params };
+    return { tabId: hit.id, params };
   } catch (_) {
     return null;
   }
@@ -28,14 +106,17 @@ export async function loadPluginViewSafely(plugin, pendingParams = {}, env = {})
   const reloadFn = env.reloadFn || (() => { if (typeof location !== 'undefined') location.reload(); });
   const now = Number(env.now ?? Date.now());
   try {
-    return await plugin.loadView();
+    const mod = await plugin.loadView();
+    return env.isStale?.() ? null : mod;
   } catch (err) {
+    if (env.isStale?.()) return null;
     if (!memReloadAttempted) {
       memReloadAttempted = true;
       try {
         const lastTs = Number(storage?.getItem(CHUNK_RELOAD_TS_KEY) || 0);
         if (!Number.isFinite(lastTs) || now - lastTs > CHUNK_RELOAD_COOLDOWN_MS) {
           storage?.setItem(CHUNK_RELOAD_TS_KEY, String(now));
+          storage?.setItem(ACTIVE_TAB_KEY, plugin.id);
           storage?.setItem(RESUME_TAB_KEY, JSON.stringify({ tabId: plugin.id, params: pendingParams || {} }));
           reloadFn();
           return null;
@@ -59,21 +140,39 @@ export function registerSafeServiceWorker() {
   });
 }
 
-export function resolveInitialRouteBridge(root, plugins, onLaunchApp) {
-  const doc = typeof document !== 'undefined' ? document : null;
-  const loc = typeof location !== 'undefined' ? location : null;
-  const article = root?.querySelector('article');
-  const attrPluginId = article?.getAttribute('data-plugin-id') || '';
-  const validTabId = plugins.some((p) => p.id === attrPluginId) ? attrPluginId : (plugins[0]?.id || 'roster-hub');
+export function registerWebMcpSummaryTool(getActiveClass) {
+  if (typeof navigator === 'undefined' || !navigator.modelContext?.registerTool) return;
+  try {
+    navigator.modelContext.registerTool({
+      name: 'get_active_classroom_summary',
+      description: 'Return active local homeroom classroom name and student count on MinhTiLab Edu.',
+      inputSchema: { type: 'object', properties: {} },
+      execute: async () => {
+        const c = getActiveClass();
+        return { className: c.className, schoolName: c.schoolName, studentCount: c.students.length };
+      },
+    });
+  } catch (_) {}
+}
+
+export function resolveInitialRouteBridge(root, plugins, onLaunchApp, env = {}) {
+  const doc = 'doc' in env ? env.doc : (typeof document !== 'undefined' ? document : null);
+  const loc = 'loc' in env ? env.loc : (typeof location !== 'undefined' ? location : null);
+  const hist = 'hist' in env ? env.hist : (typeof history !== 'undefined' ? history : null);
+  const storage = 'storage' in env ? env.storage : globalThis.sessionStorage;
+  const defaultId = plugins?.[0]?.id || 'roster-hub';
+  const article = root?.querySelector?.('article') || null;
+  const attrPlugin = findPluginByToken(plugins, article?.getAttribute?.('data-plugin-id') || '');
   const pathname = String(loc?.pathname || '/');
   const isEnRoute = /^\/en(?:\/|$)/.test(pathname);
 
   if (isEnRoute && article && root) {
     if (doc?.documentElement) doc.documentElement.lang = 'en';
-    const rawVi = doc?.querySelector('link[rel="alternate"][hreflang="vi"]')?.getAttribute('href') || '/';
+    const rawVi = doc?.querySelector?.('link[rel="alternate"][hreflang="vi"]')?.getAttribute('href') || '/';
     let viPath = '/';
     try { viPath = new URL(rawVi, loc?.origin || 'https://edu.minhtilab.com').pathname || '/'; } catch (_) {}
     const isEnHome = /^\/en\/?(?:index\.html)?$/.test(pathname);
+    const launchId = attrPlugin?.id || readStoredActiveTab(plugins, storage) || defaultId;
     const mainEl = root.querySelector('main.edu-main') || root;
     mainEl.classList.add('edu-en-shell');
 
@@ -93,11 +192,17 @@ export function resolveInitialRouteBridge(root, plugins, onLaunchApp) {
 
     hdr.querySelector('#btn-launch-vi-studio')?.addEventListener('click', () => {
       if (doc?.documentElement) doc.documentElement.lang = 'vi';
-      onLaunchApp(validTabId);
+      onLaunchApp(launchId);
     });
-    return { holdEnglishDoc: true, initialTabId: validTabId };
+    return { holdEnglishDoc: true, initialTabId: launchId };
   }
 
   if (doc?.documentElement) doc.documentElement.lang = 'vi';
-  return { holdEnglishDoc: false, initialTabId: validTabId };
+  const resolvedId =
+    findPluginByToken(plugins, loc?.hash)?.id ||
+    findPluginByToken(plugins, hist?.state?.eduTabId)?.id ||
+    attrPlugin?.id ||
+    readStoredActiveTab(plugins, storage) ||
+    defaultId;
+  return { holdEnglishDoc: false, initialTabId: resolvedId };
 }

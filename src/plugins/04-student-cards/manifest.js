@@ -1,5 +1,6 @@
 export default {
   id: 'student-cards',
+  hash: 'khen',
   order: 4,
   icon: 'award',
   category: 'per-student',

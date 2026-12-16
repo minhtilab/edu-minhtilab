@@ -1,5 +1,6 @@
 export default {
   id: 'roster-hub',
+  hash: 'lop',
   order: 1,
   icon: 'users',
   category: 'roster',

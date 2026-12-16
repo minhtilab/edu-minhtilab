@@ -1,6 +1,7 @@
 import './test-weekend-v62.mjs';
 import './test-security-v64.mjs';
 import './test-chrome-ai-v65.mjs';
+import './test-nav-ux-v718.mjs';
 import assert from 'node:assert/strict';
 import { CHIBI_THEME_LIST, getChibiTheme, STICKER_ATLAS_MAP } from '../src/core/chibi-assets.js';
 import { shortTeacherBookLabel } from '../src/core/chibi-character.js';

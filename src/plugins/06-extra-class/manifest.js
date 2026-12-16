@@ -1,5 +1,6 @@
 export default {
   id: 'extra-class',
+  hash: 'hoc-them',
   order: 6,
   isExtraClass: true,
   icon: 'graduation',

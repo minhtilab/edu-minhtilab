@@ -1,5 +1,6 @@
 export default {
   id: 'settings',
+  hash: 'cai-dat',
   order: 7,
   isSettings: true,
   icon: 'settings',

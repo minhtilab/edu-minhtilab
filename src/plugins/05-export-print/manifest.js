@@ -1,5 +1,6 @@
 export default {
   id: 'export-print',
+  hash: 'in-a4',
   order: 5,
   icon: 'printer',
   category: 'export',

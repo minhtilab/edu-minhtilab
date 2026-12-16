@@ -1,5 +1,5 @@
-// MinhTiLab Edu Shell v7.1.6 — Brightwheel Periwinkle Studio, Loop-Free iOS CriOS SW & Tab-Preserving Chunk Recovery
-import { consumeResumedTab, loadPluginViewSafely, registerSafeServiceWorker, resolveInitialRouteBridge } from './core/geo-bridge.js';
+// MinhTiLab Edu Shell v7.1.8 — URL #hash + sessionStorage + Back/F5 History Sync, renderSeq Race Guard & Clean Topbar
+import { bindTabHistoryEvents, consumeResumedTab, findPluginByToken, loadPluginViewSafely, persistActiveTab, registerSafeServiceWorker, registerWebMcpSummaryTool, resolveInitialRouteBridge, syncTabHistory } from './core/geo-bridge.js';
 import { svgIcon } from './core/icons.js';
 import { getRegisteredPlugins } from './core/registry.js';
 import { dismissUndo, getActiveClass, getActiveExtraClass, getUndoInfo, initRosterDb, performUndo, subscribeRoster } from './core/roster-db.js';
@@ -11,6 +11,7 @@ let pendingParams = {};
 let toastTimer = null;
 let hideZaloWarn = false;
 let activeUnmount = null;
+let renderSeq = 0;
 
 const root = document.getElementById('edu-app');
 
@@ -27,9 +28,12 @@ function showToast(msg) {
   toastTimer = setTimeout(() => { el.classList.add('u-hidden'); }, 3200);
 }
 
-async function navigateTab(tabId, params = {}) {
-  activeTabId = tabId;
+async function navigateTab(tabId, params = {}, opts = {}) {
+  const target = findPluginByToken(plugins, tabId) || plugins[0];
+  activeTabId = target.id;
   pendingParams = params;
+  persistActiveTab(activeTabId);
+  if (!opts.fromHistory) syncTabHistory(target, plugins, { replace: Boolean(opts.replaceHistory) });
   await renderShell();
 }
 
@@ -75,10 +79,12 @@ function updateTopStatus(saveText = 'Đã tự lưu') {
 }
 
 async function renderShell() {
+  const seq = ++renderSeq;
   if (typeof activeUnmount === 'function') { try { activeUnmount(); } catch (_) {} activeUnmount = null; }
   if (typeof document !== 'undefined' && document.documentElement) document.documentElement.lang = 'vi';
   const cls = getActiveClass();
   const currentPlugin = plugins.find((p) => p.id === activeTabId) || plugins[0];
+  if (typeof document !== 'undefined') document.title = `${currentPlugin.navLabel.vi} — Sổ Cô Giáo | MinhTiLab Edu`;
   const schoolPlugins = plugins.filter((p) => !p.isSettings && !p.isExtraClass);
   const extraPlugin = plugins.find((p) => p.isExtraClass);
   const settingsPlugin = plugins.find((p) => p.isSettings);
@@ -146,7 +152,6 @@ async function renderShell() {
             <span id="edu-save-pill" class="edu-autosave-pill" role="status" aria-live="polite">${svgIcon('check', 13)} Đã tự lưu</span>
             ${extraPlugin && currentPlugin.id !== 'extra-class' ? `<button type="button" class="zaui-btn zaui-btn-sm u-mobile-only" data-nav-tab="extra-class">${svgIcon('graduation', 15)} Học thêm</button>` : ''}
             <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-soft" id="btn-top-feedback">${svgIcon('chat', 15)} Góp ý</button>
-            <a href="/en/" class="zaui-btn zaui-btn-sm" title="English Architecture & Privacy Overview">EN</a>
             ${currentPlugin.id !== 'settings' ? `<button type="button" class="zaui-btn zaui-btn-sm u-mobile-only" data-nav-tab="settings">${svgIcon('settings', 15)} Cài đặt</button>` : ''}
           </div>
         </header>
@@ -174,13 +179,14 @@ async function renderShell() {
   pendingParams = {};
   let mod = null;
   try {
-    mod = await loadPluginViewSafely(currentPlugin, routeSnapshot);
+    mod = await loadPluginViewSafely(currentPlugin, routeSnapshot, { isStale: () => seq !== renderSeq });
   } catch (err) {
+    if (seq !== renderSeq) return;
     console.error('[edu] chunk load failed:', err);
     showToast('Mạng vừa gián đoạn khi mở mục này, cô chạm lại lần nữa nhé.');
     return;
   }
-  if (!mod) return;
+  if (!mod || seq !== renderSeq || !stage?.isConnected) return;
   try {
     activeUnmount = mod.mount(stage, { navigateTab, showToast, routeParams: routeSnapshot }) || null;
   } catch (err) {
@@ -189,21 +195,7 @@ async function renderShell() {
 }
 
 subscribeRoster((_, savedLabel) => updateTopStatus(savedLabel || 'Đã tự lưu'));
-
-if (typeof navigator !== 'undefined' && navigator.modelContext?.registerTool) {
-  try {
-    navigator.modelContext.registerTool({
-      name: 'get_active_classroom_summary',
-      description: 'Return active local homeroom classroom name and student count on MinhTiLab Edu.',
-      inputSchema: { type: 'object', properties: {} },
-      execute: async () => {
-        const c = getActiveClass();
-        return { className: c.className, schoolName: c.schoolName, studentCount: c.students.length };
-      },
-    });
-  } catch (_) {}
-}
-
+registerWebMcpSummaryTool(getActiveClass);
 registerSafeServiceWorker();
 
 initRosterDb().then(() => {
@@ -211,5 +203,10 @@ initRosterDb().then(() => {
   const resumed = consumeResumedTab(plugins);
   activeTabId = resumed ? resumed.tabId : bridge.initialTabId;
   if (resumed) pendingParams = resumed.params;
-  if (!bridge.holdEnglishDoc) renderShell();
+  bindTabHistoryEvents(plugins, () => activeTabId, (nextId) => navigateTab(nextId, {}, { fromHistory: true }));
+  if (!bridge.holdEnglishDoc) {
+    persistActiveTab(activeTabId);
+    syncTabHistory(findPluginByToken(plugins, activeTabId) || plugins[0], plugins, { replace: true });
+    renderShell();
+  }
 });
