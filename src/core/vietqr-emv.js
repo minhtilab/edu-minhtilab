@@ -46,7 +46,7 @@ export function buildVietQrPayload({ bankCode, account, amount = 0, memo = '' })
   const bank = findVietBank(bankCode);
   const cleanAccount = sanitizeBankAccount(account);
   const cleanMemo = sanitizeVietQrMemo(memo, 25);
-  const intAmount = Math.max(0, Math.round(Number(amount) || 0));
+  const intAmount = Math.min(9_999_999_999_999, Math.max(0, Math.round(Number(amount) || 0)));
 
   if (!cleanAccount || cleanAccount.length < 4) {
     return { ok: false, payload: '', cleanAccount: '', cleanMemo, bank };

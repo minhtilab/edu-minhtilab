@@ -78,7 +78,7 @@ function injectPage({ baseHtml, lang, title, desc, canonical, enUrl, viUrl, xDef
     `<meta property="og:title" content="${esc(title)}" />`,
     `<meta property="og:description" content="${esc(desc)}" />`,
     `<meta property="og:url" content="${esc(canonical)}" />`,
-    `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`,
+    `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>`,
   ].join('\n    ');
 
   let out = baseHtml.replace(/<html[^>]*>/i, `<html lang="${esc(lang)}" data-theme="light">`);

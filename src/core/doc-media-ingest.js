@@ -14,6 +14,9 @@ const DM_TESS_WORKER_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist
 const DM_TESS_WORKER_SRI = 'sha384-zxn+VqofFzXpH99dUb3fa4ywoSBQJPy6/6oEaJHPlblZXr53a0g1Jl6720vgSzB7';
 const DM_TESS_CORE_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/tesseract-core-lstm.wasm.js';
 const DM_TESS_CORE_SRI = 'sha384-/g/sRSh93g4aI/29sRO3yru++WEMaPkkq3snPSbedkVM5c0BH5pO/qmDB72CpHAp';
+const DM_TESS_LANG_BASE = 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/vie@1.0.0/4.0.0_best_int';
+const DM_TESS_VIE_URL = `${DM_TESS_LANG_BASE}/vie.traineddata.gz`;
+const DM_TESS_VIE_SRI = 'sha384-Q7Vbi1aego5keHb+cBd+Sd2rYCZm5Z6oD6NnlKumcwhOnGeHOOYiRrD7U2AOy4Fr';
 
 const dmSriBlobCache = new Map();
 
@@ -28,6 +31,10 @@ export function setCloudOcrOptIn(enabled) {
       else window.localStorage.removeItem(CLOUD_OCR_OPTIN_KEY);
     }
   } catch (_) {}
+}
+
+export function dmSanitizeOcrText(s = '') {
+  return String(s ?? '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim();
 }
 
 function dmDecodeXml(s = '') {
@@ -77,12 +84,12 @@ function dmLoadScriptOnce(url, sri, globalCheck) {
   });
 }
 
-function dmEnsureSriBlobUrl(cacheKey, url, sri, suffix = '') {
+function dmEnsureSriBlobUrl(cacheKey, url, sri, suffix = '', prefixJs = '') {
   if (!dmSriBlobCache.has(cacheKey)) {
     const p = fetch(url, { integrity: sri, mode: 'cors', credentials: 'omit' })
       .then(async (res) => {
         if (!res.ok) throw new Error(`SRI_BLOB_FAIL_${cacheKey}`);
-        return `${URL.createObjectURL(new Blob([await res.text()], { type: 'text/javascript' }))}${suffix}`;
+        return `${URL.createObjectURL(new Blob([prefixJs, await res.text()], { type: 'text/javascript' }))}${suffix}`;
       })
       .catch((err) => { dmSriBlobCache.delete(cacheKey); throw err; });
     dmSriBlobCache.set(cacheKey, p);
@@ -147,16 +154,18 @@ export async function compressImageFileToDataUrl(fileOrBlob, maxDim = 1280) {
 
 export async function runClientVietnameseOcr(imageDataUrl, onProgress) {
   await dmLoadScriptOnce(DM_TESS_URL, DM_TESS_SRI, () => Boolean(window.Tesseract));
+  const sriFetchGuard = `(()=>{const f=self.fetch.bind(self);self.fetch=(u,o={})=>String(u).includes('/vie.traineddata')?f(${JSON.stringify(DM_TESS_VIE_URL)},{...o,integrity:${JSON.stringify(DM_TESS_VIE_SRI)},mode:'cors',credentials:'omit'}):f(u,o);})();\n`;
   const [workerPath, corePath] = await Promise.all([
-    dmEnsureSriBlobUrl('tessWorker', DM_TESS_WORKER_URL, DM_TESS_WORKER_SRI),
+    dmEnsureSriBlobUrl('tessWorker', DM_TESS_WORKER_URL, DM_TESS_WORKER_SRI, '', sriFetchGuard),
     dmEnsureSriBlobUrl('tessCore', DM_TESS_CORE_URL, DM_TESS_CORE_SRI, '#core.js'),
   ]);
   const res = await window.Tesseract.recognize(imageDataUrl, 'vie', {
-    workerPath, corePath, workerBlobURL: false,
+    workerPath, corePath, langPath: DM_TESS_LANG_BASE, workerBlobURL: false,
     logger: (m) => { if (onProgress && m.status === 'recognizing text') onProgress(Math.round((m.progress || 0) * 100)); },
   });
-  const lines = String(res?.data?.text || '').trim().split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter((l) => l.length >= 2);
-  const grid = lines.map((ln) => ln.split(/\s{2,}|\t|\|/).map((c) => c.trim()).filter(Boolean));
+  const rawLines = String(res?.data?.text || '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g, '').split(/\r?\n/);
+  const lines = rawLines.map((l) => dmSanitizeOcrText(l)).filter((l) => l.length >= 2);
+  const grid = rawLines.map((ln) => ln.split(/\s{2,}|\t|\|/).map((c) => dmSanitizeOcrText(c)).filter(Boolean)).filter((r) => r.length > 0);
   return { lines, grid };
 }
 
@@ -172,8 +181,9 @@ export async function parseImageDataUrl(imageDataUrl, filename = 'anh_chup.jpg',
       if (resp.ok) {
         const data = await resp.json();
         if (data?.ok && (Array.isArray(data.grid) || Array.isArray(data.lines))) {
-          const grid = data.grid || [];
-          return { kind: 'image', previewDataUrl: safePreview, filename, ocrEngine: 'vision', sheets: [{ name: 'Đọc từ Ảnh chụp', path: '', grid, row1Numbers: grid.map((_, i) => i + 1) }], activeSheetIdx: 0, lines: data.lines || grid.map((r) => r.join(' — ')) };
+          const grid = (data.grid || []).map((r) => (Array.isArray(r) ? r.map((c) => dmSanitizeOcrText(c)) : []));
+          const cleanLines = (data.lines || grid.map((r) => r.join(' — '))).map((l) => dmSanitizeOcrText(l)).filter(Boolean);
+          return { kind: 'image', previewDataUrl: safePreview, filename, ocrEngine: 'vision', sheets: [{ name: 'Đọc từ Ảnh chụp', path: '', grid, row1Numbers: grid.map((_, i) => i + 1) }], activeSheetIdx: 0, lines: cleanLines };
         }
       }
     } catch (_) {}

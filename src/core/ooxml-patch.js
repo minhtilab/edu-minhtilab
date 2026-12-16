@@ -1,7 +1,8 @@
-// Surgical ECMA-376 Round-Trip .xlsx Patcher v6.4 (Zero-Pad Entity, UTF-16/NUL, CDATA, All-XML Formula & Macro Guard)
+// Surgical ECMA-376 Round-Trip .xlsx Patcher v7.1.5 (Lexical CDATA/Comment + DOMParser AST, Part Allowlist & DTD Guard)
 import { readZipEntries, writeZipEntries } from './ooxml-zip.js';
 
 const OP_FORBIDDEN_ENTRY_RE = /(?:vbaProject|vbaData|macrosheets|dialogsheets|xlm|oleObject|activeX|customXml|externalLinks|connections\.xml|queryTables)/i;
+const OP_ALLOWED_EXT_RE = /\.(?:xml|rels|png|jpe?g|gif|webp|svg|emf|wmf|vml|ttf|odttf)$/i;
 const OP_FORBIDDEN_META_RE = /(?:vbaProject|macroEnabled|macrosheet|dialogsheet|activeX|oleObject|externalLink|customXml|connections|queryTable|attachedToolbars)/i;
 const OP_UNSAFE_FORMULA_RE = /\b(?:_xlfn\.)?(?:WEBSERVICE|FILTERXML|HYPERLINK|IMAGE|IMPORTDATA|IMPORTXML|IMPORTHTML|IMPORTRANGE|RTD|CALL|REGISTER(?:\.ID)?|EXEC|SQL\.REQUEST)\b|\[\d+\]!|'[^']*\[[^\]]+\][^']*'!|\|/i;
 const OP_FORMULA_TAG_RE = /<(?:[A-Za-z0-9_.-]+:)?(?:f|definedName|calculatedColumnFormula|totalsRowFormula)\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_.-]+:)?(?:f|definedName|calculatedColumnFormula|totalsRowFormula)>/gi;
@@ -31,10 +32,31 @@ function opEscXml(str = '') {
     .replace(/"/g, '&quot;');
 }
 
-function opNormalizeXmlForScan(s = '') {
+function opPreprocessXmlLexical(raw = '') {
+  const s = String(raw);
+  if (/<!(?:DOCTYPE|ENTITY)\b/i.test(s)) throw new Error('UNSAFE_XLSX_DTD');
+  let out = '', i = 0;
+  while (i < s.length) {
+    const cIdx = s.indexOf('<!--', i), dIdx = s.indexOf('<![CDATA[', i);
+    if (cIdx === -1 && dIdx === -1) { out += s.slice(i); break; }
+    if (cIdx !== -1 && (dIdx === -1 || cIdx < dIdx)) {
+      out += s.slice(i, cIdx);
+      const end = s.indexOf('-->', cIdx + 4);
+      if (end === -1) throw new Error('UNSAFE_XLSX_MALFORMED_XML');
+      i = end + 3;
+    } else {
+      out += s.slice(i, dIdx);
+      const end = s.indexOf(']]>', dIdx + 9);
+      if (end === -1) throw new Error('UNSAFE_XLSX_MALFORMED_XML');
+      out += opEscXml(s.slice(dIdx + 9, end));
+      i = end + 3;
+    }
+  }
+  return out;
+}
+
+function opDecodeXmlEntities(s = '') {
   return String(s)
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
     .replace(/&#0*(\d{1,7});/g, (_, n) => { const cp = Number(n); return cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : ''; })
     .replace(/&#x0*([0-9a-fA-F]{1,6});/gi, (_, h) => { const cp = parseInt(h, 16); return cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : ''; })
     .replace(/&#(?:0*\d{8,}|x0*[0-9a-fA-F]{7,});/gi, '')
@@ -43,6 +65,10 @@ function opNormalizeXmlForScan(s = '') {
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
     .replace(/&amp;/gi, '&');
+}
+
+function opNormalizeXmlForScan(s = '') {
+  return opDecodeXmlEntities(opPreprocessXmlLexical(s));
 }
 
 function opHasNonUtf8XmlEncoding(u8) {
@@ -55,15 +81,24 @@ function opAssertSafeWorkbookEntries(entries) {
   const dec = new TextDecoder('utf-8');
   for (const [name, raw] of entries.entries()) {
     const lowName = name.toLowerCase();
-    if (OP_FORBIDDEN_ENTRY_RE.test(name) || (/\.bin$/i.test(name) && !/^xl\/printersettings\/[^/]+\.bin$/i.test(lowName))) {
+    const isPrinterBin = /^xl\/printersettings\/[^/]+\.bin$/i.test(lowName);
+    if (OP_FORBIDDEN_ENTRY_RE.test(name) || (!OP_ALLOWED_EXT_RE.test(lowName) && !isPrinterBin)) {
       throw new Error('UNSAFE_XLSX_ACTIVE_CONTENT');
     }
-    const isXmlOrRels = /\.xml$/i.test(lowName) || /\.rels$/i.test(lowName);
+    const isXmlOrRels = /\.(?:xml|rels)$/i.test(lowName);
     if (isXmlOrRels && opHasNonUtf8XmlEncoding(raw)) throw new Error('UNSAFE_XLSX_ENCODING');
 
     if (lowName === '[content_types].xml') {
-      const ctDecoded = opNormalizeXmlForScan(dec.decode(raw));
-      if (OP_FORBIDDEN_META_RE.test(ctDecoded)) throw new Error('UNSAFE_XLSX_ACTIVE_CONTENT');
+      const ctRaw = dec.decode(raw);
+      const ctLex = opPreprocessXmlLexical(ctRaw);
+      if (OP_FORBIDDEN_META_RE.test(opDecodeXmlEntities(ctLex))) throw new Error('UNSAFE_XLSX_ACTIVE_CONTENT');
+      for (const om of ctLex.matchAll(/<Override\b([^>]*)\/?>/gi)) {
+        const pt = opDecodeXmlEntities((om[1].match(/\bPartName\s*=\s*["']([^"']+)["']/i) || [])[1] || '');
+        const ct = opDecodeXmlEntities((om[1].match(/\bContentType\s*=\s*["']([^"']+)["']/i) || [])[1] || '');
+        if (/xml|worksheet|Macro/i.test(ct) && pt && !/\.(?:xml|rels)$/i.test(pt)) {
+          throw new Error('UNSAFE_XLSX_ACTIVE_CONTENT');
+        }
+      }
     }
     if (/\.rels$/i.test(lowName)) {
       const relDecoded = opNormalizeXmlForScan(dec.decode(raw));
@@ -79,9 +114,19 @@ function opAssertSafeWorkbookEntries(entries) {
       }
     }
     if (/\.xml$/i.test(lowName)) {
-      const xmlClean = dec.decode(raw).replace(/<!--[\s\S]*?-->/g, '');
-      for (const fm of xmlClean.matchAll(OP_FORMULA_TAG_RE)) {
-        if (OP_UNSAFE_FORMULA_RE.test(opNormalizeXmlForScan(fm[1]))) throw new Error('UNSAFE_XLSX_EXTERNAL_FORMULA');
+      const rawXml = dec.decode(raw);
+      const xmlLex = opPreprocessXmlLexical(rawXml);
+      if (typeof DOMParser !== 'undefined') {
+        const doc = new DOMParser().parseFromString(rawXml, 'application/xml');
+        if (doc.getElementsByTagName('parsererror').length) throw new Error('UNSAFE_XLSX_MALFORMED_XML');
+        for (const el of doc.getElementsByTagName('*')) {
+          if (/^(?:f|definedName|calculatedColumnFormula|totalsRowFormula)$/i.test(el.localName || '') && OP_UNSAFE_FORMULA_RE.test(el.textContent || '')) {
+            throw new Error('UNSAFE_XLSX_EXTERNAL_FORMULA');
+          }
+        }
+      }
+      for (const fm of xmlLex.matchAll(OP_FORMULA_TAG_RE)) {
+        if (OP_UNSAFE_FORMULA_RE.test(opDecodeXmlEntities(fm[1]))) throw new Error('UNSAFE_XLSX_EXTERNAL_FORMULA');
       }
     }
   }

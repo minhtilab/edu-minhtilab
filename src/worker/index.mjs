@@ -177,6 +177,7 @@ export async function handleSmartOcrRequest(request, env, fetchImpl = fetch) {
     return jsonResp({ ok: false, fallback: 'client', error: 'RATE_LIMITED' }, 200, request);
   }
   if (!env?.GEMINI_API_KEY) return jsonResp({ ok: false, fallback: 'client' }, 200, request);
+  if (!checkRateLimit('global:ocr', 40)) return jsonResp({ ok: false, fallback: 'client', error: 'RATE_LIMITED' }, 200, request);
 
   let body;
   try { body = await readBoundedJson(request, 3_600_000); } catch (_) { return jsonResp({ ok: false, fallback: 'client' }, 200, request); }
@@ -187,18 +188,18 @@ export async function handleSmartOcrRequest(request, env, fetchImpl = fetch) {
   if (rawUrl.length > 2_700_000) return jsonResp({ ok: false, fallback: 'client' }, 200, request);
   const m = rawUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
   if (!m || m[2].length > 2_600_000) return jsonResp({ ok: false, fallback: 'client' }, 200, request);
-  if (!checkRateLimit('global:ocr', 40)) return jsonResp({ ok: false, fallback: 'client', error: 'RATE_LIMITED' }, 200, request);
 
   try {
+    const cleanCell = (v) => String(v ?? '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 1200);
     const prompt = 'Trích xuất chính xác 100% tiếng Việt có dấu từ ảnh lớp học này thành JSON {"grid":[["cột 1","cột 2",...]],"lines":["dòng 1",...]}. Nếu ảnh là bảng danh sách học sinh hoặc thời khóa biểu, đưa từng hàng vào grid. Nếu là bảng phấn dặn dò, đưa từng câu vào lines. Chỉ trả về JSON thuần.';
-    const gRes = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${env.GEMINI_API_KEY}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+    const gRes = await fetchImpl('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: m[1], data: m[2] } }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.1 } }),
     });
     if (!gRes.ok) return jsonResp({ ok: false, fallback: 'client' }, 200, request);
     const parsed = JSON.parse((await gRes.json())?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
-    const safeGrid = Array.isArray(parsed.grid) ? parsed.grid.filter(Array.isArray).slice(0, 200).map((r) => r.slice(0, 32).map((c) => String(c ?? ''))) : [];
-    const safeLines = Array.isArray(parsed.lines) ? parsed.lines.slice(0, 200).map((l) => String(l ?? '')) : [];
+    const safeGrid = Array.isArray(parsed.grid) ? parsed.grid.filter(Array.isArray).slice(0, 200).map((r) => r.slice(0, 32).map(cleanCell)) : [];
+    const safeLines = Array.isArray(parsed.lines) ? parsed.lines.slice(0, 200).map(cleanCell).filter(Boolean) : [];
     return jsonResp({ ok: true, grid: safeGrid, lines: safeLines }, 200, request);
   } catch (_) { return jsonResp({ ok: false, fallback: 'client' }, 200, request); }
 }

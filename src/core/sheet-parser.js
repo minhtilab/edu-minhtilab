@@ -1,9 +1,11 @@
-// Universal School Spreadsheet Parser v6.4 (.xlsx OOXML, .xls HTML-Table, BIFF8 .xls with SRI, CSV/TSV)
+// Universal School Spreadsheet Parser v7.1.5 (.xlsx OOXML, .xls HTML-Table, Isolated Web-Worker BIFF8 .xls v0.20.3 + SRI)
 import { ozColLettersToIdx, readZipEntries } from './ooxml-zip.js';
 
 const SP_MAX_COL = 127;
 const SP_MAX_ROW = 2000;
-const SP_XLSX_SRI = 'sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw';
+const SP_XLSX_URL = 'https://cdn.jsdelivr.net/npm/@e965/xlsx@0.20.3/dist/xlsx.full.min.js';
+const SP_XLSX_SRI = 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT';
+let spXlsxSrcPromise = null;
 
 function spDecodeXmlText(s = '') {
   return String(s)
@@ -177,26 +179,27 @@ export function parseDelimitedTextGrid(text = '') {
   return { kind: 'csv', sheets: [{ name: 'Bảng CSV/TSV', path: '', grid, row1Numbers: grid.map((_, i) => i + 1) }], activeSheetIdx: 0 };
 }
 
-async function spLoadBiffXlsViaCdn(buffer) {
-  if (typeof window !== 'undefined' && !window.XLSX) {
-    await new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
-      s.integrity = SP_XLSX_SRI;
-      s.crossOrigin = 'anonymous';
-      s.onload = resolve; s.onerror = () => reject(new Error('CDN_XLSX_LOAD_FAILED'));
-      document.head.appendChild(s);
-    });
+async function spLoadBiffXlsViaCdn(u8) {
+  if (typeof Worker === 'undefined' || typeof Blob === 'undefined') throw new Error('XLS_WORKER_UNAVAILABLE');
+  if (!spXlsxSrcPromise) {
+    spXlsxSrcPromise = fetch(SP_XLSX_URL, { integrity: SP_XLSX_SRI, mode: 'cors', credentials: 'omit' })
+      .then((r) => { if (!r.ok) throw new Error('CDN_XLSX_LOAD_FAILED'); return r.text(); })
+      .catch((e) => { spXlsxSrcPromise = null; throw e; });
   }
-  const wb = window.XLSX.read(buffer, { type: 'array', sheetRows: SP_MAX_ROW });
-  const sheets = wb.SheetNames.slice(0, 24).map((name) => {
-    const grid = window.XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '' })
-      .slice(0, SP_MAX_ROW)
-      .map((r) => r.slice(0, SP_MAX_COL + 1).map((v) => String(v ?? '').trim().slice(0, 1200)))
-      .filter((r) => r.some(Boolean));
-    return { name: String(name).slice(0, 80), path: '', grid, row1Numbers: grid.map((_, i) => i + 1) };
-  });
-  return { kind: 'biff-xls', sheets, activeSheetIdx: 0 };
+  const libSrc = await spXlsxSrcPromise;
+  const boot = `${libSrc}\nself.onmessage=(e)=>{try{const wb=(typeof XLSX!=="undefined"?XLSX:self.XLSX).read(new Uint8Array(e.data),{type:'array',sheetRows:${SP_MAX_ROW},cellFormula:false,cellHTML:false});const sheets=wb.SheetNames.slice(0,24).map((n)=>{const grid=(typeof XLSX!=="undefined"?XLSX:self.XLSX).utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}).slice(0,${SP_MAX_ROW}).map((r)=>r.slice(0,${SP_MAX_COL + 1}).map((v)=>String(v??'').trim().slice(0,1200))).filter((r)=>r.some(Boolean));return{name:String(n).slice(0,80),path:'',grid,row1Numbers:grid.map((_,i)=>i+1)};});self.postMessage({ok:true,sheets});}catch(err){self.postMessage({ok:false,err:String(err&&err.message||'XLS_ERR')});}};`;
+  const blobUrl = URL.createObjectURL(new Blob([boot], { type: 'text/javascript' }));
+  const worker = new Worker(blobUrl);
+  try {
+    const copyBuf = u8.slice().buffer;
+    const sheets = await new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error('XLS_PARSE_TIMEOUT')), 8000);
+      worker.onmessage = ({ data }) => { clearTimeout(t); data?.ok ? res(data.sheets) : rej(new Error(data?.err || 'XLS_ERR')); };
+      worker.onerror = () => { clearTimeout(t); rej(new Error('XLS_WORKER_CRASH')); };
+      worker.postMessage(copyBuf, [copyBuf]);
+    });
+    return { kind: 'biff-xls', sheets, activeSheetIdx: 0 };
+  } finally { worker.terminate(); URL.revokeObjectURL(blobUrl); }
 }
 
 export async function parseSpreadsheetBuffer(buffer, filename = '') {
