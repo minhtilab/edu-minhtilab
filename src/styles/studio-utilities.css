@@ -1,13 +1,13 @@
-/* Semantic Layout Utilities, Callouts, Onboarding Strip, Bordered Data Tables & TV Surfaces v7.1.2 */
+/* Semantic Layout Utilities, Callouts, Onboarding Strip, Bordered Data Tables & TV Surfaces v7.1.7 */
 .u-flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .u-flex-end-bottom { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; }
 .u-flex-center { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
-.u-flex-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.u-flex-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.u-flex-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; min-width: 0; }
+.u-flex-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; max-width: 100%; min-width: 0; }
 .u-flex-row { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
-.u-flex-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; flex-wrap: wrap; }
+.u-flex-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; flex-wrap: wrap; max-width: 100%; min-width: 0; }
 .u-grow { flex: 1; min-width: 0; }
-.u-w-auto { width: auto !important; }
+.u-w-auto { width: auto !important; max-width: 100%; }
 .u-w-num { width: 78px !important; padding-inline: 10px !important; }
 .edu-unit-wrap { position: relative; display: inline-flex; align-items: center; }
 .edu-unit-inp { width: 94px !important; padding: 8px 30px 8px 10px !important; text-align: right; appearance: textfield; -moz-appearance: textfield; }
@@ -25,7 +25,7 @@
 .u-grid-ext-2 { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; align-items: end; }
 .u-grid-ext-3 { display: grid; grid-template-columns: minmax(82px, 0.55fr) minmax(92px, 0.75fr) minmax(0, 1.7fr); gap: 8px; align-items: end; }
 .u-grid-score-3 { display: grid; grid-template-columns: 0.72fr 0.72fr 1.36fr; gap: 10px; align-items: end; }
-.u-grid-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.u-grid-auto { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
 .edu-en-shell { max-width: 1040px; margin: 0 auto; }
 .edu-table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .u-mb-8 { margin-bottom: 8px; }
@@ -42,9 +42,14 @@
 .u-hidden { display: none !important; }
 .u-empty-state { text-align: center; padding: 26px 16px; color: var(--ink-muted); font-size: 14px; }
 
+@media (max-width: 680px) {
+  .u-flex-actions { flex-shrink: 1; }
+}
 @media (max-width: 640px) {
   .u-grid-2, .u-grid-3, .u-grid-4, .u-grid-ext-2, .u-grid-ext-3, .u-grid-score-3 { grid-template-columns: minmax(0, 1fr); }
   .u-span-2 { grid-column: auto; }
+  .u-flex-end-bottom > .zaui-field.u-grow { flex: 1 1 100%; }
+  .u-flex-end-bottom > .zaui-btn { flex: 1 1 100%; }
 }
 
 .edu-st-name { font-weight: 700; font-size: 15px; color: var(--ink-main); line-height: 1.35; }
@@ -112,9 +117,14 @@
 /* A4 Worksheet & Print-Slip Studio Classes */
 .edu-print-page.is-block { display: block; }
 .edu-print-page.is-labels { grid-template-rows: repeat(4, 1fr); }
-.edu-ws-preview-sheet { border: 1.5px solid #334155; border-radius: 10px; padding: 12px; background: #ffffff; color: #000000; }
+.edu-ws-preview-sheet { border: 1.5px solid #334155; border-radius: 10px; padding: 12px; background: #ffffff; color: #000000; max-width: 100%; overflow-wrap: anywhere; }
 .edu-ws-preview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-@media (max-width: 640px) { .edu-ws-preview-grid { grid-template-columns: minmax(0, 1fr); } }
+@media screen and (max-width: 640px) {
+  .edu-ws-preview-grid, .edu-ws-preview-sheet .edu-ws-grid-2 { grid-template-columns: minmax(0, 1fr); }
+  .edu-ws-preview-sheet .edu-ws-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .edu-ws-preview-sheet .edu-ws-hdr { flex-direction: column; }
+  .edu-ws-preview-sheet .edu-ws-hdr-right { text-align: left; }
+}
 .edu-ws-preview-cell { background: #ffffff; color: #000000; font-size: 12px; }
 .edu-ws-slip-hdr { font-weight: 700; font-size: 12px; border-bottom: 1px solid #000000; padding-bottom: 4px; margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .edu-ws-slip-name { font-weight: 700; font-size: 15px; margin-bottom: 5px; }
@@ -155,7 +165,7 @@
   position: absolute; transition: left 80ms linear; display: inline-flex; align-items: center; gap: 6px;
   background: #ffffff; border: 1.5px solid #0284c7; border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 14px; white-space: nowrap;
 }
-.edu-tv-gift-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(156px, 1fr)); gap: 12px; }
+.edu-tv-gift-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 12px; }
 .edu-tv-gift-btn {
   appearance: none; cursor: pointer; border: 1.5px solid var(--border-strong); background: #ffffff;
   border-radius: 14px; padding: 18px 12px; text-align: center; font-family: var(--font-sans);

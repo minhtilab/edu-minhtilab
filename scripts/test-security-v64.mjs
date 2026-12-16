@@ -39,7 +39,7 @@ assert.ok(wranglerCfg.includes('"workers_dev": false') && wranglerCfg.includes('
 
 // 2. [F-3f6ee4677b, P2/F-3cbc42fc24, P3/F-1c9b3be4ec] SW Cache v7.1.2 Normalization & Verified SHA-384 SRI Hashes
 const swCode = fs.readFileSync('public/sw.js', 'utf8');
-assert.ok(swCode.includes("CACHE_NAME = 'edu-minhtilab-v7.1.6'"));
+assert.ok(swCode.includes("CACHE_NAME = 'edu-minhtilab-v7.1.7'"));
 assert.ok(!swCode.includes("'/index.html'") && swCode.includes('response.redirected') && swCode.includes('stripRedirect'));
 assert.ok(!swCode.includes('cdn.jsdelivr.net') && swCode.includes('const cleanKey = `${url.origin}${url.pathname}`') && swCode.includes('MAX_DYNAMIC_ENTRIES'));
 assert.equal(fs.readFileSync('src/main.js', 'utf8').includes('controllerchange'), false);
@@ -214,5 +214,6 @@ const csvOut = formatCsvWithBom([['Họ tên'], ['Nguyễn Văn A;=CMD()'], ['Em
 assert.ok(csvOut.includes(`"Nguyễn Văn A;'=CMD()"`) && csvOut.includes(`"Em ngoan;'""=WEBSERVICE(C2)"`) && !csvOut.includes('\n=WEBSERVICE'));
 assert.ok(csvOut.includes(`"' =WEBSERVICE(B2)"`) && csvOut.includes(`"'+SUM(1,2)"`) && csvOut.includes(`"'|calc"`));
 assert.equal(fs.readFileSync('scripts/generate-geo.mjs', 'utf8').includes('minhtilab-edu-indexnow-2026'), false);
-
-console.log('ALL V7.1.5 SECURITY HARDENING REGRESSION TESTS (23 FINDINGS + CF-01..03 + WORKER/SRI/EMVCO) PASSED!');
+assert.ok(fs.readFileSync('src/styles/zaui-tokens.css', 'utf8').includes('input, select, textarea { font-size: 16px; }') && !fs.readFileSync('src/styles/zaui-tokens.css', 'utf8').includes('font-size: 15px'));
+assert.ok(fs.readFileSync('src/styles/print-and-modals.css', 'utf8').includes('@media (pointer: coarse)') && fs.readFileSync('src/styles/brightwheel-components.css', 'utf8').includes('.bw-student-row {\n    flex-direction: column;'));
+console.log('ALL V7.1.7 SECURITY & IOS MOBILE CSS REGRESSION TESTS (23 FINDINGS + CF-01..03 + WORKER/SRI/EMVCO) PASSED!');

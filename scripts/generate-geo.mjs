@@ -115,7 +115,7 @@ for (const v of [
     .map((p) => `<tr><td><a href="${esc(fullUrl(`${v.lang}/${p.seo.slugs[v.lang]}/`))}"><strong>${esc(p.title[v.lang])}</strong></a></td><td>${esc(p.badge)}</td><td>${esc(p.subtitle[v.lang])}</td></tr>`)
     .join('');
   const h2Mod = isVi ? 'Các phân hệ chủ nhiệm tại máy' : 'Local-First Classroom Modules';
-  const bodyHtml = `<main class="edu-main"><article class="zaui-card"><h1>${esc(title)}</h1><p>${esc(desc)}</p><h2>${h2Mod}</h2><table class="edu-data-table"><thead><tr><th>Module</th><th>Guarantee</th><th>Workflow</th></tr></thead><tbody>${rows}</tbody></table></article></main>`;
+  const bodyHtml = `<main class="edu-main"><article class="zaui-card"><h1>${esc(title)}</h1><p>${esc(desc)}</p><h2>${h2Mod}</h2><div class="edu-table-scroll"><table class="edu-data-table"><thead><tr><th>Module</th><th>Guarantee</th><th>Workflow</th></tr></thead><tbody>${rows}</tbody></table></div></article></main>`;
   writeOut(
     v.file,
     injectPage({
@@ -137,7 +137,7 @@ for (const p of plugins) {
     const faqHtml = S.faqs.map(([q, a]) => `<section><h3>${esc(q)}</h3><p>${esc(a)}</p></section>`).join('');
     const h2Spec = isVi ? 'Thông số & Cam kết bảo mật' : 'Specifications & Privacy Guarantees';
     const h2Faq = isVi ? 'Câu hỏi thường gặp' : 'Frequently Asked Questions';
-    const bodyHtml = `<main class="edu-main"><article class="zaui-card" data-plugin-id="${esc(p.id)}" data-webmcp-tool="${esc(p.seo.mcpTool.name)}"><h1>${esc(S.h1)}</h1><p>${esc(S.answerFirst)}</p><h2>${h2Spec}</h2><table class="edu-data-table"><thead><tr><th>Spec</th><th>Detail</th></tr></thead><tbody>${specRows}</tbody></table><h2>${h2Faq}</h2>${faqHtml}</article></main>`;
+    const bodyHtml = `<main class="edu-main"><article class="zaui-card" data-plugin-id="${esc(p.id)}" data-webmcp-tool="${esc(p.seo.mcpTool.name)}"><h1>${esc(S.h1)}</h1><p>${esc(S.answerFirst)}</p><h2>${h2Spec}</h2><div class="edu-table-scroll"><table class="edu-data-table"><thead><tr><th>Spec</th><th>Detail</th></tr></thead><tbody>${specRows}</tbody></table></div><h2>${h2Faq}</h2>${faqHtml}</article></main>`;
     writeOut(
       `${lang}/${p.seo.slugs[lang]}/index.html`,
       injectPage({

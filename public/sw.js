@@ -1,5 +1,5 @@
-// Offline-First + WebKit Redirect-Clean Service Worker for Sổ Cô Giáo v7.1.6 (Fast Install, Zero 307 Redirect Cache)
-const CACHE_NAME = 'edu-minhtilab-v7.1.6';
+// Offline-First + WebKit Redirect-Clean Service Worker for Sổ Cô Giáo v7.1.7 (Fast Install, Zero 307 Redirect Cache)
+const CACHE_NAME = 'edu-minhtilab-v7.1.7';
 const MAX_DYNAMIC_ENTRIES = 48;
 const PRECACHE_URLS = [
   '/',
