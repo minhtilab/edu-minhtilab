@@ -1,9 +1,8 @@
-// Offline-First + Normalized Cache-Key Service Worker for Sổ Cô Giáo v7.1.5 (Same-Origin Only, Bounded Cache)
-const CACHE_NAME = 'edu-minhtilab-v7.1.5';
+// Offline-First + WebKit Redirect-Clean Service Worker for Sổ Cô Giáo v7.1.6 (Fast Install, Zero 307 Redirect Cache)
+const CACHE_NAME = 'edu-minhtilab-v7.1.6';
 const MAX_DYNAMIC_ENTRIES = 48;
 const PRECACHE_URLS = [
   '/',
-  '/index.html',
   '/manifest.webmanifest',
   '/fonts/fonts.css',
   '/fonts/be-vietnam-pro-500-vietnamese.woff2',
@@ -13,15 +12,17 @@ const PRECACHE_URLS = [
   '/fonts/baloo2-700.woff2',
   '/fonts/baloo2-800.woff2',
   '/fonts/mali-700.woff2',
-  '/chibi/themes-hd.webp',
-  '/chibi/stickers-hd.webp',
-  '/chibi/weekend-hd.webp',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-512-maskable.png',
   '/icons/apple-touch-icon.png',
 ];
-const PRECACHE_SET = new Set(PRECACHE_URLS);
+const WARM_CHIBI_URLS = [
+  '/chibi/themes-hd.webp',
+  '/chibi/stickers-hd.webp',
+  '/chibi/weekend-hd.webp',
+];
+const PRECACHE_SET = new Set([...PRECACHE_URLS, ...WARM_CHIBI_URLS]);
 
 function isCacheableStaticPath(pathname) {
   return (
@@ -34,10 +35,16 @@ function isCacheableStaticPath(pathname) {
 }
 
 function isCacheableRoutePath(pathname) {
-  return pathname === '/' || pathname === '/index.html' || pathname === '/404.html' || /^\/(vi|en)(\/[a-z0-9-]+)?\/?$/.test(pathname);
+  return pathname === '/' || /^\/(vi|en)(\/[a-z0-9-]+)?\/$/.test(pathname);
+}
+
+function stripRedirect(res) {
+  if (!res || !res.redirected) return Promise.resolve(res);
+  return res.blob().then((body) => new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers }));
 }
 
 async function putBoundedCache(cleanKey, response) {
+  if (!response || !response.ok || response.redirected) return;
   const cache = await caches.open(CACHE_NAME);
   await cache.put(cleanKey, response);
   const keys = await cache.keys();
@@ -56,9 +63,10 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+      .then(() => caches.open(CACHE_NAME).then((c) => Promise.allSettled(WARM_CHIBI_URLS.map((u) => c.add(u)))))
   );
 });
 
@@ -72,12 +80,12 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((res) => {
-          if (res.ok && isCacheableRoutePath(url.pathname)) {
+          if (res.ok && !res.redirected && isCacheableRoutePath(url.pathname)) {
             putBoundedCache(cleanKey, res.clone()).catch(() => {});
           }
           return res;
         })
-        .catch(() => caches.match(cleanKey).then((hit) => hit || caches.match(`${url.origin}/index.html`)))
+        .catch(() => caches.match(cleanKey).then((hit) => hit || caches.match(`${url.origin}/`)).then(stripRedirect))
     );
     return;
   }
@@ -85,7 +93,7 @@ self.addEventListener('fetch', (event) => {
   if (isCacheableStaticPath(url.pathname)) {
     event.respondWith(
       caches.match(cleanKey).then((hit) => hit || fetch(request).then((res) => {
-        if (res.ok) putBoundedCache(cleanKey, res.clone()).catch(() => {});
+        if (res.ok && !res.redirected) putBoundedCache(cleanKey, res.clone()).catch(() => {});
         return res;
       }))
     );

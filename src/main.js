@@ -1,10 +1,8 @@
-// MinhTiLab Edu Shell v7.1.2 — Brightwheel Periwinkle Studio, Bilingual /en/ SSG Bridge & CSP-Clean SW
-import { resolveInitialRouteBridge } from './core/geo-bridge.js';
+// MinhTiLab Edu Shell v7.1.6 — Brightwheel Periwinkle Studio, Loop-Free iOS CriOS SW & Tab-Preserving Chunk Recovery
+import { consumeResumedTab, loadPluginViewSafely, registerSafeServiceWorker, resolveInitialRouteBridge } from './core/geo-bridge.js';
 import { svgIcon } from './core/icons.js';
 import { getRegisteredPlugins } from './core/registry.js';
-import {
-  dismissUndo, getActiveClass, getActiveExtraClass, getUndoInfo, initRosterDb, performUndo, subscribeRoster,
-} from './core/roster-db.js';
+import { dismissUndo, getActiveClass, getActiveExtraClass, getUndoInfo, initRosterDb, performUndo, subscribeRoster } from './core/roster-db.js';
 import { escHtml, isZaloWebView } from './core/safe-dom.js';
 
 const plugins = getRegisteredPlugins();
@@ -20,14 +18,11 @@ function showToast(msg) {
   let el = document.getElementById('edu-toast');
   if (!el) {
     el = document.createElement('div');
-    el.id = 'edu-toast';
-    el.className = 'edu-toast';
-    el.setAttribute('role', 'status');
-    el.setAttribute('aria-live', 'polite');
+    el.id = 'edu-toast'; el.className = 'edu-toast';
+    el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
     document.body.appendChild(el);
   }
-  el.textContent = msg;
-  el.classList.remove('u-hidden');
+  el.textContent = msg; el.classList.remove('u-hidden');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.classList.add('u-hidden'); }, 3200);
 }
@@ -175,14 +170,22 @@ async function renderShell() {
 
   renderUndoBanner();
   const stage = document.getElementById('edu-plugin-stage');
-  try {
-    const mod = await currentPlugin.loadView();
-    sessionStorage.removeItem('edu_chunk_reload');
-    activeUnmount = mod.mount(stage, { navigateTab, showToast, routeParams: pendingParams }) || null;
-  } catch (_) {
-    if (!sessionStorage.getItem('edu_chunk_reload')) { sessionStorage.setItem('edu_chunk_reload', '1'); location.reload(); return; }
-  }
+  const routeSnapshot = pendingParams;
   pendingParams = {};
+  let mod = null;
+  try {
+    mod = await loadPluginViewSafely(currentPlugin, routeSnapshot);
+  } catch (err) {
+    console.error('[edu] chunk load failed:', err);
+    showToast('Mạng vừa gián đoạn khi mở mục này, cô chạm lại lần nữa nhé.');
+    return;
+  }
+  if (!mod) return;
+  try {
+    activeUnmount = mod.mount(stage, { navigateTab, showToast, routeParams: routeSnapshot }) || null;
+  } catch (err) {
+    console.error('[edu] plugin mount error:', err);
+  }
 }
 
 subscribeRoster((_, savedLabel) => updateTopStatus(savedLabel || 'Đã tự lưu'));
@@ -201,19 +204,12 @@ if (typeof navigator !== 'undefined' && navigator.modelContext?.registerTool) {
   } catch (_) {}
 }
 
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  const hadController = Boolean(navigator.serviceWorker.controller);
-  let refreshing = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (hadController && !refreshing) { refreshing = true; location.reload(); }
-  });
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then((reg) => reg.update()).catch(() => {});
-  });
-}
+registerSafeServiceWorker();
 
 initRosterDb().then(() => {
   const bridge = resolveInitialRouteBridge(root, plugins, (tabId) => navigateTab(tabId));
-  activeTabId = bridge.initialTabId;
+  const resumed = consumeResumedTab(plugins);
+  activeTabId = resumed ? resumed.tabId : bridge.initialTabId;
+  if (resumed) pendingParams = resumed.params;
   if (!bridge.holdEnglishDoc) renderShell();
 });

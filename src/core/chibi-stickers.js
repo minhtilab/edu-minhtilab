@@ -73,7 +73,7 @@ export function drawPlumpStar(ctx, cx, cy, outerR = 23, fillHex = '#ff4d8d') {
 }
 
 function hasVnTerm(text, pattern) {
-  return new RegExp(`(?<![\\p{L}])(?:${pattern})(?![\\p{L}])`, 'iu').test(text);
+  return new RegExp(`(?:^|[^\\p{L}])(?:${pattern})(?![\\p{L}])`, 'iu').test(text);
 }
 
 export function detectStickerKind(text = '') {

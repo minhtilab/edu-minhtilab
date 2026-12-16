@@ -7,6 +7,7 @@ import { renderKawaiiCard, tokenizeHighlightedLine } from '../src/core/chibi-ren
 import { renderGridScheduleCard } from '../src/core/chibi-special.js';
 import { renderWeekendKawaiiCard, tokenizeWkLine } from '../src/core/chibi-weekend.js';
 import { dmSanitizeOcrText, isCloudOcrOptedIn, parseImageDataUrl } from '../src/core/doc-media-ingest.js';
+import { consumeResumedTab, loadPluginViewSafely } from '../src/core/geo-bridge.js';
 import { patchXlsxCellsInPlace, readZipEntries, writeZipEntries } from '../src/core/ooxml-zip.js';
 import { isAbsentOnDate, migrateRosterState, setEffectiveAbsentDays, toggleAttendanceOnDate } from '../src/core/roster-db.js';
 import { formatCsvWithBom } from '../src/core/safe-dom.js';
@@ -38,8 +39,23 @@ assert.ok(wranglerCfg.includes('"workers_dev": false') && wranglerCfg.includes('
 
 // 2. [F-3f6ee4677b, P2/F-3cbc42fc24, P3/F-1c9b3be4ec] SW Cache v7.1.2 Normalization & Verified SHA-384 SRI Hashes
 const swCode = fs.readFileSync('public/sw.js', 'utf8');
-assert.ok(swCode.includes("CACHE_NAME = 'edu-minhtilab-v7.1.5'"));
+assert.ok(swCode.includes("CACHE_NAME = 'edu-minhtilab-v7.1.6'"));
+assert.ok(!swCode.includes("'/index.html'") && swCode.includes('response.redirected') && swCode.includes('stripRedirect'));
 assert.ok(!swCode.includes('cdn.jsdelivr.net') && swCode.includes('const cleanKey = `${url.origin}${url.pathname}`') && swCode.includes('MAX_DYNAMIC_ENTRIES'));
+assert.equal(fs.readFileSync('src/main.js', 'utf8').includes('controllerchange'), false);
+assert.equal(fs.readFileSync('src/core/geo-bridge.js', 'utf8').includes("addEventListener('controllerchange'"), false);
+{
+  const fakeStore = new Map();
+  const storage = { getItem: (k) => fakeStore.get(k) ?? null, setItem: (k, v) => fakeStore.set(k, String(v)), removeItem: (k) => fakeStore.delete(k) };
+  let reloads = 0;
+  const r1 = await loadPluginViewSafely({ id: 'classroom-tv', loadView: async () => { throw new Error('STALE_HASH'); } }, { mode: 'tv' }, { storage, now: 100_000, reloadFn: () => { reloads++; } });
+  assert.equal(r1, null);
+  assert.equal(reloads, 1);
+  const resumed = consumeResumedTab([{ id: 'roster-hub' }, { id: 'classroom-tv' }], storage);
+  assert.deepEqual(resumed, { tabId: 'classroom-tv', params: { mode: 'tv' } });
+  await assert.rejects(() => loadPluginViewSafely({ id: 'classroom-tv', loadView: async () => { throw new Error('STILL_FAIL'); } }, {}, { storage, now: 105_000, resetMemGuard: true, reloadFn: () => { reloads++; } }), /STILL_FAIL/);
+  assert.equal(reloads, 1);
+}
 for (const [file, hashPrefix] of [
   ['src/core/doc-media-ingest.js', 'sha384-/1qUCSGwTur9vjf/z9lmu/'],
   ['src/core/doc-media-ingest.js', 'sha384-SnzOobpRMLXZ52iJvZm/'],

@@ -1,4 +1,6 @@
-// Safe HTML Escaping, Unicode NFC, Focus-Trapped Accessible Dialog Wiring, CSV Formula Guard, TSV Parser & Zalo Detector v7.1.2
+// Safe HTML Escaping, Unicode NFC, Focus-Trapped Accessible Dialog Wiring, CSV Formula Guard, TSV Parser & Zalo Detector v7.1.6
+if (!Object.hasOwn) Object.hasOwn = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
+
 export function normNfc(val = '') {
   return String(val ?? '').normalize('NFC');
 }
