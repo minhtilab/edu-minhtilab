@@ -1,4 +1,4 @@
-/* Semantic Layout Utilities, Callouts, Onboarding Strip, Bordered Data Tables & TV Surfaces v7.1.7 */
+/* Semantic Layout Utilities, Callouts, Onboarding Strip, Bordered Data Tables & TV Surfaces v7.1.9 */
 .u-flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .u-flex-end-bottom { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; }
 .u-flex-center { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
@@ -157,7 +157,14 @@
   background: #ffffff; border: 1.5px solid var(--border-strong); border-radius: 12px;
   padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
 }
+.edu-tv-team-card > .u-flex-actions { flex-wrap: nowrap; flex-shrink: 0; gap: 5px; }
 .edu-tv-team-score { font-size: 22px; font-weight: 800; color: var(--ink-main); font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) {
+  .edu-tv-team-card { flex-direction: column; align-items: stretch; padding: 9px 10px; gap: 6px; }
+  .edu-tv-team-card > div:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+  .edu-tv-team-card > .u-flex-actions > .zaui-btn { flex: 1 1 0; padding-inline: 6px; }
+  .edu-tv-team-score { font-size: 19px; }
+}
 .edu-tv-pond { background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%); border: 1.5px solid #0284c7; border-radius: 14px; padding: 12px; overflow: hidden; }
 .edu-tv-lane { position: relative; height: 46px; border-bottom: 1px dashed rgba(2, 132, 199, 0.38); display: flex; align-items: center; }
 .edu-tv-lane:last-child { border-bottom: 0; }
@@ -171,7 +178,9 @@
   border-radius: 14px; padding: 18px 12px; text-align: center; font-family: var(--font-sans);
   touch-action: manipulation; transition: transform 140ms ease, border-color 140ms ease;
 }
-.edu-tv-gift-btn:hover { transform: translateY(-2px); border-color: var(--zalo-blue); background: var(--bg-hover); }
+@media (hover: hover) and (pointer: fine) {
+  .edu-tv-gift-btn:hover { transform: translateY(-2px); border-color: var(--zalo-blue); background: var(--bg-hover); }
+}
 .edu-tv-gift-btn.is-opened { opacity: 0.65; background: var(--bg-subtle); }
 .edu-tv-clock { font-size: 56px; font-weight: 800; color: var(--ink-main); font-variant-numeric: tabular-nums; line-height: 1.15; margin: 8px 0; }
 

@@ -1,4 +1,5 @@
-// Individual Kawaii Chibi Student Cards View v7.1.2 (Keyboard-Accessible Rows, Unclipped CTAs & Desktop Chrome AI Polisher)
+// Individual Kawaii Chibi Student Cards View v7.1.9 (Isolated Medicine Toolbar, In-Place Theme/BW Redraw & Chrome AI)
+import { flushCardRedraw, scheduleCardRedraw } from '../../core/card-primitives.js';
 import { copyOrShareCard, renderStandardCard } from '../../core/card-renderer.js';
 import { CHIBI_THEME_LIST } from '../../core/chibi-assets.js';
 import { polishTeacherCommentViaChromeAi } from '../../core/chrome-local-ai.js';
@@ -23,7 +24,7 @@ export function mount(container, { showToast, routeParams = {} }) {
     activeAiAbort = null;
     const cls = getActiveClass();
     if (!cls.students.length) {
-      container.innerHTML = `<div class="zaui-card">Lớp chưa có học sinh. Cô quay sang mục <b>Lớp Của Cô</b> để dán danh sách nhé!</div>`;
+      container.innerHTML = `<div class="zaui-card u-empty-state">Lớp chưa có học sinh. Cô quay sang mục <b>Lớp Của Cô</b> để dán danh sách hoặc thêm học sinh nhé!</div>`;
       return;
     }
     if (cls.level !== 'mamnon' && subMode === 'medicine') subMode = 'weekly';
@@ -32,6 +33,7 @@ export function mount(container, { showToast, routeParams = {} }) {
     const copiedIds = copiedMap[subMode] || copiedMap.weekly;
     const shortName = activeStudent.name.split(' ').slice(-1)[0];
     const curTheme = cls.chibiTheme || 'pink_aodai';
+    const isMed = cls.level === 'mamnon' && subMode === 'medicine';
     const tab1Label = cls.level === 'mamnon' ? 'Phiếu Bé Ngoan & Ăn Ngủ' : 'Phiếu Khen Chibi Tuần';
     const tab2Label = cls.level === 'mamnon' ? 'Sổ Bé Ngoan & WHO' : 'Kết Quả Định Kỳ (TT27)';
 
@@ -44,7 +46,7 @@ export function mount(container, { showToast, routeParams = {} }) {
             ${cls.level === 'mamnon' ? `<button type="button" class="zaui-seg-pill ${subMode === 'medicine' ? 'is-active' : ''}" data-submode="medicine">${svgIcon('heart', 15)} Xác Nhận Uống Thuốc</button>` : ''}
           </div>
           <div class="u-flex-wrap">
-            ${cls.level === 'mamnon' ? `<button type="button" class="zaui-btn zaui-btn-sm" id="mn-all-good-btn">${svgIcon('sparkles', 14)} Mặc định cả lớp Ăn–Ngủ ngoan (+1 Hoa)</button>` : ''}
+            ${cls.level === 'mamnon' && !isMed ? `<button type="button" class="zaui-btn zaui-btn-sm" id="mn-all-good-btn">${svgIcon('sparkles', 14)} Mặc định cả lớp Ăn–Ngủ ngoan (+1 Hoa)</button>` : ''}
             ${subMode === 'periodic' && cls.level === 'tieuhoc' ? `<button type="button" class="zaui-btn zaui-btn-sm ${includeScores ? 'zaui-btn-soft' : ''}" id="st-inc-score-btn">Kèm điểm số: ${includeScores ? 'Bật' : 'Tắt'}</button>` : ''}
             <button type="button" class="zaui-btn zaui-btn-sm ${bwPrint ? 'zaui-btn-primary' : ''}" id="st-bw-btn">${svgIcon('printer', 14)} Bản trắng đen: ${bwPrint ? 'Bật' : 'Tắt'}</button>
           </div>
@@ -55,14 +57,16 @@ export function mount(container, { showToast, routeParams = {} }) {
         <section class="zaui-card">
           <div class="zaui-card-title">
             <span class="u-tabular">Danh sách bé (${copiedIds.size}/${cls.students.length} đã copy)</span>
-            <button type="button" class="zaui-btn zaui-btn-sm" id="mix-tt27-btn">${svgIcon('sparkles', 14)} Trộn câu không trùng</button>
+            ${!isMed ? `<button type="button" class="zaui-btn zaui-btn-sm" id="mix-tt27-btn">${svgIcon('sparkles', 14)} Trộn câu không trùng</button>` : `<span class="edu-stat-pill is-blue">Phiếu y tế tách riêng</span>`}
           </div>
           <div class="edu-roster-list">
             ${cls.students.map((st, i) => {
               const isDone = copiedIds.has(st.id), zaloHint = st.parentZalo ? ` • Zalo: ${st.parentZalo}` : '';
-              const subTxt = cls.level === 'mamnon'
-                ? `${st.stars || 0} Hoa bé ngoan${zaloHint}`
-                : `Tổ ${st.groupNo || 1} • ${st.stars || 0} sao • Mức ${st.levelCode || 'T'}${zaloHint}`;
+              const subTxt = isMed
+                ? `${st.medName ? `Thuốc: ${st.medName}` : 'Phiếu xác nhận uống thuốc'}${zaloHint}`
+                : cls.level === 'mamnon'
+                  ? `${st.stars || 0} Hoa bé ngoan${zaloHint}`
+                  : `Tổ ${st.groupNo || 1} • ${st.stars || 0} sao • Mức ${st.levelCode || 'T'}${zaloHint}`;
               return `
               <div class="bw-student-row ${i === selectedIdx ? 'is-selected' : ''}">
                 <div class="u-flex-row u-pointer" role="button" tabindex="0" data-pick-idx="${i}">
@@ -104,7 +108,13 @@ export function mount(container, { showToast, routeParams = {} }) {
     const canvas = container.querySelector('#st-canvas');
     const redrawCanvas = () => {
       const fresh = getActiveClass();
-      renderStandardCard(canvas, buildStudentCardSpec(fresh, fresh.students[selectedIdx], selectedIdx, { subMode, bwPrint, includeScores }));
+      if (canvas && fresh.students[selectedIdx]) renderStandardCard(canvas, buildStudentCardSpec(fresh, fresh.students[selectedIdx], selectedIdx, { subMode, bwPrint, includeScores }));
+    };
+    const syncVisualControls = () => {
+      const activeTh = getActiveClass().chibiTheme || 'pink_aodai';
+      container.querySelectorAll('[data-chibi-theme]').forEach((el) => el.classList.toggle('is-active', !bwPrint && el.dataset.chibiTheme === activeTh));
+      const bwBtn = container.querySelector('#st-bw-btn');
+      if (bwBtn) { bwBtn.classList.toggle('zaui-btn-primary', bwPrint); bwBtn.innerHTML = `${svgIcon('printer', 14)} Bản trắng đen: ${bwPrint ? 'Bật' : 'Tắt'}`; }
     };
     redrawCanvas();
 
@@ -112,43 +122,45 @@ export function mount(container, { showToast, routeParams = {} }) {
     container.querySelectorAll('[data-chibi-theme]').forEach((b) => b.addEventListener('click', () => {
       bwPrint = false;
       mutateRoster((st) => { st.classes.find((x) => x.id === st.activeClassId).chibiTheme = b.dataset.chibiTheme; });
-      render();
+      syncVisualControls(); redrawCanvas();
     }));
-    container.querySelector('#st-bw-btn').addEventListener('click', () => { bwPrint = !bwPrint; render(); });
+    container.querySelector('#st-bw-btn').addEventListener('click', () => { bwPrint = !bwPrint; syncVisualControls(); redrawCanvas(); });
     container.querySelector('#st-inc-score-btn')?.addEventListener('click', () => { includeScores = !includeScores; render(); });
     container.querySelector('#mn-all-good-btn')?.addEventListener('click', () => {
+      if (!getActiveClass().students.length) return;
       mutateRoster((st) => {
         st.classes.find((x) => x.id === st.activeClassId).students.forEach((s) => {
           s.mnStar = true; s.stars = (s.stars || 0) + 1;
           s.mnEat = 'Ăn hết suất, ngon miệng'; s.mnSleep = 'Ngủ trưa sâu giấc, đúng giờ'; s.mnHygiene = 'Vệ sinh ngoan, vui vẻ';
         });
-      }, { undoLabel: 'Đã mặc định cả lớp ăn ngủ ngoan' });
+      }, { undoLabel: 'Đã mặc định cả lớp ăn ngủ ngoan (+1 Hoa)' });
       render(); showToast('Đã đánh dấu cả lớp Ăn ngoan – Ngủ ngoan (+1 Hoa Bé Ngoan)!');
     });
 
     container.querySelectorAll('[data-pick-idx]').forEach((el) => {
-      const pick = () => { selectedIdx = Number(el.dataset.pickIdx); render(); };
+      const pick = () => { flushCardRedraw(canvas); selectedIdx = Number(el.dataset.pickIdx); render(); };
       el.addEventListener('click', pick);
       el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
     });
-    container.querySelector('#st-prev-btn').addEventListener('click', () => { selectedIdx = (selectedIdx - 1 + cls.students.length) % cls.students.length; render(); });
+    container.querySelector('#st-prev-btn').addEventListener('click', () => { flushCardRedraw(canvas); selectedIdx = (selectedIdx - 1 + cls.students.length) % cls.students.length; render(); });
     container.querySelectorAll('[data-tier-idx]').forEach((sel) => sel.addEventListener('change', (e) => {
       const i = Number(sel.dataset.tierIdx);
       mutateRoster((st) => { const c = st.classes.find((x) => x.id === st.activeClassId); c.students[i].levelCode = e.target.value; c.students[i].comment = pickNonDuplicateComment(e.target.value, i); });
       selectedIdx = i; render();
     }));
 
-    container.querySelector('#mix-tt27-btn').addEventListener('click', () => {
+    container.querySelector('#mix-tt27-btn')?.addEventListener('click', () => {
+      if (!getActiveClass().students.length) return;
       mutateRoster((st) => {
         const c = st.classes.find((x) => x.id === st.activeClassId);
         c.commentSeed = ((c.commentSeed || 0) + 1) % 64;
         const generated = composeDistinctClassComments(c.students, c.level, c.commentSeed);
         c.students.forEach((s, idx) => { s.comment = generated[idx]; });
-      }, { undoLabel: 'Đã trộn nhận xét cả lớp' });
+      }, { undoLabel: 'Đã trộn nhận xét không trùng cả lớp' });
       render(); showToast('Đã ghép lời nhận xét riêng biệt không trùng cho cả lớp!');
     });
 
-    bindStudentEditorEvents(container, () => selectedIdx, redrawCanvas);
+    bindStudentEditorEvents(container, () => selectedIdx, redrawCanvas, () => scheduleCardRedraw(canvas, redrawCanvas));
 
     container.querySelector('#btn-chrome-ai-cmt')?.addEventListener('click', async (e) => {
       const aiBtn = e.currentTarget;
@@ -181,6 +193,7 @@ export function mount(container, { showToast, routeParams = {} }) {
     });
 
     const doCopyStudent = async (idx, advance = false) => {
+      flushCardRedraw(canvas);
       selectedIdx = idx; redrawCanvas();
       const st = getActiveClass().students[idx];
       const msg = await copyOrShareCard(canvas, `Phieu_${stripAccents(st.name).replace(/\s+/g, '_')}.png`, 'copy');
@@ -192,6 +205,7 @@ export function mount(container, { showToast, routeParams = {} }) {
     container.querySelectorAll('[data-copy-idx]').forEach((b) => b.addEventListener('click', () => doCopyStudent(Number(b.dataset.copyIdx), false)));
     container.querySelector('#st-copy-next').addEventListener('click', () => doCopyStudent(selectedIdx, true));
     container.querySelector('#st-share-active').addEventListener('click', async () => {
+      flushCardRedraw(canvas);
       const st = getActiveClass().students[selectedIdx];
       showToast(await copyOrShareCard(canvas, `Phieu_${stripAccents(st.name).replace(/\s+/g, '_')}.png`, 'share'));
     });

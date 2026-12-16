@@ -10,6 +10,7 @@
 ## 2. CSS Cascade & Mobile Touch (`360px–390px`, `@media (pointer: coarse)`)
 - **Thứ tự nạp 4 file CSS trong `index.html`:** `zaui-tokens.css` → `brightwheel-components.css` → `studio-utilities.css` → `print-and-modals.css`. Luật `@media (pointer: coarse)` ép vùng chạm `>= 44x44px` bắt buộc đặt ở cuối `print-and-modals.css` (trước `@media print`) để không bị utility phía sau ghi đè.
 - **Chống tràn ngang & Auto-Zoom iOS:** Mọi `input, select, textarea` phải `font-size >= 16px`; `.bw-student-row` dưới `680px` xếp dọc 2 tầng (thông tin học sinh 100% hàng trên, cụm nút hàng dưới có `max-width: 100%; min-width: 0`); khi đo bằng Playwright `isMobile: true` phải so `scrollWidth` và `innerWidth` với `expectedVw` trên cả Apple WebKit và Chromium.
+- **Vòng đời `Undo` nổi (`CLS = 0`) & `Toast` không triệt tiêu nhau:** Cờ `fresh` hợp nhất Toast vào `.edu-undo-bar` bắt buộc tự hết hạn ở `queueMicrotask` (tránh thao tác xóa không bắn toast bị toast cảnh báo ở lượt bấm sau ghi đè chữ), và mọi Toast chỉ-đọc/cảnh báo phải xếp chồng nổi phía trên `.edu-undo-bar` thay vì gọi `dismissUndo()` làm mất snapshot `Hoàn tác`.
 
 ## 3. Phối hợp Working-Tree Maker → Tab-Bridge Checker/Pusher
 - Tab Coder sửa trực tiếp trên `working tree` sạch đồng bộ `HEAD` mới nhất (tuyệt đối không nén `.zip` bỏ vào thư mục repo gây bẩn `git status` hoặc đè cấu hình hạ tầng), chạy xanh `npm run check:arch && npm test && npm run build`, rồi xuất **Biên bản Bàn giao Trung lập** ở bong bóng cuối để Tab Hạ tầng/Checker thu bài qua `tab-bridge` kiểm toán độc lập và push/deploy.

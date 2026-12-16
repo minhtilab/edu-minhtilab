@@ -1,4 +1,4 @@
-// Homeroom Roster Hub v7.1.2: 4-Tile Quick Ribbon, 1-Line Search+Tools Bar, Divided Rows & IME-Safe Vietnamese Live Search
+// Homeroom Roster Hub v7.1.9: 4-Tile Quick Ribbon, In-Place Row Refresh, Empty-Class Guards & IME-Safe Live Search
 import { svgIcon } from '../../core/icons.js';
 import {
   getActiveClass, getClassYm, getMonthAbsentDates, getTodayIso,
@@ -20,6 +20,9 @@ export function mount(container, { navigateTab, showToast }) {
   const toolState = { mode: '', pickedId: null, groupPreview: false, swapId: null };
 
   function buildRosterRowsHtml(cls) {
+    if (!cls.students.length) {
+      return `<div class="u-empty-state">Lớp chưa có học sinh. Cô bấm <b>Nạp Excel / Word / Ảnh</b> hoặc <b>Thêm bé</b> để bắt đầu nhé!</div>`;
+    }
     const ym = attendDate.slice(0, 7), qLow = query.trim().toLowerCase();
     const visible = cls.students
       .map((st, idx) => ({ st, idx }))
@@ -61,15 +64,35 @@ export function mount(container, { navigateTab, showToast }) {
     }).join('');
   }
 
+  function refreshListInPlace() {
+    const cls = getActiveClass(), total = cls.students.length, ym = attendDate.slice(0, 7);
+    const absentCount = cls.students.filter((s) => isAbsentOnDate(cls, s.id, attendDate)).length;
+    const ymOv = cls.absentOverrides && Object.hasOwn(cls.absentOverrides, ym) ? cls.absentOverrides[ym] : null;
+    const hasOverrideInMonth = Boolean(ymOv && Object.keys(ymOv).length);
+    const listEl = container.querySelector('#roster-list-body');
+    if (!listEl || toolState.mode === 'caller') { render(); return; }
+    listEl.innerHTML = buildRosterRowsHtml(cls);
+    bindRosterListEvents(listEl);
+    const pTot = container.querySelector('#stat-total'), pPres = container.querySelector('#stat-present'), pAbs = container.querySelector('#stat-absent');
+    if (pTot) pTot.textContent = `Sĩ số: ${total}`;
+    if (pPres) pPres.textContent = `Có mặt: ${Math.max(0, total - absentCount)}`;
+    if (pAbs) {
+      pAbs.textContent = `Nghỉ ${attendDate.slice(8, 10)}/${attendDate.slice(5, 7)}: ${absentCount}`;
+      pAbs.classList.toggle('is-amber', absentCount > 0);
+    }
+    const allBtn = container.querySelector('#btn-all-present');
+    if (allBtn) allBtn.classList.toggle('u-hidden', !(total > 0 && (absentCount > 0 || hasOverrideInMonth)));
+  }
+
   function bindRosterListEvents(listEl) {
     if (!listEl) return;
     listEl.querySelectorAll('[data-star-idx]').forEach((b) => b.addEventListener('click', () => {
-      mutateRoster((st) => { const s = st.classes.find((x) => x.id === st.activeClassId).students[Number(b.dataset.starIdx)]; s.stars = (s.stars || 0) + 1; });
-      render();
+      mutateRoster((st) => { const s = st.classes.find((x) => x.id === st.activeClassId).students[Number(b.dataset.starIdx)]; if (s) s.stars = (s.stars || 0) + 1; });
+      refreshListInPlace();
     }));
     listEl.querySelectorAll('[data-att-idx]').forEach((b) => b.addEventListener('click', () => {
       mutateRoster((st) => { const c = st.classes.find((x) => x.id === st.activeClassId); toggleAttendanceOnDate(c, c.students[Number(b.dataset.attIdx)], attendDate); });
-      render();
+      refreshListInPlace();
     }));
     listEl.querySelectorAll('[data-slip-idx]').forEach((b) => b.addEventListener('click', () => navigateTab('student-cards', { studentIdx: Number(b.dataset.slipIdx) })));
     listEl.querySelectorAll('[data-edit-st]').forEach((b) => b.addEventListener('click', () => openStudentEditModal(b.dataset.editSt, render, showToast)));
@@ -82,6 +105,7 @@ export function mount(container, { navigateTab, showToast }) {
     const ymOv = cls.absentOverrides && Object.hasOwn(cls.absentOverrides, ym) ? cls.absentOverrides[ym] : null;
     const hasOverrideInMonth = Boolean(ymOv && Object.keys(ymOv).length);
     const presentCount = Math.max(0, total - absentCount);
+    const showAllPresent = total > 0 && (absentCount > 0 || hasOverrideInMonth);
     const quickItems = [
       { id: 'daily', label: 'Dặn Dò Hằng Ngày', tone: 'is-rose', icon: 'megaphone' },
       { id: 'weekend', label: 'Phiếu Cuối Tuần', tone: 'is-violet', icon: 'calendar' },
@@ -107,9 +131,9 @@ export function mount(container, { navigateTab, showToast }) {
           <span>Điểm danh & Tích sao (${escHtml(cls.className)})</span>
           <div class="u-flex-wrap">
             <input type="date" id="att-date-inp" class="zaui-input u-w-auto" aria-label="Ngày điểm danh" value="${escHtml(attendDate)}" />
-            <span class="edu-stat-pill is-blue">Sĩ số: ${total}</span>
-            <span class="edu-stat-pill is-emerald">Có mặt: ${presentCount}</span>
-            <span class="edu-stat-pill ${absentCount ? 'is-amber' : ''}">Nghỉ ${escHtml(attendDate.slice(8, 10))}/${escHtml(attendDate.slice(5, 7))}: ${absentCount}</span>
+            <span id="stat-total" class="edu-stat-pill is-blue">Sĩ số: ${total}</span>
+            <span id="stat-present" class="edu-stat-pill is-emerald">Có mặt: ${presentCount}</span>
+            <span id="stat-absent" class="edu-stat-pill ${absentCount ? 'is-amber' : ''}">Nghỉ ${escHtml(attendDate.slice(8, 10))}/${escHtml(attendDate.slice(5, 7))}: ${absentCount}</span>
           </div>
         </div>
 
@@ -121,7 +145,7 @@ export function mount(container, { navigateTab, showToast }) {
           <div class="u-flex-actions">
             <button type="button" class="zaui-btn zaui-btn-sm ${toolState.mode === 'seating' ? 'zaui-btn-soft' : ''}" aria-expanded="${toolState.mode === 'seating'}" data-quick-action="seating">${svgIcon('users', 14)} Sơ đồ chỗ</button>
             <button type="button" class="zaui-btn zaui-btn-sm ${toolState.mode === 'caller' ? 'zaui-btn-soft' : ''}" aria-expanded="${toolState.mode === 'caller'}" id="btn-toggle-caller">${svgIcon('shuffle', 14)} Gọi tên</button>
-            ${absentCount > 0 || hasOverrideInMonth ? `<button type="button" class="zaui-btn zaui-btn-sm" id="btn-all-present">${svgIcon('check', 14)} Đủ cả lớp</button>` : ''}
+            <button type="button" class="zaui-btn zaui-btn-sm ${showAllPresent ? '' : 'u-hidden'}" id="btn-all-present">${svgIcon('check', 14)} Đủ cả lớp</button>
             ${!hasOnboard ? `<button type="button" class="zaui-btn zaui-btn-sm zaui-btn-soft" data-quick-action="paste">${svgIcon('upload', 14)} Nạp Excel / Word / Ảnh</button>` : ''}
             <button type="button" class="zaui-btn zaui-btn-sm ${hasOnboard ? 'zaui-btn-soft' : 'zaui-btn-primary'}" id="btn-add-one">${svgIcon('plus', 14)} Thêm bé</button>
           </div>
@@ -154,13 +178,11 @@ export function mount(container, { navigateTab, showToast }) {
     bindRosterListEvents(listBody);
     container.querySelector('#roster-search-inp').addEventListener('input', (e) => {
       query = e.target.value;
-      if (listBody) {
-        listBody.innerHTML = buildRosterRowsHtml(getActiveClass());
-        bindRosterListEvents(listBody);
-      }
+      if (listBody) { listBody.innerHTML = buildRosterRowsHtml(getActiveClass()); bindRosterListEvents(listBody); }
     });
 
     container.querySelector('#btn-all-present')?.addEventListener('click', () => {
+      if (!getActiveClass().students.length) { showToast('Lớp chưa có học sinh để điểm danh!'); return; }
       mutateRoster((st) => {
         const c = st.classes.find((x) => x.id === st.activeClassId), day = attendDate.slice(8, 10);
         const attYm = c.attendance && Object.hasOwn(c.attendance, ym) ? c.attendance[ym] : null;

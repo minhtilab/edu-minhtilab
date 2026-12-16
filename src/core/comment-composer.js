@@ -1,4 +1,13 @@
-// 3-Piece Combinatorial Praise & TT27 Comment Composer (Per-Tier Counters, >= 64 Variants/Tier, Rotating Seed)
+// 3-Piece Combinatorial Praise & TT27 Comment Composer v7.1.9 (Exact Stock-Set Detection & Level-Aware Defaults)
+import { pickNonDuplicateComment } from './seed-data.js';
+
+export const MN_DEFAULT_COMMENTS = [
+  'Con đến lớp vui vẻ, ăn hết suất ngon miệng và ngủ trưa sâu giấc. Cô tặng con Hoa Bé Ngoan tuần này nhé!',
+  'Con ngoan ngoãn, biết khoanh tay chào cô lễ phép và hòa đồng chơi vui cùng các bạn!',
+  'Con tự xúc ăn gọn gàng, biết cất đồ chơi đúng nơi quy định và vận động ngoài trời rất khỏe!',
+  'Con mạnh dạn múa hát, thích nghe cô kể chuyện và nề nếp sinh hoạt ở lớp rất đáng khen!',
+];
+
 export const COMMENT_CHIPS = {
   tieuhoc: {
     T: {
@@ -150,6 +159,11 @@ export const SGK_DAILY_TEMPLATES = {
   },
 };
 
+export function pickDefaultStudentComment(level = 'tieuhoc', levelCode = 'T', index = 0) {
+  if (level === 'mamnon') return MN_DEFAULT_COMMENTS[Math.max(0, index) % MN_DEFAULT_COMMENTS.length];
+  return pickNonDuplicateComment(levelCode || 'T', Math.max(0, index));
+}
+
 export function composeDistinctClassComments(students, level = 'tieuhoc', seedOffset = 0) {
   const off = Math.max(0, Math.floor(Number(seedOffset) || 0));
   if (level === 'daythem' || level === 'mamnon') {
@@ -172,4 +186,30 @@ export function composeDistinctClassComments(students, level = 'tieuhoc', seedOf
     const w = bank.wish[Math.floor(n / (bank.attitude.length * bank.skill.length)) % bank.wish.length];
     return `${a}, ${s}. ${w}`;
   });
+}
+
+let stockSets = null;
+function getExactStockSets() {
+  if (stockSets) return stockSets;
+  const primary = new Set(), preschool = new Set(MN_DEFAULT_COMMENTS);
+  for (const tier of ['T', 'H', 'C']) {
+    for (let i = 0; i < 4; i++) primary.add(pickNonDuplicateComment(tier, i));
+    const b = COMMENT_CHIPS.tieuhoc[tier];
+    for (const x of [...b.attitude, ...b.skill, ...b.wish]) primary.add(x);
+    for (const a of b.attitude) for (const s of b.skill) for (const w of b.wish) primary.add(`${a}, ${s}. ${w}`);
+  }
+  const mn = COMMENT_CHIPS.mamnon;
+  for (const c of mn.chips) preschool.add(c);
+  preschool.add('Hôm nay con đi học rất ngoan và lễ phép!');
+  preschool.add('Con mạnh dạn, ngoan ngoãn và vui vẻ tham gia hoạt động lớp!');
+  for (const a of mn.openers) for (const s of mn.skills) for (const w of mn.tips) preschool.add(`${a}, ${s}. ${w}`);
+  stockSets = { primary, preschool };
+  return stockSets;
+}
+
+export function isOppositeLevelStockComment(rawComment, targetLevel) {
+  const cur = String(rawComment || '').trim();
+  if (!cur) return true;
+  const { primary, preschool } = getExactStockSets();
+  return targetLevel === 'mamnon' ? primary.has(cur) : preschool.has(cur);
 }

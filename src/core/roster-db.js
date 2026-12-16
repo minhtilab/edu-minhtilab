@@ -1,4 +1,4 @@
-// Shared Local-First ClassRosterDB v3.4 (Pure School Classes + Isolated Extra-Class Store + Quota Warning)
+// Shared Local-First ClassRosterDB v7.1.9 (Pure School Classes + Isolated Extra-Class Store + Clean Undo Lifecycle)
 import {
   getClassYm,
   getEffectiveAbsentDays,
@@ -12,16 +12,7 @@ import {
 import { parseTsvRows } from './safe-dom.js';
 import { createInitialSeedState, pickNonDuplicateComment } from './seed-data.js';
 
-export {
-  getTodayIso,
-  getClassYm,
-  migrateRosterState,
-  isAbsentOnDate,
-  getMonthAbsentDates,
-  getEffectiveAbsentDays,
-  setEffectiveAbsentDays,
-  toggleAttendanceOnDate,
-};
+export { getTodayIso, getClassYm, migrateRosterState, isAbsentOnDate, getMonthAbsentDates, getEffectiveAbsentDays, setEffectiveAbsentDays, toggleAttendanceOnDate };
 
 const STORAGE_KEY = 'edu_minhtilab_roster_v3';
 const LEGACY_V2 = 'edu_minhtilab_roster_v2';
@@ -31,6 +22,7 @@ const IDB_STORE = 'roster_state';
 
 let memState = null;
 let undoSnapshot = null;
+let undoSeq = 0;
 let idbTimer = null;
 const listeners = new Set();
 
@@ -143,7 +135,11 @@ function notify(savedLabel = 'Đã tự lưu') {
 export function mutateRoster(mutator, { undoLabel = null } = {}) {
   const current = getRosterState();
   if (undoLabel) {
-    undoSnapshot = { label: undoLabel, state: JSON.parse(JSON.stringify(current)) };
+    const snapId = ++undoSeq;
+    undoSnapshot = { id: snapId, label: undoLabel, state: JSON.parse(JSON.stringify(current)), fresh: true };
+    queueMicrotask(() => { if (undoSnapshot?.id === snapId) undoSnapshot.fresh = false; });
+  } else {
+    undoSnapshot = null;
   }
   mutator(current);
   current.updatedAt = Date.now();
@@ -158,6 +154,12 @@ export function mutateRoster(mutator, { undoLabel = null } = {}) {
 }
 
 export function getUndoInfo() { return undoSnapshot ? undoSnapshot.label : null; }
+export function getUndoId() { return undoSnapshot ? undoSnapshot.id : 0; }
+export function consumeFreshUndo() {
+  if (!undoSnapshot?.fresh) return false;
+  undoSnapshot.fresh = false;
+  return true;
+}
 
 export function performUndo() {
   if (!undoSnapshot) return false;

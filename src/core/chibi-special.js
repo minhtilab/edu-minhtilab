@@ -1,5 +1,5 @@
-// 3 Viral Classroom Visual Card Renderers v7.1.3: Bounded Dynamic Height Timetable / Menu, Holiday Calendar & Birthday Poster
-import { presentCrispPreviewCanvas, roundBox, wrapLines } from './card-primitives.js';
+// 3 Viral Classroom Visual Card Renderers v7.1.9: Pooled Offscreen HD Timetable / Menu, Holiday Calendar & Birthday Poster
+import { beginHdCardRender, presentCrispPreviewCanvas, roundBox, wrapLines } from './card-primitives.js';
 import { getChibiTheme, registerCanvasChibiJob } from './chibi-assets.js';
 import { drawKawaiiMeadowFooter, drawKawaiiTopScene } from './chibi-character.js';
 
@@ -11,8 +11,7 @@ export function renderGridScheduleCard(canvas, opts) {
   const safeSecs = sections.slice(0, 4).map((sec) => ({ ...sec, rows: (sec.rows || []).slice(0, 12) }));
   const sectionsH = safeSecs.reduce((acc, sec) => acc + 52 + sec.rows.length * (sec.compact ? 60 : 70) + 18, 0);
   const W = 1520, H = Math.min(4096, Math.max(1140, 340 + sectionsH + 204));
-  const ctx = canvas.getContext('2d');
-  canvas.width = W; canvas.height = H;
+  const ctx = beginHdCardRender(canvas, W, H);
   ctx.fillStyle = theme.cardBg; ctx.fillRect(0, 0, W, H);
 
   drawKawaiiTopScene(ctx, W, { themeId: chibiTheme, cardBg: theme.cardBg, signText: signBadge, ribbonText: ribbonDate, teacherName, signFill: '#0284c7' });
@@ -69,8 +68,7 @@ export function renderHolidayCalendarCard(canvas, opts) {
   const theme = getChibiTheme(chibiTheme);
   const cleanNotes = notes.slice(0, 3).map((n) => String(n).slice(0, 240));
   const W = 1440, H = Math.min(4096, 924 + cleanNotes.length * 146 + 206);
-  const ctx = canvas.getContext('2d');
-  canvas.width = W; canvas.height = H;
+  const ctx = beginHdCardRender(canvas, W, H);
   ctx.fillStyle = theme.cardBg; ctx.fillRect(0, 0, W, H);
 
   drawKawaiiTopScene(ctx, W, { themeId: chibiTheme, cardBg: theme.cardBg, signText: signBadge, ribbonText: ribbonDate, teacherName, signFill: '#e11d48' });
@@ -139,8 +137,7 @@ export function renderBirthdayMonthCard(canvas, opts) {
   const cols = list.length <= 2 ? 1 : 2;
   const rowsCnt = Math.ceil(Math.min(10, list.length) / cols);
   const W = 1440, H = Math.min(4096, Math.max(1180, 520 + rowsCnt * 172 + 206));
-  const ctx = canvas.getContext('2d');
-  canvas.width = W; canvas.height = H;
+  const ctx = beginHdCardRender(canvas, W, H);
   ctx.fillStyle = cardBg; ctx.fillRect(0, 0, W, H);
 
   drawKawaiiTopScene(ctx, W, {

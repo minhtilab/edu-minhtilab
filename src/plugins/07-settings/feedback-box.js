@@ -1,16 +1,28 @@
-// 1-Second Web-to-Telegram Teacher Feedback Box v7.1.2 (Baseline-Aligned Submit Row & Clean Prompt Chips)
+// 1-Second Web-to-Telegram Teacher Feedback Box v7.1.9 (Level-Aware Preschool / Primary Prompt Chips)
 import { svgIcon } from '../../core/icons.js';
 import { getActiveClass } from '../../core/roster-db.js';
 import { escHtml } from '../../core/safe-dom.js';
 
-const PILOT_CHIPS = [
-  'File Excel eNetViet/CSDL trường tôi có cột khác:',
-  'Muốn thêm mẫu phiếu Chibi mới cho Lớp 2:',
-  'Chỗ này bấm trên điện thoại cần gọn hơn:',
-  'Dùng thử cho Lớp 2 rất tiện, cô thích phần:',
-];
+function getPilotChips(cls) {
+  if (cls?.level === 'mamnon') {
+    return [
+      'Trường Mầm non tôi muốn thêm mẫu sổ / thực đơn:',
+      'Muốn thêm mẫu Phiếu Bé Ngoan Chibi mới:',
+      'Chỗ này bấm trên điện thoại cần gọn hơn:',
+      'Dùng cho lớp Mầm non rất tiện, cô thích phần:',
+    ];
+  }
+  const g = cls?.grade || 2;
+  return [
+    'File Excel eNetViet/CSDL trường tôi có cột khác:',
+    `Muốn thêm mẫu phiếu Chibi mới cho Lớp ${g}:`,
+    'Chỗ này bấm trên điện thoại cần gọn hơn:',
+    `Dùng cho Lớp ${g} rất tiện, cô thích phần:`,
+  ];
+}
 
 export function renderFeedbackBoxHtml() {
+  const chips = getPilotChips(getActiveClass());
   return `
     <section class="zaui-card" id="edu-feedback-card">
       <div class="zaui-card-title">
@@ -18,7 +30,7 @@ export function renderFeedbackBoxHtml() {
         <span class="edu-stat-pill is-emerald">Ẩn danh & Bảo mật</span>
       </div>
       <div class="edu-chip-row u-mb-12">
-        ${PILOT_CHIPS.map((c) => `<button type="button" class="edu-chip" data-fb-chip="${escHtml(c)}">${escHtml(c)}</button>`).join('')}
+        ${chips.map((c) => `<button type="button" class="edu-chip" data-fb-chip="${escHtml(c)}">${escHtml(c)}</button>`).join('')}
       </div>
       <div class="zaui-form-stack">
         <input type="text" id="fb-hp-inp" autocomplete="off" tabindex="-1" aria-hidden="true" class="u-hidden" />

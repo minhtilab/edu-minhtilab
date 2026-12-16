@@ -1,9 +1,27 @@
-// Settings Event Wiring v7.0: Strict Homeroom-Only JSON Backup/Import + Desktop Chrome Built-in AI Warmup
+// Settings Event Wiring v7.1.9: Exact-Set Level Comment Sync, 20-Class Cap Guard, Homeroom-Only JSON Backup & Chrome AI
 import { probeChromeLocalAiStatus, warmupChromeLocalAi } from '../../core/chrome-local-ai.js';
+import { composeDistinctClassComments, isOppositeLevelStockComment } from '../../core/comment-composer.js';
 import { setCloudOcrOptIn } from '../../core/doc-media-ingest.js';
 import { getActiveClass, getRosterState, migrateRosterState, mutateRoster } from '../../core/roster-db.js';
 
 const MAX_HOMEROOM_BACKUP_BYTES = 2 * 1024 * 1024;
+
+export function syncClassLevelDefaults(cls, nextLevel) {
+  if (!cls || typeof cls !== 'object') return false;
+  const target = nextLevel === 'mamnon' ? 'mamnon' : 'tieuhoc';
+  cls.level = target;
+  cls.isSampleSeed = false;
+  if (!Array.isArray(cls.students) || !cls.students.length) return false;
+  const freshPool = composeDistinctClassComments(cls.students, target, cls.commentSeed || 0);
+  let replaced = 0;
+  cls.students.forEach((s, idx) => {
+    if (isOppositeLevelStockComment(s.comment, target)) {
+      s.comment = freshPool[idx];
+      replaced++;
+    }
+  });
+  return replaced > 0;
+}
 
 export function buildHomeroomBackupPayload(state = getRosterState(), cls = getActiveClass()) {
   return {
@@ -80,16 +98,19 @@ export function bindSettingsEvents(container, render, showToast) {
   });
 
   const createCopy = (emptyStudents) => {
+    if (getRosterState().classes.length >= 20) {
+      showToast('Sổ đã đạt tối đa 20 lớp học — Cô xóa bớt lớp cũ trước khi tạo thêm nhé!');
+      return;
+    }
     const newId = `cls_${Date.now()}`;
     mutateRoster((st) => {
-      if (st.classes.length >= 20) return;
       const cloned = JSON.parse(JSON.stringify(cls));
       cloned.id = newId; cloned.isSampleSeed = false;
       cloned.className = emptyStudents ? `Lớp Mới ${st.classes.length + 1}` : `${cls.className} (Bản sao)`;
       cloned.attendance = Object.create(null); cloned.absentOverrides = Object.create(null); cloned.calledIds = [];
       if (emptyStudents) cloned.students = [];
       st.classes.push(cloned); st.activeClassId = newId;
-    }, { undoLabel: 'Đã tạo lớp mới' });
+    }, { undoLabel: emptyStudents ? 'Đã tạo lớp trống mới' : 'Đã nhân bản lớp học' });
     render();
     showToast(emptyStudents ? 'Đã tạo lớp trống mới (giữ nguyên thông tin trường)!' : 'Đã nhân bản lớp học!');
   };
@@ -108,11 +129,14 @@ export function bindSettingsEvents(container, render, showToast) {
   });
 
   container.querySelectorAll('[data-level]').forEach((btn) => btn.addEventListener('click', () => {
+    const nextLv = btn.dataset.level === 'mamnon' ? 'mamnon' : 'tieuhoc';
+    if (cls.level === nextLv) return;
     mutateRoster((st) => {
       const c = st.classes.find((x) => x.id === st.activeClassId);
-      if (c) { c.level = btn.dataset.level === 'mamnon' ? 'mamnon' : 'tieuhoc'; c.isSampleSeed = false; }
-    });
+      if (c) syncClassLevelDefaults(c, nextLv);
+    }, { undoLabel: 'Đã chuyển cấp học & đồng bộ nhận xét mẫu' });
     render();
+    showToast(nextLv === 'mamnon' ? 'Đã chuyển sang chế độ Mầm non & đồng bộ mẫu lời khen Bé Ngoan!' : 'Đã chuyển sang chế độ Tiểu học & đồng bộ mẫu nhận xét Thông tư 27!');
   }));
 
   container.querySelectorAll('[data-grade]').forEach((btn) => btn.addEventListener('click', () => {

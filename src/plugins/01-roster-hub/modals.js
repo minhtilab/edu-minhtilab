@@ -1,9 +1,10 @@
-// Student Profile Modal v7.0 (Accessible Escape/Focus Dialog, Inputmode Hints, Tabular Numerals & Validation)
+// Student Profile Modal v7.1.9 (Level-Aware Preschool/Primary Default Comment, Escape/Focus Dialog & Validation)
+import { pickDefaultStudentComment } from '../../core/comment-composer.js';
 import { normalizeExcelDob, normalizeVnPhone, sanitizeStudentV5Fields } from '../../core/grade2-tt27.js';
 import { svgIcon } from '../../core/icons.js';
 import { getActiveClass, mutateRoster } from '../../core/roster-db.js';
 import { escHtml, wireDialogModal } from '../../core/safe-dom.js';
-import { CUBBY_AVATARS, pickNonDuplicateComment } from '../../core/seed-data.js';
+import { CUBBY_AVATARS } from '../../core/seed-data.js';
 import { openSmartImportModal } from '../../core/staging-modal-ui.js';
 
 export function openBulkPasteModal(onDone, showToast) {
@@ -53,7 +54,7 @@ export function openStudentEditModal(studentId, onDone, showToast) {
               ${[1, 2, 3, 4].map((g) => `<option value="${g}" ${(init.groupNo || 1) === g ? 'selected' : ''}>Tổ ${g}</option>`).join('')}
             </select>
           </label>
-          <label class="zaui-field"><span class="zaui-label">Sao thi đua</span>
+          <label class="zaui-field"><span class="zaui-label">${cls.level === 'mamnon' ? 'Hoa Bé Ngoan' : 'Sao thi đua'}</span>
             <input type="number" min="0" id="st-edit-stars" class="zaui-input u-tabular" value="${init.stars || 0}" />
           </label>
         </div>
@@ -121,7 +122,11 @@ export function openStudentEditModal(studentId, onDone, showToast) {
         c.students.push({
           id: `s_${Date.now()}`, ...patch, levelCode: 'T', math: '9', viet: '9', eng: '',
           competency: 'Tự giác học tập, lễ phép và hòa đồng cùng bạn',
-          comment: pickNonDuplicateComment('T', c.students.length),
+          comment: pickDefaultStudentComment(c.level, 'T', c.students.length),
+          mnEat: 'Ăn hết suất, ngon miệng', mnSleep: 'Ngủ trưa sâu giấc', mnHygiene: 'Vệ sinh ngoan, vui vẻ', mnStar: true,
+          medName: '', medDose: '', medTime: '10h30 (Sau ăn)',
+          medFollowUp: 'Bé uống thuốc ngoan, không nôn trớ, theo dõi sau uống ổn định',
+          medNote: 'Cô đã cho con uống đúng liều phụ huynh gửi, chiều bố mẹ theo dõi thêm giúp cô nhé!',
           absentDays: 0, weightKg: '', heightCm: '', ...sanitizeStudentV5Fields(patch),
         });
       } else {

@@ -1,4 +1,4 @@
-// Roster Schema Sanitizer v6.4: Null-Prototype Maps, Safe ID Allowlist, Deduplication & Bounded Strings/Arrays
+// Roster Schema Sanitizer v7.1.9: Null-Prototype Maps, Safe ID Allowlist, Isolated Preschool Medicine Fields & Bounded Strings
 import { normalizeExcelDob, sanitizeStudentV5Fields } from './grade2-tt27.js';
 import { normNfc } from './safe-dom.js';
 import { CUBBY_AVATARS, pickNonDuplicateComment } from './seed-data.js';
@@ -8,6 +8,12 @@ const RS_PROTO_KEYS = new Set(Object.getOwnPropertyNames(Object.prototype));
 export const RS_MAX_CLASSES = 20;
 export const RS_MAX_STUDENTS = 120;
 const RS_MAX_MONTHS = 48;
+const MN_DEFAULT_COMMENTS = [
+  'Con đến lớp vui vẻ, ăn hết suất ngon miệng và ngủ trưa sâu giấc. Cô tặng con Hoa Bé Ngoan tuần này nhé!',
+  'Con ngoan ngoãn, biết khoanh tay chào cô lễ phép và hòa đồng chơi vui cùng các bạn!',
+  'Con tự xúc ăn gọn gàng, biết cất đồ chơi đúng nơi quy định và vận động ngoài trời rất khỏe!',
+  'Con mạnh dạn múa hát, thích nghe cô kể chuyện và nề nếp sinh hoạt ở lớp rất đáng khen!',
+];
 
 export function rsIsSafeId(val) {
   return typeof val === 'string' && RS_SAFE_ID_RE.test(val) && !RS_PROTO_KEYS.has(val);
@@ -123,6 +129,7 @@ export function rsSanitizeSchoolClass(c = {}, cIdx = 0, curYm = '2026-12', isV1 
   const attendance = rsSanitizeAttendanceMap(c.attendance);
   const absentOverrides = rsSanitizeOverridesMap(c.absentOverrides);
   const activeYm = /^\d{4}-\d{2}$/.test(c.activeYm) ? c.activeYm : curYm;
+  const isMn = c.level === 'mamnon';
   const usedStuIds = new Set();
 
   const students = (Array.isArray(c.students) ? c.students : []).slice(0, RS_MAX_STUDENTS).map((s, sIdx) => {
@@ -134,6 +141,7 @@ export function rsSanitizeSchoolClass(c = {}, cIdx = 0, curYm = '2026-12', isV1 
       if (!absentOverrides[activeYm]) absentOverrides[activeYm] = Object.create(null);
       absentOverrides[activeYm][sid] = legAbs;
     }
+    const defComment = isMn ? MN_DEFAULT_COMMENTS[sIdx % MN_DEFAULT_COMMENTS.length] : pickNonDuplicateComment('T', sIdx);
     return {
       id: sid,
       name: rsCleanStr(s?.name || `Học sinh ${sIdx + 1}`, 120),
@@ -150,7 +158,7 @@ export function rsSanitizeSchoolClass(c = {}, cIdx = 0, curYm = '2026-12', isV1 
       viet: rsCleanStr(s?.viet ?? '', 16),
       eng: rsCleanStr(s?.eng ?? '', 16),
       competency: rsCleanStr(s?.competency || 'Tự giác học tập, lễ phép và hòa đồng cùng bạn', 600),
-      comment: rsCleanStr(s?.comment || pickNonDuplicateComment('T', sIdx), 600),
+      comment: rsCleanStr(s?.comment || defComment, 600),
       absentDays: legAbs,
       mnEat: rsCleanStr(s?.mnEat || 'Ăn hết suất, ngon miệng', 200),
       mnSleep: rsCleanStr(s?.mnSleep || 'Ngủ trưa sâu giấc, đúng giờ', 200),
@@ -159,6 +167,8 @@ export function rsSanitizeSchoolClass(c = {}, cIdx = 0, curYm = '2026-12', isV1 
       medName: rsCleanStr(s?.medName || '', 200),
       medDose: rsCleanStr(s?.medDose || '', 200),
       medTime: rsCleanStr(s?.medTime || '10h30 (Sau ăn)', 120),
+      medFollowUp: rsCleanStr(s?.medFollowUp || 'Bé uống thuốc ngoan, không nôn trớ, theo dõi sau uống ổn định', 240),
+      medNote: rsCleanStr(s?.medNote || 'Cô đã cho con uống đúng liều phụ huynh gửi, chiều bố mẹ theo dõi thêm giúp cô nhé!', 400),
       weightKg: rsCleanStr(s?.weightKg ?? '', 16),
       heightCm: rsCleanStr(s?.heightCm ?? '', 16),
       ...sanitizeStudentV5Fields(s || {}),
@@ -169,14 +179,14 @@ export function rsSanitizeSchoolClass(c = {}, cIdx = 0, curYm = '2026-12', isV1 
   const parsedGrade = Math.min(5, Math.max(1, Math.round(Number(c.grade) || 2)));
   return {
     id: rsCleanId(c.id, 'cls', cIdx, usedClassIds),
-    level: c.level === 'mamnon' ? 'mamnon' : 'tieuhoc',
+    level: isMn ? 'mamnon' : 'tieuhoc',
     grade: parsedGrade,
     isSampleSeed: Boolean(c.isSampleSeed),
     textbook: ['kntt', 'canhdieu', 'ctst'].includes(c.textbook) ? c.textbook : 'kntt',
     chibiTheme: ['pink_aodai', 'sunflower_aodai', 'bear_bunny', 'astro_star'].includes(c.chibiTheme) ? c.chibiTheme : 'pink_aodai',
     weekendTheme: ['student_duo', 'pink_aodai', 'sunflower_aodai', 'bear_bunny', 'astro_star'].includes(c.weekendTheme) ? c.weekendTheme : '',
-    schoolName: rsCleanStr(c.schoolName || 'Trường Tiểu học', 140),
-    className: rsCleanStr(c.className || `Lớp ${parsedGrade}A`, 100),
+    schoolName: rsCleanStr(c.schoolName || (isMn ? 'Trường Mầm non' : 'Trường Tiểu học'), 140),
+    className: rsCleanStr(c.className || (isMn ? 'Lớp Mẫu giáo' : `Lớp ${parsedGrade}A`), 100),
     teacherName: rsCleanStr(c.teacherName || 'Cô giáo chủ nhiệm', 120),
     measuredStandingUnder24m: Boolean(c.measuredStandingUnder24m),
     commentSeed: Math.max(0, Math.min(1024, Math.round(Number(c.commentSeed) || 0))),

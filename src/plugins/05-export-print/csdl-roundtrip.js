@@ -1,4 +1,4 @@
-// Surgical CSDL Hà Nội / eNetViet Round-Trip .xlsx Template Filler v7.0 (10MB File Cap & Active-Content Guard)
+// Surgical CSDL Hà Nội / eNetViet Round-Trip .xlsx Template Filler v7.1.9 (10MB Cap, Empty-Class Guard & Active-Content Guard)
 import { svgIcon } from '../../core/icons.js';
 import { patchXlsxCellsInPlace, writeZipEntries } from '../../core/ooxml-zip.js';
 import { getActiveClass } from '../../core/roster-db.js';
@@ -66,6 +66,7 @@ export function renderCsdlRoundTripCardHtml(cls, rtState) {
 export function bindCsdlRoundTripEvents(container, rtState, render, showToast) {
   container.querySelector('#csdl-dl-blank')?.addEventListener('click', async () => {
     const cls = getActiveClass();
+    if (!cls.students.length) { showToast('Lớp chưa có học sinh để tạo file .xlsx mẫu CSDL!'); return; }
     const u8 = await generateSampleCsdlGrade2Xlsx(cls);
     rtDownloadBlob(`Mau_CSDL_eNetViet_${cls.className.replace(/\s+/g, '_')}.xlsx`, u8);
     showToast('Đã tải File .xlsx Mẫu CSDL 2 tầng tiêu đề — Cô bấm nút bên trái nạp ngược lại để thử nhé!');

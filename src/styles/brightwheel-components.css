@@ -1,4 +1,4 @@
-/* Brightwheel Quick-Action Cards, Framed Roster Grid & Tactile Resting Borders (WCAG 1.4.11 >= 3:1) v7.1.7 */
+/* Brightwheel Quick-Action Cards, Framed Roster Grid & Tactile Resting Borders (WCAG 1.4.11 >= 3:1) v7.1.9 */
 .edu-quick-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
 @media (max-width: 1120px) { .edu-quick-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
@@ -13,10 +13,6 @@
   text-align: left; cursor: pointer; font-family: var(--font-sans); border-radius: 13px;
   box-shadow: 0 2px 5px rgba(30, 41, 99, 0.05); touch-action: manipulation;
   transition: border-color 140ms ease, transform 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
-}
-.bw-circle-item:hover {
-  border-color: var(--zalo-blue); background: var(--bg-hover);
-  transform: translateY(-1px); box-shadow: 0 4px 12px rgba(76, 91, 212, 0.14);
 }
 
 .bw-circle-icon {
@@ -46,15 +42,10 @@
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 .zaui-btn.u-grow { flex: 1 1 auto; min-width: min(100%, max-content); white-space: normal; text-align: center; line-height: 1.25; }
-.zaui-btn:hover:not(:disabled) { border-color: var(--zalo-blue); background: var(--bg-hover); }
 .zaui-btn:disabled { opacity: 0.62; cursor: not-allowed; }
 
 .zaui-btn-primary { background: var(--zalo-blue); border-color: var(--zalo-blue-hover); color: #ffffff; }
-.zaui-btn-primary:hover:not(:disabled) { background: var(--zalo-blue-hover); border-color: #2e3b9e; color: #ffffff; }
-
 .zaui-btn-soft { background: var(--zalo-blue-soft); border-color: #6474e5; color: #2e3b9e; }
-.zaui-btn-soft:hover:not(:disabled) { background: #dfe5ff; border-color: var(--zalo-blue); }
-
 .zaui-btn-amber { background: var(--amber-soft); border-color: #d97706; color: #92400e; }
 .zaui-btn-emerald { background: var(--teal-soft); border-color: #0d9488; color: #065f46; }
 .zaui-btn-danger { background: var(--danger-soft); border-color: #dc2626; color: #991b1b; }
@@ -74,7 +65,6 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; touch-action: manipulation;
   transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
 }
-.zaui-seg-pill:hover { border-color: var(--zalo-blue); color: var(--zalo-blue-hover); background: var(--bg-hover); }
 .zaui-seg-pill.is-active {
   background: var(--zalo-blue); border-color: var(--zalo-blue-hover); color: #ffffff; font-weight: 700;
   box-shadow: 0 1px 3px rgba(59, 73, 190, 0.24);
@@ -88,7 +78,7 @@
   display: inline-flex; align-items: center; gap: 5px;
   cursor: pointer; touch-action: manipulation;
 }
-.edu-chip:hover, .edu-chip.is-active { background: var(--zalo-blue-soft); border-color: var(--zalo-blue); color: #2e3b9e; font-weight: 700; }
+.edu-chip.is-active { background: var(--zalo-blue-soft); border-color: var(--zalo-blue); color: #2e3b9e; font-weight: 700; }
 .edu-chip-rose { background: var(--rose-soft); border-color: #e11d48; color: var(--rose-accent); }
 
 .edu-roster-list {
@@ -105,9 +95,18 @@
 .bw-student-row:first-child { border-top-left-radius: 10.5px; border-top-right-radius: 10.5px; }
 .bw-student-row:last-child { border-bottom: 0; border-bottom-left-radius: 10.5px; border-bottom-right-radius: 10.5px; }
 .bw-student-row:nth-child(even) { background: #fafbff; }
-.bw-student-row:hover { background: var(--bg-hover); }
 .bw-student-row.is-selected { background: var(--zalo-blue-soft); box-shadow: inset 0 0 0 2px var(--zalo-blue); }
 .bw-student-row.is-absent { background: #fffbeb; }
+
+@media (hover: hover) and (pointer: fine) {
+  .bw-circle-item:hover { border-color: var(--zalo-blue); background: var(--bg-hover); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(76, 91, 212, 0.14); }
+  .zaui-btn:hover:not(:disabled) { border-color: var(--zalo-blue); background: var(--bg-hover); }
+  .zaui-btn-primary:hover:not(:disabled) { background: var(--zalo-blue-hover); border-color: #2e3b9e; color: #ffffff; }
+  .zaui-btn-soft:hover:not(:disabled) { background: #dfe5ff; border-color: var(--zalo-blue); }
+  .zaui-seg-pill:hover:not(.is-active) { border-color: var(--zalo-blue); color: var(--zalo-blue-hover); background: var(--bg-hover); }
+  .edu-chip:hover { background: var(--zalo-blue-soft); border-color: var(--zalo-blue); color: #2e3b9e; font-weight: 700; }
+  .bw-student-row:hover:not(.is-selected):not(.is-absent) { background: var(--bg-hover); }
+}
 
 .bw-stt-badge {
   width: 40px; height: 40px; border-radius: 11px; background: var(--bg-subtle); color: var(--ink-secondary);

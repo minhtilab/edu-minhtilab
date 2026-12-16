@@ -1,8 +1,9 @@
-// 3-Color Staging Diff Engine (Safe Merge vs Amber Warnings) & CSDL .xlsx Round-Trip Updater
+// 3-Color Staging Diff Engine v7.1.9 (Level-Aware Preschool/Primary Defaults, Safe Merge & CSDL .xlsx Round-Trip Updater)
 import { detectSchoolColumns, ssExtractRowFields, ssKey } from './column-mapper.js';
+import { pickDefaultStudentComment } from './comment-composer.js';
 import { normalizeExcelDob, normalizeVnPhone, sanitizeStudentV5Fields, validateGrade2Score } from './grade2-tt27.js';
 import { normNfc } from './safe-dom.js';
-import { CUBBY_AVATARS, pickNonDuplicateComment } from './seed-data.js';
+import { CUBBY_AVATARS } from './seed-data.js';
 
 export { detectSchoolColumns };
 
@@ -65,7 +66,10 @@ function ssNewBlankStudent(i, idx) {
     groupNo: (i % 4) + 1, stars: 0, privateNote: '', absentDays: 0, eng: '',
     competency: 'Tự giác học tập, lễ phép và hòa đồng cùng bạn',
     mnEat: 'Ăn hết suất, ngon miệng', mnSleep: 'Ngủ trưa sâu giấc', mnHygiene: 'Vệ sinh ngoan, vui vẻ', mnStar: true,
-    medName: '', medDose: '', medTime: '10h30 (Sau ăn)', weightKg: '', heightCm: '',
+    medName: '', medDose: '', medTime: '10h30 (Sau ăn)',
+    medFollowUp: 'Bé uống thuốc ngoan, không nôn trớ, theo dõi sau uống ổn định',
+    medNote: 'Cô đã cho con uống đúng liều phụ huynh gửi, chiều bố mẹ theo dõi thêm giúp cô nhé!',
+    weightKg: '', heightCm: '',
   };
 }
 
@@ -76,6 +80,7 @@ export function applyStagingToClass(cls, draftRows, mode = 'merge') {
   if (mode === 'replace') {
     cls.students = selected.map((r, i) => {
       const prev = r.matchedId ? byId.get(r.matchedId) : null;
+      const tier = ['T', 'H', 'C'].includes(r.levelCode) ? r.levelCode : (prev?.levelCode || 'T');
       return {
         ...(prev || ssNewBlankStudent(i, i)),
         ...sanitizeStudentV5Fields(prev || {}),
@@ -87,8 +92,8 @@ export function applyStagingToClass(cls, draftRows, mode = 'merge') {
         parentZalo: normNfc(r.parentZalo || prev?.parentZalo || ''),
         viet: normNfc(r.viet || prev?.viet || ''),
         math: normNfc(r.math || prev?.math || ''),
-        levelCode: ['T', 'H', 'C'].includes(r.levelCode) ? r.levelCode : (prev?.levelCode || 'T'),
-        comment: normNfc(r.comment || prev?.comment || pickNonDuplicateComment(r.levelCode || 'T', i)),
+        levelCode: tier,
+        comment: normNfc(r.comment || prev?.comment || pickDefaultStudentComment(cls.level, tier, i)),
       };
     });
     cls.isSampleSeed = false;
@@ -111,12 +116,13 @@ export function applyStagingToClass(cls, draftRows, mode = 'merge') {
       if (r.comment) target.comment = normNfc(r.comment);
     } else {
       const i = cls.students.length;
+      const tier = ['T', 'H', 'C'].includes(r.levelCode) ? r.levelCode : 'T';
       cls.students.push({
         ...ssNewBlankStudent(i, idx),
         name: normNfc(r.name), dob: normalizeExcelDob(r.dob), gender: normNfc(r.gender),
         parentZalo: normNfc(r.parentZalo), viet: normNfc(r.viet), math: normNfc(r.math),
-        levelCode: ['T', 'H', 'C'].includes(r.levelCode) ? r.levelCode : 'T',
-        comment: normNfc(r.comment || pickNonDuplicateComment(r.levelCode || 'T', i)),
+        levelCode: tier,
+        comment: normNfc(r.comment || pickDefaultStudentComment(cls.level, tier, i)),
         ...sanitizeStudentV5Fields({ moetId: r.moetId, parentPhone: r.parentPhone }),
       });
     }

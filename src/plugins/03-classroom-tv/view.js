@@ -1,4 +1,4 @@
-// 55-Inch Classroom TV Interactive View v7.1.2: Fixed Live <progress> Noise Meter, Clean Tokens & Accessible Team Controls
+// 55-Inch Classroom TV Interactive View v7.1.9: Empty-Class Duck Race Toast, Clean Pagehide Unmount & Team Controls
 import { svgIcon } from '../../core/icons.js';
 import { getActiveClass, getTodayIso, isAbsentOnDate, mutateRoster } from '../../core/roster-db.js';
 import { CLASS_SIGNALS, parseCustomQuizBoxes, playTvChime, renderTvModeBodyHtml } from './tv-games.js';
@@ -30,7 +30,11 @@ export function mount(container, { showToast }) {
   }
 
   function startDuckRace(presentList) {
-    if (racing || !presentList.length) return;
+    if (racing) return;
+    if (!presentList.length) {
+      showToast('Lớp chưa có học sinh có mặt hôm nay — Cô thêm hoặc điểm danh ở Lớp Của Cô trước nhé!');
+      return;
+    }
     let pool = presentList.filter((s) => !calledIds.has(s.id));
     if (!pool.length) { calledIds.clear(); pool = presentList; }
     const racers = [...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(7, pool.length));
@@ -137,7 +141,11 @@ export function mount(container, { showToast }) {
     container.querySelectorAll('[data-team-dec]').forEach((b) => b.addEventListener('click', () => addTeamPts(Number(b.dataset.teamDec), -1)));
 
     container.querySelector('#duck-go-btn')?.addEventListener('click', () => startDuckRace(present));
-    container.querySelector('#duck-reset-btn')?.addEventListener('click', () => { calledIds.clear(); raceWinner = null; duckProgress = []; render(); });
+    container.querySelector('#duck-reset-btn')?.addEventListener('click', () => {
+      if (!present.length) { showToast('Lớp chưa có học sinh có mặt hôm nay — Cô thêm học sinh ở Lớp Của Cô trước nhé!'); return; }
+      calledIds.clear(); raceWinner = null; duckProgress = []; render();
+      showToast('Đã làm mới lượt gọi Đua Vịt cho cả lớp!');
+    });
     if (raceWinner) {
       container.querySelector('#duck-star-btn')?.addEventListener('click', () => {
         mutateRoster((st) => {
@@ -187,5 +195,8 @@ export function mount(container, { showToast }) {
 
   window.addEventListener('pagehide', stopTimersAndMic, { once: true });
   render();
-  return stopTimersAndMic;
+  return () => {
+    window.removeEventListener('pagehide', stopTimersAndMic);
+    stopTimersAndMic();
+  };
 }

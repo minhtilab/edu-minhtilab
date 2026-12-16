@@ -1,5 +1,5 @@
-// Kawaii Chibi Ultra-HD 1440px Card Renderer v7.1.3: Left-Aligned Crisp Rows, Vector Subject Books & Mipmap Preview
-import { copyOrShareCard, presentCrispPreviewCanvas, roundBox, wrapLines } from './card-primitives.js';
+// Kawaii Chibi Ultra-HD 1440px Card Renderer v7.1.9: Left-Aligned Crisp Rows, Pooled Offscreen HD Canvas & Mipmap Preview
+import { beginHdCardRender, copyOrShareCard, getScratchMeasureCtx, presentCrispPreviewCanvas, roundBox, wrapLines } from './card-primitives.js';
 import { getChibiTheme, registerCanvasChibiJob } from './chibi-assets.js';
 import { drawKawaiiMeadowFooter, drawKawaiiTopScene } from './chibi-character.js';
 import { detectStickerKind, drawFlowerBadge, drawSubjectSticker } from './chibi-stickers.js';
@@ -81,7 +81,7 @@ function chooseRowTypography(count, maxChars) {
 
 export function renderKawaiiCard(canvas, spec) {
   registerCanvasChibiJob(canvas, () => renderKawaiiCard(canvas, spec));
-  const W = 1440, ctx = canvas.getContext('2d');
+  const W = 1440, mctx = getScratchMeasureCtx(canvas);
   const themeId = spec.chibiTheme || 'pink_aodai', theme = getChibiTheme(themeId);
   const hasQr = Boolean(spec.qrPayload), hasStu = Boolean(spec.studentBanner);
   const rawBullets = (spec.lines || []).map((s) => String(s).trim().slice(0, 320)).filter(Boolean).slice(0, 10);
@@ -92,18 +92,18 @@ export function renderKawaiiCard(canvas, spec) {
   const rowX = 30, rowW = W - 60, safeLeft = rowX + 184, safeRight = rowX + rowW - 282;
   const safeMaxW = safeRight - safeLeft;
 
-  canvas.width = W; canvas.height = 1400; ctx.font = fontSpec;
+  mctx.font = fontSpec;
   const measured = bullets.map((line) => {
     const parenIdx = line.indexOf('(');
-    const wrapW = parenIdx >= 14 && line.length <= 54 ? Math.max(Math.round(safeMaxW * 0.72), ctx.measureText(line.slice(0, parenIdx).trim()).width + 18) : safeMaxW;
-    const richLines = layoutRichWords(ctx, line, Math.min(safeMaxW, wrapW));
+    const wrapW = parenIdx >= 14 && line.length <= 54 ? Math.max(Math.round(safeMaxW * 0.72), mctx.measureText(line.slice(0, parenIdx).trim()).width + 18) : safeMaxW;
+    const richLines = layoutRichWords(mctx, line, Math.min(safeMaxW, wrapW));
     return { line, richLines, boxH: Math.max(typo.minBoxH, richLines.length * typo.lineH + 54), sticker: detectStickerKind(line) };
   });
 
   const gap = 18, topY = hasStu ? 378 : 340, qrH = hasQr ? 310 : 0;
   const rowsTotalH = measured.reduce((sum, r, i) => sum + r.boxH + (i < measured.length - 1 ? gap : 0), 0);
   const H = Math.min(4096, topY + rowsTotalH + qrH + 162);
-  canvas.width = W; canvas.height = H;
+  const ctx = beginHdCardRender(canvas, W, H);
   ctx.fillStyle = theme.cardBg; ctx.fillRect(0, 0, W, H);
 
   drawKawaiiTopScene(ctx, W, {

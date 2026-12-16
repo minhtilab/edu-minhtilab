@@ -1,4 +1,4 @@
-// Right-hand Pedagogical Student Editor Form v7.1.2 (Full Unclipped Chips + Balanced Score/Preset Select Columns)
+// Right-hand Pedagogical Student Editor Form v7.1.9 (Isolated Medicine Fields, Coalesced Typing & Balanced Score Columns)
 import { COMMENT_CHIPS } from '../../core/comment-composer.js';
 import { validateGrade2Score } from '../../core/grade2-tt27.js';
 import { svgIcon } from '../../core/icons.js';
@@ -43,10 +43,15 @@ export function renderStudentEditorFieldsHtml(cls, st, subMode) {
         </label>
         <div class="u-grid-2">
           <label class="zaui-field"><span class="zaui-label">Liều lượng đã uống</span><input id="med-dose" class="zaui-input" value="${escHtml(st.medDose || '')}" placeholder="5ml sau ăn trưa…" /></label>
-          <label class="zaui-field"><span class="zaui-label">Giờ cô cho bé uống</span><input id="med-time" class="zaui-input u-tabular" value="${escHtml(st.medTime || '')}" placeholder="11:15 trưa…" /></label>
+          <label class="zaui-field"><span class="zaui-label">Giờ cô cho bé uống</span><input id="med-time" class="zaui-input u-tabular" value="${escHtml(st.medTime || '')}" placeholder="10h30 (Sau ăn)…" /></label>
         </div>
-        <label class="zaui-field"><span class="zaui-label">Theo dõi sức khỏe sau khi uống</span><input id="mn-hygiene" class="zaui-input" value="${escHtml(st.mnHygiene || 'Bé uống ngoan, không nôn trớ, chơi vui')}" /></label>
-        ${renderCommentFieldHtml('Lời cô nhắn bố mẹ', st.comment, false)}
+        <label class="zaui-field"><span class="zaui-label">Theo dõi sức khỏe sau khi uống</span>
+          <input id="med-followup" class="zaui-input" value="${escHtml(st.medFollowUp || 'Bé uống thuốc ngoan, không nôn trớ, theo dõi sau uống ổn định')}" />
+        </label>
+        <div class="zaui-field">
+          <label class="zaui-label" for="med-note">Lời cô nhắn bố mẹ (riêng phiếu thuốc)</label>
+          <textarea id="med-note" class="zaui-textarea" rows="2">${escHtml(st.medNote || 'Cô đã cho con uống đúng liều phụ huynh gửi, chiều bố mẹ theo dõi thêm giúp cô nhé!')}</textarea>
+        </div>
       </div>`;
   }
 
@@ -114,7 +119,7 @@ export function renderStudentEditorFieldsHtml(cls, st, subMode) {
     </div>`;
 }
 
-export function bindStudentEditorEvents(container, getSelectedIdx, redrawCanvas) {
+export function bindStudentEditorEvents(container, getSelectedIdx, redrawNow, redrawTyping = redrawNow) {
   const bindField = (sel, key, isNum = false) => {
     const el = container.querySelector(sel);
     if (!el) return;
@@ -123,13 +128,14 @@ export function bindStudentEditorEvents(container, getSelectedIdx, redrawCanvas)
       mutateRoster((st) => {
         st.classes.find((x) => x.id === st.activeClassId).students[idx][key] = isNum ? Math.max(0, Number(e.target.value) || 0) : e.target.value;
       });
-      redrawCanvas();
+      redrawTyping();
     });
   };
   for (const [sel, key, isNum] of [
     ['#cur-math', 'math'], ['#cur-viet', 'viet'], ['#cur-eng', 'eng'], ['#cur-stars', 'stars', true],
     ['#cur-comp', 'competency'], ['#cur-comment', 'comment'], ['#mn-eat', 'mnEat'], ['#mn-sleep', 'mnSleep'],
     ['#mn-hygiene', 'mnHygiene'], ['#med-name', 'medName'], ['#med-dose', 'medDose'], ['#med-time', 'medTime'],
+    ['#med-followup', 'medFollowUp'], ['#med-note', 'medNote'],
   ]) bindField(sel, key, Boolean(isNum));
 
   container.querySelector('#cur-tnxh-tier')?.addEventListener('change', (e) => {
@@ -139,7 +145,7 @@ export function bindStudentEditorEvents(container, getSelectedIdx, redrawCanvas)
       if (!s.subjectsTHC) s.subjectsTHC = {};
       s.subjectsTHC.tnxh = e.target.value;
     });
-    redrawCanvas();
+    redrawNow();
   });
 
   container.querySelector('#comp-preset-sel')?.addEventListener('change', (e) => {
@@ -147,13 +153,13 @@ export function bindStudentEditorEvents(container, getSelectedIdx, redrawCanvas)
     const idx = getSelectedIdx(), inp = container.querySelector('#cur-comp');
     if (inp) inp.value = e.target.value;
     mutateRoster((st) => { st.classes.find((x) => x.id === st.activeClassId).students[idx].competency = e.target.value; });
-    redrawCanvas();
+    redrawNow();
   });
 
   container.querySelector('#mn-star-chk')?.addEventListener('change', (e) => {
     const idx = getSelectedIdx();
     mutateRoster((st) => { st.classes.find((x) => x.id === st.activeClassId).students[idx].mnStar = e.target.checked; });
-    redrawCanvas();
+    redrawNow();
   });
 
   container.querySelectorAll('[data-add-chip]').forEach((btn) => btn.addEventListener('click', () => {
@@ -163,6 +169,6 @@ export function bindStudentEditorEvents(container, getSelectedIdx, redrawCanvas)
     const next = cur ? `${cur.replace(/[.!]+$/, '')}. ${btn.dataset.addChip}` : btn.dataset.addChip;
     box.value = next;
     mutateRoster((st) => { st.classes.find((x) => x.id === st.activeClassId).students[idx].comment = next; });
-    redrawCanvas();
+    redrawNow();
   }));
 }

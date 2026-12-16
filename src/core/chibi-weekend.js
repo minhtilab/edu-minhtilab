@@ -1,5 +1,5 @@
-// Standalone 2-Section Weekend Homework Kawaii Chibi Card Renderer v7.1.3 (Crisp Vector Books & Mipmap Preview)
-import { presentCrispPreviewCanvas, roundBox } from './card-primitives.js';
+// Standalone 2-Section Weekend Homework Kawaii Chibi Card Renderer v7.1.9 (Pooled Offscreen HD Canvas & Mipmap Preview)
+import { beginHdCardRender, getScratchMeasureCtx, presentCrispPreviewCanvas, roundBox } from './card-primitives.js';
 import { renderWeekendMonochrome } from './card-renderer.js';
 import { getChibiSheetsSync, getChibiTheme, registerCanvasChibiJob } from './chibi-assets.js';
 import { drawKawaiiMeadowFooter } from './chibi-character.js';
@@ -103,7 +103,7 @@ function drawWkRopeHeader(ctx, W, spec, weekendTheme) {
 export function renderWeekendKawaiiCard(canvas, spec) {
   if (spec.bwPrint) { renderWeekendMonochrome(canvas, spec); return; }
   registerCanvasChibiJob(canvas, () => renderWeekendKawaiiCard(canvas, spec));
-  const W = 1440, ctx = canvas.getContext('2d'), wkTheme = spec.weekendTheme || 'student_duo', palTheme = getChibiTheme(wkTheme);
+  const W = 1440, mctx = getScratchMeasureCtx(canvas), wkTheme = spec.weekendTheme || 'student_duo', palTheme = getChibiTheme(wkTheme);
   let upper = (spec.lines || []).map((s) => String(s).trim().slice(0, 320)).filter(Boolean).slice(0, 8);
   const prep = (spec.prepLines || []).map((s) => String(s).trim().slice(0, 320)).filter(Boolean).slice(0, 6);
   if (!upper.length && !prep.length) upper = ['Cô nhập bài tập cuối tuần ở khung bên trái nhé!'];
@@ -112,14 +112,14 @@ export function renderWeekendKawaiiCard(canvas, spec) {
   const uFontPx = dense ? 49 : 57, uLineH = dense ? 60 : 68, uMinH = dense ? 188 : 210, pFontPx = dense ? 43 : 49, pLineH = dense ? 54 : 61;
   const rowX = 30, rowW = W - 60, textX = rowX + 178, uMaxW = rowW - 456, topY = 350, gap = 20;
 
-  canvas.width = W; canvas.height = 1900; ctx.font = `800 ${uFontPx}px "Baloo 2", "Be Vietnam Pro", sans-serif`;
+  mctx.font = `800 ${uFontPx}px "Baloo 2", "Be Vietnam Pro", sans-serif`;
   const uMeasured = upper.map((ln) => {
-    const rLines = wrapWkRich(ctx, ln, () => (ln.length <= 42 && ln.length >= 30 ? uMaxW * 0.82 : uMaxW), 0, uLineH);
+    const rLines = wrapWkRich(mctx, ln, () => (ln.length <= 42 && ln.length >= 30 ? uMaxW * 0.82 : uMaxW), 0, uLineH);
     return { rLines, boxH: Math.max(uMinH, rLines.length * uLineH + 54), sticker: detectWeekendStickerKind(ln) };
   });
   const uTotalH = uMeasured.reduce((s, r, i) => s + r.boxH + (i < uMeasured.length - 1 ? gap : 0), 0);
 
-  ctx.font = `800 ${pFontPx}px "Baloo 2", "Be Vietnam Pro", sans-serif`;
+  mctx.font = `800 ${pFontPx}px "Baloo 2", "Be Vietnam Pro", sans-serif`;
   const cloudTop = topY + uTotalH + (upper.length ? 68 : 28);
   let cloudH = 420, pMeasured = [];
   if (prep.length) {
@@ -127,7 +127,7 @@ export function renderWeekendKawaiiCard(canvas, spec) {
       const alcoveY = cloudTop + cloudH - 256;
       let py = cloudTop + 90;
       pMeasured = prep.map((ln) => {
-        const rLines = wrapWkRich(ctx, ln, (yy) => (yy >= alcoveY ? 792 : 1010), py, pLineH);
+        const rLines = wrapWkRich(mctx, ln, (yy) => (yy >= alcoveY ? 792 : 1010), py, pLineH);
         const itemY = py; py += rLines.length * pLineH + 22; return { rLines, itemY };
       });
       cloudH = Math.max(366, py - cloudTop + 88);
@@ -135,7 +135,7 @@ export function renderWeekendKawaiiCard(canvas, spec) {
   }
 
   const H = Math.min(4096, prep.length ? cloudTop + cloudH + 94 : topY + uTotalH + 176);
-  canvas.width = W; canvas.height = H;
+  const ctx = beginHdCardRender(canvas, W, H);
   const bgG = ctx.createLinearGradient(0, 0, 0, H);
   bgG.addColorStop(0, wkTheme === 'student_duo' ? '#bae2ff' : palTheme.skyTop);
   bgG.addColorStop(0.28, '#eef8ff'); bgG.addColorStop(0.82, '#e6f5ff'); bgG.addColorStop(1, '#bce894');

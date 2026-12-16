@@ -1,4 +1,4 @@
-/* Authentic Brightwheel Periwinkle Sidebar + Solid White Active Pill, Modals, Touch Cascade & A4 Print Pages v7.1.7 */
+/* Authentic Brightwheel Periwinkle Sidebar + Solid White Active Pill, Zero-CLS Floating Undo, 90svh Modals & Touch Cascade v7.1.9 */
 .bw-sidebar-brand { display: flex; align-items: center; gap: 11px; padding: 2px 6px 16px; }
 .bw-brand-mark {
   width: 40px; height: 40px; border-radius: 12px; background: #ffffff; border: 1px solid #dce2ff; color: #3b49be;
@@ -42,15 +42,22 @@
 }
 
 .edu-toast {
-  position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 80;
+  position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 80;
   background: #1e293b; color: #ffffff; padding: 10px 18px; border-radius: 999px;
   font-size: 13.5px; font-weight: 600; box-shadow: 0 10px 26px rgba(15, 23, 42, 0.24);
-  max-width: 92vw; text-align: center;
+  max-width: calc(100vw - 24px); text-align: center;
 }
 
 .edu-undo-bar {
-  background: #1e293b; color: #ffffff; border-radius: 12px; padding: 10px 14px; margin-bottom: 14px;
+  position: fixed; left: 50%; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 82;
+  background: #1e293b; color: #ffffff; border-radius: 14px; padding: 9px 13px;
+  width: max-content; max-width: calc(100vw - 24px);
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 13.5px;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.26);
+}
+
+@media (min-width: 920px) {
+  .edu-toast, .edu-undo-bar { bottom: 24px; }
 }
 
 .edu-modal-backdrop {
@@ -60,7 +67,7 @@
 
 .edu-modal-box {
   background: #ffffff; border: 1.5px solid var(--border-strong); border-radius: 18px;
-  width: 100%; max-width: 540px; padding: 22px; max-height: 90vh; max-height: 90dvh; overflow-y: auto;
+  width: 100%; max-width: 540px; padding: 22px; max-height: 90vh; max-height: 90svh; overflow-y: auto;
   overscroll-behavior: contain; box-shadow: 0 22px 48px rgba(15, 23, 42, 0.22);
 }
 
@@ -88,7 +95,7 @@
 
 @media print {
   @page { size: A4 portrait; margin: 8mm; }
-  .edu-shell, .edu-bottom-nav, .edu-modal-backdrop, .edu-toast { display: none !important; }
+  .edu-shell, .edu-bottom-nav, .edu-modal-backdrop, .edu-toast, .edu-undo-bar { display: none !important; }
   .edu-print-only {
     display: block !important;
     background: #ffffff;

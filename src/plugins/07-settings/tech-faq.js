@@ -1,4 +1,4 @@
-// In-App Technology Introduction v7.1.2 (4 Real-World Teacher Data Sources Matrix, Desktop Chrome Built-in AI & Privacy FAQ)
+// In-App Technology Introduction v7.1.9 (4 Real-World Teacher Data Sources Matrix, Desktop Chrome Built-in AI & Docs EN New-Tab Link)
 import { svgIcon } from '../../core/icons.js';
 
 export const REAL_WORLD_INGEST_MATRIX = [
@@ -71,7 +71,7 @@ export function renderTechFaqSectionHtml() {
       </div>
       <div class="u-flex-between u-pt-divider">
         <span class="u-text-muted">Tài liệu kiến trúc kỹ thuật &amp; kiểm chứng bảo mật tiếng Anh (dành cho quản trị CNTT / đối tác quốc tế):</span>
-        <a href="/en/" class="zaui-btn zaui-btn-sm">${svgIcon('book', 14)} Docs EN (English Spec)</a>
+        <a href="/en/" target="_blank" rel="noopener" class="zaui-btn zaui-btn-sm">${svgIcon('book', 14)} Docs EN (English Spec)</a>
       </div>
     </section>`;
 }

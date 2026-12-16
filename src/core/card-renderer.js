@@ -1,20 +1,21 @@
-// Unified Card Renderer v7.1.3: Kawaii Chibi Default + Crisp B&W School Laser Print Mode (Bounded Canvas Height & Mipmap Preview)
-import { copyOrShareCard, getCardPalette, presentCrispPreviewCanvas, roundBox, wrapLines } from './card-primitives.js';
+// Unified Card Renderer v7.1.9: Kawaii Chibi Default + Crisp B&W School Laser Print Mode (Pooled Offscreen HD Canvas)
+import { beginHdCardRender, copyOrShareCard, getCardPalette, getScratchMeasureCtx, presentCrispPreviewCanvas, roundBox, wrapLines } from './card-primitives.js';
+import { cancelCanvasChibiJob } from './chibi-assets.js';
 import { renderKawaiiCard } from './chibi-renderer.js';
 import { drawRealQrOnCanvas } from './qr-matrix.js';
 
 export { wrapLines, copyOrShareCard };
 
 export function renderWeekendMonochrome(canvas, spec) {
-  const W = 1080, ctx = canvas.getContext('2d'), boxX = 64, boxW = W - 128;
-  canvas.width = W; canvas.height = 1500;
-  ctx.font = '600 26px "Be Vietnam Pro", sans-serif';
-  const up = (spec.lines || []).filter(Boolean).slice(0, 8).map((l) => wrapLines(ctx, String(l).slice(0, 320).replace(/\*/g, ''), boxW - 96).slice(0, 5));
-  const pr = (spec.prepLines || []).filter(Boolean).slice(0, 6).map((l) => wrapLines(ctx, String(l).slice(0, 320).replace(/\*/g, ''), boxW - 96).slice(0, 5));
+  cancelCanvasChibiJob(canvas);
+  const W = 1080, mctx = getScratchMeasureCtx(canvas), boxX = 64, boxW = W - 128;
+  mctx.font = '600 26px "Be Vietnam Pro", sans-serif';
+  const up = (spec.lines || []).filter(Boolean).slice(0, 8).map((l) => wrapLines(mctx, String(l).slice(0, 320).replace(/\*/g, ''), boxW - 96).slice(0, 5));
+  const pr = (spec.prepLines || []).filter(Boolean).slice(0, 6).map((l) => wrapLines(mctx, String(l).slice(0, 320).replace(/\*/g, ''), boxW - 96).slice(0, 5));
   const upH = up.reduce((a, w) => a + Math.max(76, w.length * 36 + 26) + 12, 0);
   const prH = pr.length ? 64 + pr.reduce((a, w) => a + w.length * 36 + 14, 0) : 0;
   const H = Math.min(4096, Math.max(960, 224 + upH + (prH ? prH + 24 : 0) + 104));
-  canvas.width = W; canvas.height = H;
+  const ctx = beginHdCardRender(canvas, W, H);
   ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
   roundBox(ctx, 28, 24, W - 56, H - 48, 20); ctx.strokeStyle = '#000000'; ctx.lineWidth = 3; ctx.stroke();
   ctx.fillStyle = '#000000'; ctx.font = '700 21px "Be Vietnam Pro", sans-serif';
@@ -52,26 +53,26 @@ export function renderWeekendMonochrome(canvas, spec) {
 
 export function renderStandardCard(canvas, spec) {
   if (!spec.bwPrint && spec.styleMode !== 'classic') return renderKawaiiCard(canvas, spec);
+  cancelCanvasChibiJob(canvas);
 
-  const W = 1080, ctx = canvas.getContext('2d'), bw = Boolean(spec.bwPrint), hasQr = Boolean(spec.qrPayload);
+  const W = 1080, mctx = getScratchMeasureCtx(canvas), bw = Boolean(spec.bwPrint), hasQr = Boolean(spec.qrPayload);
   const pal = getCardPalette(spec.accentColor, bw);
-  canvas.width = W; canvas.height = 1350;
-  ctx.font = '700 38px "Be Vietnam Pro", sans-serif';
+  mctx.font = '700 38px "Be Vietnam Pro", sans-serif';
   const sheetW = W - 72, boxX = 76, boxW = W - 152;
-  const titleLines = wrapLines(ctx, String(spec.title || '').slice(0, 180), sheetW - 112).slice(0, 2);
+  const titleLines = wrapLines(mctx, String(spec.title || '').slice(0, 180), sheetW - 112).slice(0, 2);
   const bannerH = titleLines.length > 1 ? 242 : 200;
 
   const bullets = (spec.lines || []).map((s) => String(s).slice(0, 320).replace(/\*([^*]+)\*/g, '$1').trim()).filter(Boolean).slice(0, 10);
   const minCellH = hasQr ? 82 : 90, cellGap = hasQr ? 13 : 16;
-  ctx.font = '500 26px "Be Vietnam Pro", sans-serif';
+  mctx.font = '500 26px "Be Vietnam Pro", sans-serif';
   const measuredBullets = bullets.map((item) => {
-    const wrapped = wrapLines(ctx, item, boxW - 134).slice(0, 5);
+    const wrapped = wrapLines(mctx, item, boxW - 134).slice(0, 5);
     return { wrapped, boxH: Math.max(minCellH, wrapped.length * 37 + 30) };
   });
 
   const bulletsTotalH = measuredBullets.reduce((acc, b) => acc + b.boxH + cellGap, 0);
   const H = Math.min(4096, Math.max(hasQr ? 1280 : 1040, 34 + bannerH + 26 + bulletsTotalH + (hasQr ? 276 : 0) + 124));
-  canvas.width = W; canvas.height = H;
+  const ctx = beginHdCardRender(canvas, W, H);
 
   const sheetX = 36, sheetY = 34, sheetH = H - 68;
   ctx.fillStyle = pal.mat; ctx.fillRect(0, 0, W, H);

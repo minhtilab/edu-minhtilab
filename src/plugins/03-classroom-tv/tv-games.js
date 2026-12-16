@@ -1,4 +1,4 @@
-// Classroom TV Quiz Banks, 6 Visual Signals, Web Audio Chimes & TV Sub-Panel HTML Renderers v7.1.1
+// Classroom TV Quiz Banks, 6 Visual Signals, Web Audio Chimes & TV Sub-Panel HTML Renderers v7.1.9
 import { svgIcon } from '../../core/icons.js';
 import { escHtml } from '../../core/safe-dom.js';
 
@@ -81,12 +81,15 @@ export function playTvChime(kind = 'win', muted = false) {
 
 export function renderTvModeBodyHtml({ tvMode, cls, present, calledIds, racing, raceWinner, duckProgress, quizKey, showCustomEditor, boxes, openedBoxes, activeBoxIdx, revealAns, sigIdx, remainSec, timerOn, micOn, noiseDb, quietStars }) {
   if (tvMode === 'duck') {
-    const lanes = (duckProgress.length ? duckProgress : present.slice(0, 6).map((st) => ({ st, pos: 4 }))).map((d) => `
-      <div class="edu-tv-lane">
-        <div data-duck-lane class="edu-tv-racer" style="left:${d.pos}%;">
-          ${svgIcon('duck', 18, '#d97706')} ${escHtml(d.st.name)}
-        </div>
-      </div>`).join('');
+    const laneData = duckProgress.length ? duckProgress : present.slice(0, 6).map((st) => ({ st, pos: 4 }));
+    const lanes = laneData.length
+      ? laneData.map((d) => `
+        <div class="edu-tv-lane">
+          <div data-duck-lane class="edu-tv-racer" style="left:${d.pos}%;">
+            ${svgIcon('duck', 18, '#d97706')} ${escHtml(d.st.name)}
+          </div>
+        </div>`).join('')
+      : `<div class="u-empty-state">Chưa có học sinh nào ở trạng thái <b>Có mặt</b> hôm nay. Cô sang mục <b>Lớp Của Cô</b> để thêm danh sách nhé!</div>`;
     return `<section class="zaui-card">
       <div class="zaui-card-title">
         <span>Đường Đua Vịt Gọi Tên Trên Lớp (Đã gọi ${calledIds.size}/${present.length} bé có mặt)</span>

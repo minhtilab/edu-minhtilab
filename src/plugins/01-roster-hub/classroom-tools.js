@@ -1,4 +1,4 @@
-// Interactive Classroom Teaching Skills v7.0: Non-Repeat Random Student Picker (+1 Star) & 1-Tap Group Divider
+// Interactive Classroom Teaching Skills v7.1.9: Non-Repeat Random Student Picker (+1 Star), 1-Tap Group Divider & Empty-Class Guards
 import { svgIcon } from '../../core/icons.js';
 import { getActiveClass, isAbsentOnDate, mutateRoster } from '../../core/roster-db.js';
 import { escHtml } from '../../core/safe-dom.js';
@@ -49,8 +49,17 @@ export function renderClassroomToolsHtml(cls, attendDate, pickedId, groupPreview
 }
 
 export function bindClassroomToolsEvents(container, attendDate, state, rerender, showToast) {
+  const ensureStudents = () => {
+    if (!getActiveClass().students.length) {
+      showToast('Lớp chưa có học sinh — Cô thêm học sinh vào danh sách trước nhé!');
+      return false;
+    }
+    return true;
+  };
+
   const pickNext = () => {
     const cls = getActiveClass();
+    if (!cls.students.length) { showToast('Lớp chưa có học sinh — Cô thêm học sinh vào danh sách trước nhé!'); return; }
     const present = cls.students.filter((s) => !isAbsentOnDate(cls, s.id, attendDate));
     if (!present.length) { showToast('Hôm nay chưa có học sinh nào ở trạng thái Có mặt!'); return; }
     let called = Array.isArray(cls.calledIds) ? [...cls.calledIds] : [];
@@ -66,6 +75,7 @@ export function bindClassroomToolsEvents(container, attendDate, state, rerender,
   container.querySelector('#btn-pick-again')?.addEventListener('click', pickNext);
 
   container.querySelector('#btn-reset-called')?.addEventListener('click', () => {
+    if (!ensureStudents()) return;
     state.pickedId = null;
     mutateRoster((st) => { st.classes.find((x) => x.id === st.activeClassId).calledIds = []; });
     rerender();
@@ -82,6 +92,7 @@ export function bindClassroomToolsEvents(container, attendDate, state, rerender,
   });
 
   container.querySelector('#btn-divide-4')?.addEventListener('click', () => {
+    if (!ensureStudents()) return;
     state.groupPreview = true;
     mutateRoster((st) => { st.classes.find((x) => x.id === st.activeClassId).students.forEach((s, i) => { s.groupNo = (i % 4) + 1; }); }, { undoLabel: 'Đã chia đều 4 Tổ' });
     rerender();
@@ -89,6 +100,7 @@ export function bindClassroomToolsEvents(container, attendDate, state, rerender,
   });
 
   container.querySelector('#btn-shuffle-groups')?.addEventListener('click', () => {
+    if (!ensureStudents()) return;
     state.groupPreview = true;
     mutateRoster((st) => {
       const c = st.classes.find((x) => x.id === st.activeClassId);

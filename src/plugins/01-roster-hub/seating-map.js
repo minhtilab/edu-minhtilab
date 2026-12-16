@@ -1,4 +1,4 @@
-// Interactive Vietnamese 4-Group Double-Desk Seating Chart v7.1.2 (2-Line Names, Dashed Empty Slots & Ultra-HD Chibi PNG)
+// Interactive Vietnamese 4-Group Double-Desk Seating Chart v7.1.9 (Empty-Class Guards, 2-Line Names & Ultra-HD Chibi PNG)
 import { copyOrShareCard, roundBox } from '../../core/card-primitives.js';
 import { ensureChibiImagesLoaded, getChibiTheme } from '../../core/chibi-assets.js';
 import { drawKawaiiMeadowFooter, drawKawaiiTopScene } from '../../core/chibi-character.js';
@@ -83,6 +83,10 @@ export function bindSeatingMapEvents(container, seatState, rerender, showToast) 
   );
 
   container.querySelector('#btn-seat-alt')?.addEventListener('click', () => {
+    if (!getActiveClass().students.length) {
+      showToast('Lớp chưa có học sinh để xếp sơ đồ chỗ ngồi!');
+      return;
+    }
     mutateRoster((st) => {
       const c = st.classes.find((x) => x.id === st.activeClassId);
       const boys = c.students.filter((s) => s.gender === 'Nam'), girls = c.students.filter((s) => s.gender !== 'Nam');
@@ -95,6 +99,10 @@ export function bindSeatingMapEvents(container, seatState, rerender, showToast) 
   });
 
   container.querySelector('#btn-seat-png')?.addEventListener('click', async () => {
+    if (!getActiveClass().students.length) {
+      showToast('Lớp chưa có học sinh để xuất ảnh sơ đồ chỗ ngồi!');
+      return;
+    }
     await ensureChibiImagesLoaded();
     const cls = getActiveClass(), cv = container.querySelector('#seat-export-canvas');
     const themeId = cls.chibiTheme || 'pink_aodai', theme = getChibiTheme(themeId);

@@ -1,4 +1,4 @@
-// School Homeroom Gradebook CSV, eNetViet/CSDL .xlsx Round-Trip Filler, WHO Growth Tracker & 6-Mode A4 Print Studio v7.1.2
+// School Homeroom Gradebook CSV, eNetViet/CSDL .xlsx Round-Trip Filler, WHO Growth Tracker & 6-Mode A4 Print Studio v7.1.9
 import { composeDistinctClassComments } from '../../core/comment-composer.js';
 import { svgIcon } from '../../core/icons.js';
 import {
@@ -11,14 +11,17 @@ import { buildA4PreviewHtml, buildA4PrintPagesHtml } from './worksheet-maker.js'
 
 export { formatCsvWithBom };
 
-const PRINT_MODES = [
-  ['slips', '1. Phiếu Họp PH / Bé Ngoan (4/A4)'],
-  ['ws_count', '2. Bài Tập Đếm Hình 1–10'],
-  ['ws_viet', '3. Chữ a/ă/â – b/d/đ'],
-  ['ws_math', '4. Toán Cộng Trừ Lớp 1–2'],
-  ['labels', '5. Nhãn Vở & Thẻ Tủ Đồ'],
-  ['rewards', '6. Thẻ Tích 20 Sao Đổi Quà'],
-];
+function getPrintModes(cls) {
+  const isMn = cls.level === 'mamnon';
+  return [
+    ['slips', isMn ? '1. Phiếu Bé Ngoan / Họp PH (4/A4)' : '1. Phiếu Họp PH / Nhận Xét (4/A4)'],
+    ['ws_count', '2. Bài Tập Đếm Hình 1–10'],
+    ['ws_viet', '3. Chữ a/ă/â – b/d/đ'],
+    ['ws_math', '4. Toán Cộng Trừ Phạm Vi 20'],
+    ['labels', isMn ? '5. Thẻ Tủ Đồ & Ca Cốc' : '5. Nhãn Vở & Thẻ Tủ Đồ'],
+    ['rewards', isMn ? '6. Thẻ Tích 20 Hoa Bé Ngoan' : '6. Thẻ Tích 20 Sao Đổi Quà'],
+  ];
+}
 
 function downloadCsvWithBom(filename, rows) {
   const url = URL.createObjectURL(new Blob([formatCsvWithBom(rows)], { type: 'text/csv;charset=utf-8;' }));
@@ -38,6 +41,7 @@ export function mount(container, { showToast }) {
 
   function render() {
     const cls = getActiveClass(), standingFlag = Boolean(cls.measuredStandingUnder24m), ym = getClassYm(cls);
+    const modes = getPrintModes(cls);
     syncPrintSheet(cls);
 
     container.innerHTML = `
@@ -51,11 +55,11 @@ export function mount(container, { showToast }) {
           <button type="button" class="zaui-btn zaui-btn-primary" id="exp-tt27-csv">
             ${svgIcon('download', 16)} ${cls.level === 'mamnon' ? 'Tải Sổ Theo Dõi & Cân Đo (.CSV)' : `Tải Bảng Nhận Xét TT27 Khối ${cls.grade || 2} (.CSV)`}
           </button>
-          <button type="button" class="zaui-btn" id="exp-att-csv">${svgIcon('download', 16)} Tải Điểm Danh & Sao T${escHtml(ym.slice(5, 7))} (.CSV)</button>
+          <button type="button" class="zaui-btn" id="exp-att-csv">${svgIcon('download', 16)} Tải Điểm Danh & ${cls.level === 'mamnon' ? 'Hoa' : 'Sao'} T${escHtml(ym.slice(5, 7))} (.CSV)</button>
           <button type="button" class="zaui-btn" id="btn-mix-all">${svgIcon('sparkles', 15)} Trộn Nhận Xét Không Trùng</button>
         </div>
         <div class="zaui-seg-row">
-          ${PRINT_MODES.map(([id, lbl]) => `<button type="button" class="zaui-seg-pill ${printKind === id ? 'is-active' : ''}" data-pkind="${id}">${escHtml(lbl)}</button>`).join('')}
+          ${modes.map(([id, lbl]) => `<button type="button" class="zaui-seg-pill ${printKind === id ? 'is-active' : ''}" data-pkind="${id}">${escHtml(lbl)}</button>`).join('')}
         </div>
       </section>
 
@@ -79,7 +83,7 @@ export function mount(container, { showToast }) {
               : `<span class="u-text-muted">Z-score theo tuổi & giới</span>`}
           </div>
           <div class="edu-roster-list">
-            ${cls.students.map((st, i) => {
+            ${cls.students.length ? cls.students.map((st, i) => {
               const who = classifyChildGrowth({ weightKg: st.weightKg, heightCm: st.heightCm, dob: st.dob, gender: st.gender, measuredStandingUnder24m: standingFlag });
               const isWarn = who.status !== 'normal' && who.status !== 'empty';
               const zTag = who.zScore !== null ? ` (${who.zScore > 0 ? '+' : ''}${who.zScore} SD)` : '';
@@ -103,7 +107,7 @@ export function mount(container, { showToast }) {
                   </label>
                 </div>
               </div>`;
-            }).join('')}
+            }).join('') : `<div class="u-empty-state">Lớp chưa có học sinh. Cô thêm danh sách ở mục <b>Lớp Của Cô</b> để theo dõi BMI &amp; Z-score chuẩn WHO nhé!</div>`}
           </div>
         </section>
       </div>`;
@@ -114,7 +118,9 @@ export function mount(container, { showToast }) {
     container.querySelector('#who-standing-chk')?.addEventListener('change', (e) => { mutateRoster((st) => { st.classes.find((x) => x.id === st.activeClassId).measuredStandingUnder24m = e.target.checked; }); render(); });
 
     container.querySelector('#exp-tt27-csv').addEventListener('click', () => {
-      const fresh = getActiveClass(), isG12 = (fresh.grade || 2) <= 2;
+      const fresh = getActiveClass();
+      if (!fresh.students.length) { showToast('Lớp chưa có học sinh để xuất bảng CSV!'); return; }
+      const isG12 = (fresh.grade || 2) <= 2;
       const headers = isG12
         ? ['STT', 'Mã định danh Bộ GD&ĐT', 'Họ và tên', 'Ngày sinh', 'Giới tính', 'SĐT eNetViet', 'Mức TT27', 'Điểm Tiếng Việt', 'Điểm Toán', 'TN&XH (Mức)', 'Phẩm chất & Năng lực', 'Nhận xét GVCN', 'Cân nặng (kg)', 'Chiều cao (cm)', 'Phân loại WHO']
         : ['STT', 'Mã định danh Bộ GD&ĐT', 'Họ và tên', 'Ngày sinh', 'Giới tính', 'SĐT eNetViet', 'Mức TT27', 'Tiếng Việt', 'Toán', 'Tiếng Anh', 'Phẩm chất & Năng lực', 'Nhận xét GVCN', 'Cân nặng (kg)', 'Chiều cao (cm)', 'Phân loại WHO'];
@@ -127,20 +133,23 @@ export function mount(container, { showToast }) {
         }),
       ];
       downloadCsvWithBom(`So_TT27_CSDL_${fresh.className.replace(/\s+/g, '_')}.csv`, rows);
-      showToast('Đã tải Bảng Nhận Xét Thông Tư 27 khớp Mã định danh CSDL chuẩn UTF-8!');
+      showToast(fresh.level === 'mamnon' ? 'Đã tải Sổ Theo Dõi & Cân Đo WHO chuẩn UTF-8!' : 'Đã tải Bảng Nhận Xét Thông Tư 27 khớp Mã định danh CSDL chuẩn UTF-8!');
     });
 
     container.querySelector('#exp-att-csv').addEventListener('click', () => {
-      const fresh = getActiveClass(), curYm = getClassYm(fresh);
+      const fresh = getActiveClass();
+      if (!fresh.students.length) { showToast('Lớp chưa có học sinh để xuất bảng điểm danh CSV!'); return; }
+      const curYm = getClassYm(fresh);
       const rows = [
-        ['STT', 'Mã định danh Bộ GD&ĐT', 'Họ và tên', 'Tổ', 'Sao khen thưởng', 'Số buổi nghỉ', 'Ngày nghỉ chi tiết', 'SĐT eNetViet', 'Zalo Phụ huynh'],
+        ['STT', 'Mã định danh Bộ GD&ĐT', 'Họ và tên', 'Tổ', fresh.level === 'mamnon' ? 'Hoa Bé Ngoan' : 'Sao khen thưởng', 'Số buổi nghỉ', 'Ngày nghỉ chi tiết', 'SĐT eNetViet', 'Zalo Phụ huynh'],
         ...fresh.students.map((s, idx) => [idx + 1, s.moetId || '', s.name, `Tổ ${s.groupNo || 1}`, s.stars || 0, getEffectiveAbsentDays(fresh, s, curYm), getMonthAbsentDates(fresh, s.id, curYm).join(', ') || 'Đi học đủ', s.parentPhone || '', s.parentZalo || '']),
       ];
       downloadCsvWithBom(`So_Diem_Danh_${curYm}_${fresh.className.replace(/\s+/g, '_')}.csv`, rows);
-      showToast('Đã tải Sổ Điểm Danh & Tích Sao tháng chuẩn UTF-8!');
+      showToast('Đã tải Sổ Điểm Danh tháng chuẩn UTF-8!');
     });
 
     container.querySelector('#btn-mix-all').addEventListener('click', () => {
+      if (!getActiveClass().students.length) { showToast('Lớp chưa có học sinh để trộn lời nhận xét!'); return; }
       mutateRoster((st) => {
         const c = st.classes.find((x) => x.id === st.activeClassId);
         c.commentSeed = ((c.commentSeed || 0) + 1) % 64;
@@ -150,7 +159,11 @@ export function mount(container, { showToast }) {
       render(); showToast('Đã ghép lời nhận xét riêng biệt không trùng cho cả lớp!');
     });
 
-    container.querySelector('#btn-print-a4').addEventListener('click', () => { syncPrintSheet(getActiveClass()); window.print(); });
+    container.querySelector('#btn-print-a4').addEventListener('click', () => {
+      const fresh = getActiveClass();
+      if (!printKind.startsWith('ws_') && !fresh.students.length) { showToast('Lớp chưa có học sinh để in mẫu này (cô có thể in các mẫu Bài Tập 2, 3, 4)!'); return; }
+      syncPrintSheet(fresh); window.print();
+    });
 
     const updateWhoLabel = (idx) => {
       const fresh = getActiveClass(), s = fresh.students[idx];

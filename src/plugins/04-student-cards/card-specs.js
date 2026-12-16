@@ -1,4 +1,4 @@
-// Kawaii Chibi Pedagogical Card Builders for Main School Classes (Grade-2 TT27 Strict Compliance + 4 Chibi Themes — 0% Tuition/QR)
+// Kawaii Chibi Pedagogical Card Builders v7.1.9 (Strict Medicine Field Isolation + Grade-2 TT27 Compliance — 0% Tuition/QR)
 import { getClassYm, getEffectiveAbsentDays, getTodayIso } from '../../core/roster-db.js';
 import { formatVnFullDate, pickNonDuplicateComment } from '../../core/seed-data.js';
 import { stripAccentsAscii } from '../../core/vietqr-emv.js';
@@ -12,7 +12,7 @@ export function buildStudentCardSpec(cls, st, idx, { subMode = 'weekly', bwPrint
   const attText = absCount === 0 ? 'Đi học chuyên cần đầy đủ (0 buổi nghỉ)' : `Nghỉ phép ${absCount} buổi trong tháng ${ym.slice(5, 7)}`;
   const ribbonDate = `${formatVnFullDate(getTodayIso())} • ${cls.className}`;
   const nick = st.nickname ? ` (Bé ${st.nickname})` : '';
-  const studentBanner = `🌸 Dành tặng: ${st.name}${nick} • Tổ ${st.groupNo || 1}`;
+  const studentBanner = `Dành tặng: ${st.name}${nick} • Tổ ${st.groupNo || 1}`;
   const chibiTheme = cls.chibiTheme || 'pink_aodai';
 
   if (cls.level === 'mamnon') {
@@ -22,13 +22,13 @@ export function buildStudentCardSpec(cls, st, idx, { subMode = 'weekly', bwPrint
         subHeader: `PHIẾU XÁC NHẬN CHO BÉ UỐNG THUỐC TẠI LỚP • #${String(idx + 1).padStart(2, '0')}`,
         title: `XÁC NHẬN ĐÃ UỐNG THUỐC: ${st.name.toUpperCase()}`,
         signBadge: 'Uống thuốc', signFill: '#0284c7', ribbonDate,
-        studentBanner: `💊 Bé: ${st.name}${nick} • ${cls.className}`,
+        studentBanner: `Bé: ${st.name}${nick} • ${cls.className}`,
         teacherShort: cls.teacherName, wishText: 'Chúc con mau khỏe mạnh nhé!',
         lines: [
           `Thuốc phụ huynh gửi: *${st.medName || 'Siro ho thảo dược / Thuốc hạ sốt theo đơn'}*`,
-          `Liều lượng & Giờ uống: *${st.medDose || '5ml sau ăn'}* lúc *${st.medTime || '10:30 trưa'}*`,
-          `Theo dõi sức khỏe sau uống: ${st.mnHygiene || 'Bé uống ngoan, không nôn trớ, chơi vui bình thường'}`,
-          `Lời cô nhắn bố mẹ: ${st.comment || 'Cô đã cho con uống đúng cữ, chiều bố mẹ đón theo dõi thêm giúp cô nhé!'}`,
+          `Liều lượng & Giờ uống: *${st.medDose || '5ml sau ăn'}* lúc *${st.medTime || '10h30 (Sau ăn)'}*`,
+          `Theo dõi sức khỏe sau uống: ${st.medFollowUp || 'Bé uống thuốc ngoan, không nôn trớ, theo dõi sau uống ổn định'}`,
+          `Lời cô nhắn bố mẹ: ${st.medNote || 'Cô đã cho con uống đúng liều phụ huynh gửi, chiều bố mẹ theo dõi thêm giúp cô nhé!'}`,
         ],
         footerSign: `Cô giáo trực tiếp cho uống: ${cls.teacherName}`,
         accentColor: '#0284c7', bwPrint,
@@ -49,7 +49,7 @@ export function buildStudentCardSpec(cls, st, idx, { subMode = 'weekly', bwPrint
         title: `SỔ BÉ NGOAN & THỂ CHẤT: ${st.name.toUpperCase()}`,
         signBadge: 'Sổ Bé Ngoan', signFill: '#059669',
         ribbonDate: `Tháng ${ym.slice(5, 7)}/${ym.slice(0, 4)} • ${cls.className}`,
-        studentBanner: `🌺 Bé ngoan: ${st.name}${nick} • Đạt ★ ${st.stars || 0} Hoa`,
+        studentBanner: `Bé ngoan: ${st.name}${nick} • Đạt ★ ${st.stars || 0} Hoa`,
         teacherShort: cls.teacherName, wishText: 'Chúc con hay ăn chóng lớn!',
         lines: [
           `Chuyên cần & Hoa Bé Ngoan: ${attText} • Đạt *${st.stars || 0} Hoa Bé Ngoan*`,
@@ -67,7 +67,7 @@ export function buildStudentCardSpec(cls, st, idx, { subMode = 'weekly', bwPrint
       subHeader: `PHIẾU KHEN BÉ NGOAN & NHẬT KÝ ĂN NGỦ • #${String(idx + 1).padStart(2, '0')}`,
       title: `${st.mnStar !== false ? 'PHIẾU BÉ NGOAN' : 'NHẬT KÝ BÉ'}: ${st.name.toUpperCase()}`,
       signBadge: st.mnStar !== false ? 'Bé Ngoan' : 'Nhật ký bé', signFill: '#ee2a7b', ribbonDate,
-      studentBanner: `🌸 Bé ngoan: ${st.name}${nick} • ★ ${st.stars || 0} Hoa`,
+      studentBanner: `Bé ngoan: ${st.name}${nick} • ★ ${st.stars || 0} Hoa`,
       teacherShort: cls.teacherName, wishText: 'Cô khen con rất ngoan!',
       lines: [
         `Bữa ăn tại lớp: *${st.mnEat || 'Ăn hết suất, ngon miệng'}*`,

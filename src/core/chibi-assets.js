@@ -1,4 +1,4 @@
-// Kawaii Chibi Multi-Theme Registry & Loop-Proof 3-Atlas Loader v7.1.3 (Hand-Painted Mascot Atlases + Vector Book Registry)
+// Kawaii Chibi Multi-Theme Registry & Loop-Proof 3-Atlas Loader v7.1.9 (Hand-Painted Mascot Atlases + B&W Job Cancel)
 export const CHIBI_THEMES = {
   pink_aodai: {
     id: 'pink_aodai', col: 0, label: '🌸 Cô Giáo Hồng',
@@ -70,18 +70,13 @@ export const WEEKEND_ATLAS_MAP = {
   math_blue: [0, 1], viet_book: [1, 1], clipboard: [2, 1], prep_book: [3, 1],
 };
 
-let cachedThemesImg = null;
-let cachedStickersImg = null;
-let cachedWeekendImg = null;
-let loadPromise = null;
-let attemptedAll = false;
+let cachedThemesImg = null, cachedStickersImg = null, cachedWeekendImg = null;
+let loadPromise = null, attemptedAll = false;
 const canvasJobs = new WeakMap();
 const activeRerenders = new WeakSet();
 
 function resolveAssetUrl(key, fallbackPath) {
-  if (typeof window !== 'undefined' && window.__CHIBI_INLINE_ASSETS?.[key]) {
-    return window.__CHIBI_INLINE_ASSETS[key];
-  }
+  if (typeof window !== 'undefined' && window.__CHIBI_INLINE_ASSETS?.[key]) return window.__CHIBI_INLINE_ASSETS[key];
   const base = (typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL) || '/';
   return `${base.replace(/\/$/, '')}${fallbackPath}`;
 }
@@ -106,9 +101,7 @@ export function ensureChibiImagesLoaded() {
     cachedWeekendImg = globalThis.__CHIBI_NODE_IMAGES.weekendImg || null;
     return Promise.resolve({ themesImg: cachedThemesImg, stickersImg: cachedStickersImg, weekendImg: cachedWeekendImg, newlyLoaded: false, ready: true });
   }
-  if (typeof Image === 'undefined') {
-    return Promise.resolve({ themesImg: null, stickersImg: null, weekendImg: null, newlyLoaded: false, ready: true });
-  }
+  if (typeof Image === 'undefined') return Promise.resolve({ themesImg: null, stickersImg: null, weekendImg: null, newlyLoaded: false, ready: true });
   if (cachedThemesImg && cachedStickersImg && cachedWeekendImg) {
     return Promise.resolve({ themesImg: cachedThemesImg, stickersImg: cachedStickersImg, weekendImg: cachedWeekendImg, newlyLoaded: false, ready: true });
   }
@@ -125,10 +118,7 @@ export function ensureChibiImagesLoaded() {
       attemptedAll = true;
       loadPromise = null;
       const newlyLoaded = (!hadT && Boolean(tImg)) || (!hadS && Boolean(sImg)) || (!hadW && Boolean(wImg));
-      return {
-        themesImg: cachedThemesImg, stickersImg: cachedStickersImg, weekendImg: cachedWeekendImg,
-        newlyLoaded, ready: Boolean(cachedThemesImg && cachedStickersImg && cachedWeekendImg),
-      };
+      return { themesImg: cachedThemesImg, stickersImg: cachedStickersImg, weekendImg: cachedWeekendImg, newlyLoaded, ready: Boolean(cachedThemesImg && cachedStickersImg && cachedWeekendImg) };
     });
   }
   return loadPromise;
@@ -136,21 +126,20 @@ export function ensureChibiImagesLoaded() {
 
 export function getChibiSheetsSync() {
   if (globalThis.__CHIBI_NODE_IMAGES) {
-    return {
-      themesImg: globalThis.__CHIBI_NODE_IMAGES.themesImg || null,
-      stickersImg: globalThis.__CHIBI_NODE_IMAGES.stickersImg || null,
-      weekendImg: globalThis.__CHIBI_NODE_IMAGES.weekendImg || null,
-      ready: true,
-    };
+    return { themesImg: globalThis.__CHIBI_NODE_IMAGES.themesImg || null, stickersImg: globalThis.__CHIBI_NODE_IMAGES.stickersImg || null, weekendImg: globalThis.__CHIBI_NODE_IMAGES.weekendImg || null, ready: true };
   }
   const ready = Boolean(cachedThemesImg && cachedStickersImg && cachedWeekendImg) || typeof Image === 'undefined';
   return { themesImg: cachedThemesImg, stickersImg: cachedStickersImg, weekendImg: cachedWeekendImg, ready };
 }
 
+export function cancelCanvasChibiJob(canvas) {
+  if (!canvas) return;
+  const prev = canvasJobs.get(canvas);
+  canvasJobs.set(canvas, { jobId: (prev?.jobId || 0) + 1, readyPromise: Promise.resolve() });
+}
+
 export function registerCanvasChibiJob(canvas, rerenderFn) {
-  if (!canvas || typeof Image === 'undefined' || globalThis.__CHIBI_NODE_IMAGES || activeRerenders.has(canvas)) {
-    return getChibiSheetsSync();
-  }
+  if (!canvas || typeof Image === 'undefined' || globalThis.__CHIBI_NODE_IMAGES || activeRerenders.has(canvas)) return getChibiSheetsSync();
   const cur = getChibiSheetsSync();
   const prev = canvasJobs.get(canvas) || { jobId: 0, readyPromise: Promise.resolve() };
   const jobId = prev.jobId + 1;

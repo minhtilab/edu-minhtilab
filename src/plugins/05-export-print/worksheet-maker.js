@@ -1,4 +1,4 @@
-// Printable A4 Studio v7.0: 4-Up Parent Slips, Pre-Primary / Grade 1-2 Worksheets, Cubby/Notebook Labels & 20-Star Reward Cards
+// Printable A4 Studio v7.1.9: 4-Up Parent Slips, Worksheets, Cubby Labels, Preschool 20-Flower Cards & Empty-State Guides
 import { escHtml } from '../../core/safe-dom.js';
 import { CUBBY_AVATARS } from '../../core/seed-data.js';
 
@@ -29,7 +29,7 @@ function renderParentSlip(cls, st, i) {
     : `<div>• Mức TT27: <b>${escHtml(st.levelCode || 'T')}</b> | TV: <b>${escHtml(st.viet || '-')}</b> | Toán: <b>${escHtml(st.math || '-')}</b>${(cls.grade || 2) <= 2 ? ` | TN&amp;XH: <b>${escHtml(st.subjectsTHC?.tnxh || st.levelCode || 'T')}</b>` : (st.eng ? ` | TA: <b>${escHtml(st.eng)}</b>` : '')}</div>`;
   return `<div class="edu-print-slip">
     <div class="edu-ws-slip-hdr"><span>${escHtml(cls.schoolName.toUpperCase())} • ${escHtml(cls.className.toUpperCase())}</span><span>Phiếu #${i + 1}</span></div>
-    <div class="edu-ws-slip-name">Học sinh: ${escHtml(st.name)} <span class="edu-ws-slip-sub">(Tổ ${st.groupNo || 1})</span></div>
+    <div class="edu-ws-slip-name">${cls.level === 'mamnon' ? 'Bé' : 'Học sinh'}: ${escHtml(st.name)} <span class="edu-ws-slip-sub">(Tổ ${st.groupNo || 1})</span></div>
     ${bodyLine}
     <div class="edu-ws-slip-cmt">• Nhận xét của cô: ${escHtml(st.comment || '')}</div>
     <div class="edu-ws-slip-sign">GV: ${escHtml(cls.teacherName)}</div>
@@ -53,12 +53,15 @@ function renderLabelCard(cls, st, i) {
 }
 
 function renderRewardCard(cls, st, i) {
-  const stars20 = Array.from({ length: 20 }, (_, k) => `<span class="edu-ws-star-box">☆ ${k + 1}</span>`).join('');
+  const isMn = cls.level === 'mamnon';
+  const sym = isMn ? '✿' : '☆';
+  const unit = isMn ? 'hoa' : 'sao';
+  const cells = Array.from({ length: 20 }, (_, k) => `<span class="edu-ws-star-box">${sym} ${k + 1}</span>`).join('');
   return `<div class="edu-print-slip edu-ws-reward-card">
-    <div class="edu-ws-slip-hdr"><span>THẺ TÍCH 20 SAO ĐỔI QUÀ</span><span>${escHtml(cls.className)} (#${i + 1})</span></div>
+    <div class="edu-ws-slip-hdr"><span>${isMn ? 'THẺ TÍCH 20 HOA BÉ NGOAN' : 'THẺ TÍCH 20 SAO ĐỔI QUÀ'}</span><span>${escHtml(cls.className)} (#${i + 1})</span></div>
     <div class="edu-ws-slip-name">Con: ${escHtml(st.name)} <span class="edu-ws-slip-sub">(${escHtml(cls.teacherName)})</span></div>
-    <div class="edu-ws-star-grid">${stars20}</div>
-    <div class="edu-ws-slip-sub"><b>Mốc 10 sao:</b> Sticker khen • <b>Đủ 20 sao:</b> Đổi quà đặc biệt của cô!</div>
+    <div class="edu-ws-star-grid">${cells}</div>
+    <div class="edu-ws-slip-sub"><b>Mốc 10 ${unit}:</b> Sticker khen • <b>Đủ 20 ${unit}:</b> Đổi quà đặc biệt của cô!</div>
   </div>`;
 }
 
@@ -114,6 +117,7 @@ export function buildA4PrintPagesHtml(cls, printKind = 'slips', wsSeed = 0) {
   if (printKind.startsWith('ws_')) {
     return `<section class="edu-print-page is-block">${renderWorksheetBody(cls, printKind, wsSeed)}</section>`;
   }
+  if (!cls.students.length) return '';
   const perPage = printKind === 'labels' ? 8 : 4;
   const renderer = printKind === 'labels' ? renderLabelCard : printKind === 'rewards' ? renderRewardCard : renderParentSlip;
   const pages = [];
@@ -128,6 +132,9 @@ export function buildA4PrintPagesHtml(cls, printKind = 'slips', wsSeed = 0) {
 export function buildA4PreviewHtml(cls, printKind = 'slips', wsSeed = 0) {
   if (printKind.startsWith('ws_')) {
     return `<div class="edu-ws-preview-sheet">${renderWorksheetBody(cls, printKind, wsSeed)}</div>`;
+  }
+  if (!cls.students.length) {
+    return `<div class="edu-callout u-empty-state">Lớp chưa có học sinh để tạo phiếu in riêng từng bé. Cô thêm học sinh ở mục <b>Lớp Của Cô</b> (hoặc chọn các mẫu Bài Tập 2, 3, 4 ở trên để in ngay) nhé!</div>`;
   }
   const renderer = printKind === 'labels' ? renderLabelCard : printKind === 'rewards' ? renderRewardCard : renderParentSlip;
   return `<div class="edu-ws-preview-grid">

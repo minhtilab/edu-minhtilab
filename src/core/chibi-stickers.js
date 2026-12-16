@@ -1,4 +1,4 @@
-// Kawaii Badges (5-Petal Jelly Flowers, 3D Rounded Checkboxes [✓], Plump Pink Stars ★) & Hand-Painted 2x HD Stickers v7.1.4
+// Kawaii Badges (5-Petal Jelly Flowers, 3D Rounded Checkboxes [✓], Plump Pink Stars ★) & Hand-Painted 2x HD Stickers v7.1.9
 import { roundBox } from './card-primitives.js';
 import { getChibiSheetsSync, STICKER_ATLAS_MAP, WEEKEND_ATLAS_MAP } from './chibi-assets.js';
 
@@ -121,12 +121,14 @@ export function drawSubjectSticker(ctx, cx, cy, kind = 'math', size = 216) {
     drawCleanSheetCell(ctx, stickersImg, 5, 2, cell[0], cell[1], cx, cy, size);
     return;
   }
+  const stampMap = { math: ['VBT Toán', '+ − × ÷'], medicine: ['Y tế lớp', '♥'], food: ['Dinh dưỡng', '♥'], milk: ['Sữa ấm', '♥'], sleep: ['Ngủ ngoan', '★'], backpack: ['Ba lô bé', '★'] };
+  const [topLbl, botSym] = stampMap[kind] || ['Chăm ngoan', '★'];
   ctx.save(); ctx.translate(cx, cy);
   roundBox(ctx, -56, -58, 112, 116, 18); ctx.fillStyle = '#ffffff'; ctx.fill();
   ctx.strokeStyle = STICKER_INK; ctx.lineWidth = 3.5; ctx.stroke();
   ctx.fillStyle = '#122359'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = '800 22px "Baloo 2", sans-serif'; ctx.fillText(kind === 'math' ? 'VBT Toán' : 'Học tốt', 0, -14);
-  ctx.fillStyle = '#ef4444'; ctx.font = '800 26px "Baloo 2", sans-serif'; ctx.fillText(kind === 'math' ? '+ − × ÷' : '★', 0, 22);
+  ctx.font = '800 20px "Baloo 2", sans-serif'; ctx.fillText(topLbl, 0, -14);
+  ctx.fillStyle = '#ef4444'; ctx.font = '800 26px "Baloo 2", sans-serif'; ctx.fillText(botSym, 0, 22);
   ctx.restore();
 }
 
