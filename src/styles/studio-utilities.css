@@ -1,4 +1,4 @@
-/* Semantic Layout Utilities, Callouts, Onboarding Strip, Bordered Data Tables & TV Surfaces v7.1.9 */
+/* Semantic Layout Utilities, Callouts, Onboarding Strip, Bordered Data Tables & TV Surfaces v7.4.0 */
 .u-flex-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .u-flex-end-bottom { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; }
 .u-flex-center { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
@@ -196,3 +196,20 @@
 }
 .edu-seat-slot.is-empty { border-style: dashed; border-color: var(--border-line); background: var(--bg-subtle); cursor: default; }
 .edu-seat-slot.is-swapping { border-color: #e11d48; background: var(--rose-soft); color: var(--rose-accent); }
+
+/* v7.4.0 Student Work Photo Attach & Anti-Mismatch Zalo Guard (Zero Mobile Flex Crush at 360px-390px) */
+.edu-photo-attach-box { display: flex; flex-direction: column; }
+.edu-photo-preview-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.edu-photo-thumb {
+  width: 56px; height: 56px; object-fit: cover; border-radius: 10px;
+  border: 1.5px solid var(--border-strong); background: #ffffff; flex-shrink: 0;
+}
+.edu-zalo-guard {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+}
+.edu-zalo-guard > .zaui-field,
+.edu-zalo-guard > .u-grow,
+.edu-photo-attach-box .u-flex-between > .u-grow,
+.edu-photo-preview-row > .u-grow {
+  flex: 1 1 210px; min-width: min(100%, 210px);
+}

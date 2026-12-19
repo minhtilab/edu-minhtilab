@@ -1,4 +1,4 @@
-// Zero-Dependency Universal OOXML ZIP Reader & Writer v6.4 (Decompression Bomb, Shared-Offset & SRI Guarded)
+// Zero-Dependency Universal OOXML & Batch-Card ZIP Reader & Writer v7.4.0 (STORE Mode for Pre-Compressed PNGs + Bomb Guards)
 export { ozColLettersToIdx, ozIdxToColLetters, patchXlsxCellsInPlace } from './ooxml-patch.js';
 
 const OZ_MAX_ZIP_BYTES = 12 * 1024 * 1024;
@@ -95,9 +95,9 @@ async function ozDeflateRaw(u8) {
   return { method: 0, data: u8 };
 }
 
-export async function readZipEntries(bufferOrU8, { xmlOnly = false } = {}) {
+export async function readZipEntries(bufferOrU8, { xmlOnly = false, maxArchiveBytes = OZ_MAX_ZIP_BYTES, maxTotalBytes = OZ_MAX_TOTAL_UNCOMP } = {}) {
   const u8 = bufferOrU8 instanceof Uint8Array ? bufferOrU8 : new Uint8Array(bufferOrU8);
-  if (u8.byteLength > OZ_MAX_ZIP_BYTES) throw new Error('ZIP_ARCHIVE_TOO_LARGE');
+  if (u8.byteLength > maxArchiveBytes) throw new Error('ZIP_ARCHIVE_TOO_LARGE');
   if (u8.byteLength < 22) throw new Error('INVALID_OOXML_ZIP');
   const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
   let eocd = -1;
@@ -145,7 +145,7 @@ export async function readZipEntries(bufferOrU8, { xmlOnly = false } = {}) {
     ranges.push([localOff, dataEnd]);
 
     if (xmlOnly && !/\.(?:xml|rels)$/i.test(name)) continue;
-    const budget = Math.min(OZ_MAX_ENTRY_UNCOMP, OZ_MAX_TOTAL_UNCOMP - totalUncomp);
+    const budget = Math.min(OZ_MAX_ENTRY_UNCOMP, maxTotalBytes - totalUncomp);
     if (budget <= 0) throw new Error('ZIP_TOTAL_UNCOMP_EXCEEDED');
 
     const slice = u8.subarray(dataStart, dataEnd);
@@ -164,14 +164,17 @@ export async function readZipEntries(bufferOrU8, { xmlOnly = false } = {}) {
   return entries;
 }
 
-export async function writeZipEntries(entriesMap) {
+export async function writeZipEntries(entriesMap, { storeOnly = false } = {}) {
   const enc = new TextEncoder();
   const localParts = [], cdParts = [];
   let localOffset = 0, count = 0;
 
   for (const [name, rawVal] of entriesMap.entries()) {
+    if (!name || name.startsWith('/') || name.includes('\\') || name.includes('\0') || name.split('/').includes('..')) {
+      throw new Error('ZIP_UNSAFE_PATH');
+    }
     const raw = typeof rawVal === 'string' ? enc.encode(rawVal) : rawVal;
-    const { method, data: comp } = await ozDeflateRaw(raw);
+    const { method, data: comp } = storeOnly ? { method: 0, data: raw } : await ozDeflateRaw(raw);
     const nameBytes = enc.encode(name);
     const crc = ozCrc32(raw);
 

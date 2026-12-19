@@ -1,6 +1,7 @@
 // Surgical CSDL Hà Nội / eNetViet Round-Trip .xlsx Template Filler v7.1.9 (10MB Cap, Empty-Class Guard & Active-Content Guard)
 import { svgIcon } from '../../core/icons.js';
-import { patchXlsxCellsInPlace, writeZipEntries } from '../../core/ooxml-zip.js';
+import { patchXlsxCellsInPlace } from '../../core/ooxml-patch.js';
+import { writeZipEntries } from '../../core/ooxml-zip.js';
 import { getActiveClass } from '../../core/roster-db.js';
 import { escHtml } from '../../core/safe-dom.js';
 import { parseOoxmlWorkbook } from '../../core/sheet-parser.js';

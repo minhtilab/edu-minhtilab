@@ -1,4 +1,4 @@
-// Roster Schema Sanitizer v7.1.9: Null-Prototype Maps, Safe ID Allowlist, Isolated Preschool Medicine Fields & Bounded Strings
+// Roster Schema Sanitizer v7.4.0: Null-Prototype Maps, Safe ID Allowlist, Star Reasons, Anti-Repeat prevComment & TV Directions
 import { normalizeExcelDob, sanitizeStudentV5Fields } from './grade2-tt27.js';
 import { normNfc } from './safe-dom.js';
 import { CUBBY_AVATARS, pickNonDuplicateComment } from './seed-data.js';
@@ -25,11 +25,8 @@ export function rsCleanId(rawId, prefix, idx, usedSet) {
     if (usedSet) usedSet.add(s);
     return s;
   }
-  let candidate = `${prefix}_${idx}`;
-  let seq = 1;
-  while (usedSet && usedSet.has(candidate)) {
-    candidate = `${prefix}_${idx}_${seq++}`;
-  }
+  let candidate = `${prefix}_${idx}`, seq = 1;
+  while (usedSet && usedSet.has(candidate)) candidate = `${prefix}_${idx}_${seq++}`;
   if (usedSet) usedSet.add(candidate);
   return candidate;
 }
@@ -83,12 +80,23 @@ export function rsSanitizeOverridesMap(rawOv) {
       if (sCnt >= RS_MAX_STUDENTS) break;
       if (!rsIsSafeId(sid)) continue;
       const num = Number(val);
-      if (Number.isFinite(num) && num >= 0) {
-        bucket[sid] = Math.min(31, Math.round(num));
-        sCnt++;
-      }
+      if (Number.isFinite(num) && num >= 0) { bucket[sid] = Math.min(31, Math.round(num)); sCnt++; }
     }
     out[ym] = bucket;
+  }
+  return out;
+}
+
+export function rsSanitizeSeparatePairs(rawPairs, validStuIds = null) {
+  if (!Array.isArray(rawPairs)) return [];
+  const seen = new Set(), out = [];
+  for (const item of rawPairs) {
+    if (out.length >= 60 || !Array.isArray(item) || item.length < 2) continue;
+    const a = String(item[0] || '').trim(), b = String(item[1] || '').trim();
+    if (!rsIsSafeId(a) || !rsIsSafeId(b) || a === b) continue;
+    if (validStuIds && (!validStuIds.has(a) || !validStuIds.has(b))) continue;
+    const [p1, p2] = a < b ? [a, b] : [b, a], key = `${p1}|${p2}`;
+    if (!seen.has(key)) { seen.add(key); out.push([p1, p2]); }
   }
   return out;
 }
@@ -126,11 +134,9 @@ export function rsSanitizeExtraClass(ec = {}, idx = 0, usedClassIds = null) {
 }
 
 export function rsSanitizeSchoolClass(c = {}, cIdx = 0, curYm = '2026-12', isV1 = false, usedClassIds = null) {
-  const attendance = rsSanitizeAttendanceMap(c.attendance);
-  const absentOverrides = rsSanitizeOverridesMap(c.absentOverrides);
+  const attendance = rsSanitizeAttendanceMap(c.attendance), absentOverrides = rsSanitizeOverridesMap(c.absentOverrides);
   const activeYm = /^\d{4}-\d{2}$/.test(c.activeYm) ? c.activeYm : curYm;
-  const isMn = c.level === 'mamnon';
-  const usedStuIds = new Set();
+  const isMn = c.level === 'mamnon', isClsSample = Boolean(c.isSampleSeed), usedStuIds = new Set();
 
   const students = (Array.isArray(c.students) ? c.students : []).slice(0, RS_MAX_STUDENTS).map((s, sIdx) => {
     const sid = rsCleanId(s?.id, 's', sIdx, usedStuIds);
@@ -142,15 +148,18 @@ export function rsSanitizeSchoolClass(c = {}, cIdx = 0, curYm = '2026-12', isV1 
       absentOverrides[activeYm][sid] = legAbs;
     }
     const defComment = isMn ? MN_DEFAULT_COMMENTS[sIdx % MN_DEFAULT_COMMENTS.length] : pickNonDuplicateComment('T', sIdx);
+    const reasons = Array.isArray(s?.starReasons) ? [...new Set(s.starReasons.slice(0, 8).map((x) => rsCleanStr(x, 48)).filter(Boolean))] : [];
     return {
       id: sid,
+      isSample: s?.isSample !== undefined ? Boolean(s.isSample) : isClsSample,
       name: rsCleanStr(s?.name || `Học sinh ${sIdx + 1}`, 120),
       nickname: rsCleanStr(s?.nickname || '', 80),
       avatar: rsCleanStr(s?.avatar || CUBBY_AVATARS[sIdx % CUBBY_AVATARS.length], 16),
       dob: normalizeExcelDob(rsCleanStr(s?.dob || '', 24)),
       gender: rsCleanStr(s?.gender || '', 16),
-      groupNo: Math.min(8, Math.max(1, Math.round(Number(s?.groupNo) || ((sIdx % 4) + 1)))),
+      groupNo: Math.min(4, Math.max(1, Math.round(Number(s?.groupNo) || ((sIdx % 4) + 1)))),
       stars: Math.min(999, Math.max(0, Math.round(Number(s?.stars) || 0))),
+      starReasons: reasons,
       parentZalo: rsCleanStr(s?.parentZalo || '', 120),
       privateNote: rsCleanStr(s?.privateNote ?? s?.note ?? '', 600),
       levelCode: ['T', 'H', 'C'].includes(s?.levelCode) ? s.levelCode : 'T',
@@ -159,6 +168,7 @@ export function rsSanitizeSchoolClass(c = {}, cIdx = 0, curYm = '2026-12', isV1 
       eng: rsCleanStr(s?.eng ?? '', 16),
       competency: rsCleanStr(s?.competency || 'Tự giác học tập, lễ phép và hòa đồng cùng bạn', 600),
       comment: rsCleanStr(s?.comment || defComment, 600),
+      prevComment: rsCleanStr(s?.prevComment || '', 600),
       absentDays: legAbs,
       mnEat: rsCleanStr(s?.mnEat || 'Ăn hết suất, ngon miệng', 200),
       mnSleep: rsCleanStr(s?.mnSleep || 'Ngủ trưa sâu giấc, đúng giờ', 200),
@@ -181,7 +191,7 @@ export function rsSanitizeSchoolClass(c = {}, cIdx = 0, curYm = '2026-12', isV1 
     id: rsCleanId(c.id, 'cls', cIdx, usedClassIds),
     level: isMn ? 'mamnon' : 'tieuhoc',
     grade: parsedGrade,
-    isSampleSeed: Boolean(c.isSampleSeed),
+    isSampleSeed: isClsSample,
     textbook: ['kntt', 'canhdieu', 'ctst'].includes(c.textbook) ? c.textbook : 'kntt',
     chibiTheme: ['pink_aodai', 'sunflower_aodai', 'bear_bunny', 'astro_star'].includes(c.chibiTheme) ? c.chibiTheme : 'pink_aodai',
     weekendTheme: ['student_duo', 'pink_aodai', 'sunflower_aodai', 'bear_bunny', 'astro_star'].includes(c.weekendTheme) ? c.weekendTheme : '',
@@ -190,9 +200,11 @@ export function rsSanitizeSchoolClass(c = {}, cIdx = 0, curYm = '2026-12', isV1 
     teacherName: rsCleanStr(c.teacherName || 'Cô giáo chủ nhiệm', 120),
     measuredStandingUnder24m: Boolean(c.measuredStandingUnder24m),
     commentSeed: Math.max(0, Math.min(1024, Math.round(Number(c.commentSeed) || 0))),
-    calledIds: Array.isArray(c.calledIds) ? c.calledIds.slice(0, 200).map(String).filter(rsIsSafeId) : [],
+    calledIds: Array.isArray(c.calledIds) ? c.calledIds.slice(0, 200).map(String).filter((id) => rsIsSafeId(id) && usedStuIds.has(id)) : [],
+    separatePairs: rsSanitizeSeparatePairs(c.separatePairs, usedStuIds),
     teamScores: rawTeams.map((n) => Math.min(9999, Math.max(0, Math.round(Number(n) || 0)))),
     quizCustomRaw: rsCleanStr(c.quizCustomRaw || '', 4000),
+    tvDirections: rsCleanStr(c.tvDirections || '', 600),
     timetableData: rsSanitizeTimetable(c.timetableData),
     activeYm,
     attendance,

@@ -1,4 +1,4 @@
-// Kawaii Chibi Pedagogical Card Builders v7.1.9 (Strict Medicine Field Isolation + Grade-2 TT27 Compliance — 0% Tuition/QR)
+// Kawaii Chibi Pedagogical Card Builders v7.4.0 (Weekly Star-Reasons Highlight, Work Photo Inset & TT27 Compliance — 0% Tuition/QR)
 import { getClassYm, getEffectiveAbsentDays, getTodayIso } from '../../core/roster-db.js';
 import { formatVnFullDate, pickNonDuplicateComment } from '../../core/seed-data.js';
 import { stripAccentsAscii } from '../../core/vietqr-emv.js';
@@ -6,7 +6,17 @@ import { classifyChildGrowth } from '../../core/who-growth.js';
 
 export const stripAccents = stripAccentsAscii;
 
-export function buildStudentCardSpec(cls, st, idx, { subMode = 'weekly', bwPrint = false, includeScores = true } = {}) {
+export function formatWeeklyStarHighlight(student, includeStarReasons = true) {
+  if (!includeStarReasons || !Array.isArray(student?.starReasons) || !student.starReasons.length) return '';
+  return student.starReasons.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 4).join(' • ');
+}
+
+export function buildStudentCardSpec(
+  cls,
+  st,
+  idx,
+  { subMode = 'weekly', bwPrint = false, includeScores = true, includeStarReasons = true, photoInset = null } = {}
+) {
   const ym = getClassYm(cls);
   const absCount = getEffectiveAbsentDays(cls, st, ym);
   const attText = absCount === 0 ? 'Đi học chuyên cần đầy đủ (0 buổi nghỉ)' : `Nghỉ phép ${absCount} buổi trong tháng ${ym.slice(5, 7)}`;
@@ -14,6 +24,8 @@ export function buildStudentCardSpec(cls, st, idx, { subMode = 'weekly', bwPrint
   const nick = st.nickname ? ` (Bé ${st.nickname})` : '';
   const studentBanner = `Dành tặng: ${st.name}${nick} • Tổ ${st.groupNo || 1}`;
   const chibiTheme = cls.chibiTheme || 'pink_aodai';
+  const starHighlight = formatWeeklyStarHighlight(st, includeStarReasons);
+  const safePhoto = subMode !== 'medicine' && photoInset ? photoInset : null;
 
   if (cls.level === 'mamnon') {
     if (subMode === 'medicine') {
@@ -58,10 +70,18 @@ export function buildStudentCardSpec(cls, st, idx, { subMode = 'weekly', bwPrint
           `Nhận xét của cô: ${st.comment || 'Con mạnh dạn, ngoan ngoãn và vui vẻ tham gia hoạt động lớp!'}`,
         ],
         footerSign: `Cô giáo phụ trách: ${cls.teacherName}`,
-        accentColor: '#059669', bwPrint,
+        accentColor: '#059669', bwPrint, photoInset: safePhoto,
       };
     }
 
+    const mnLines = [
+      `Bữa ăn tại lớp: *${st.mnEat || 'Ăn hết suất, ngon miệng'}*`,
+      `Giấc ngủ trưa: *${st.mnSleep || 'Ngủ trưa sâu giấc, đúng giờ'}*`,
+      starHighlight
+        ? `Điểm sáng & Vệ sinh: *${starHighlight}* • ${st.mnHygiene || 'Vệ sinh ngoan, vui vẻ'}`
+        : `Vệ sinh & Tâm trạng: ${st.mnHygiene || 'Vệ sinh ngoan, vui vẻ chơi cùng bạn'}`,
+      `Lời cô khen gửi bố mẹ: ${st.comment || 'Hôm nay con đi học rất ngoan và lễ phép!'}`,
+    ];
     return {
       chibiTheme, topHeader: `${cls.schoolName} • ${cls.className}`,
       subHeader: `PHIẾU KHEN BÉ NGOAN & NHẬT KÝ ĂN NGỦ • #${String(idx + 1).padStart(2, '0')}`,
@@ -69,18 +89,16 @@ export function buildStudentCardSpec(cls, st, idx, { subMode = 'weekly', bwPrint
       signBadge: st.mnStar !== false ? 'Bé Ngoan' : 'Nhật ký bé', signFill: '#ee2a7b', ribbonDate,
       studentBanner: `Bé ngoan: ${st.name}${nick} • ★ ${st.stars || 0} Hoa`,
       teacherShort: cls.teacherName, wishText: 'Cô khen con rất ngoan!',
-      lines: [
-        `Bữa ăn tại lớp: *${st.mnEat || 'Ăn hết suất, ngon miệng'}*`,
-        `Giấc ngủ trưa: *${st.mnSleep || 'Ngủ trưa sâu giấc, đúng giờ'}*`,
-        `Vệ sinh & Tâm trạng: ${st.mnHygiene || 'Vệ sinh ngoan, vui vẻ chơi cùng bạn'}`,
-        `Lời cô khen gửi bố mẹ: ${st.comment || 'Hôm nay con đi học rất ngoan và lễ phép!'}`,
-      ],
+      lines: mnLines,
       footerSign: `Cô giáo phụ trách: ${cls.teacherName}`,
-      accentColor: '#d97706', bwPrint,
+      accentColor: '#d97706', bwPrint, photoInset: safePhoto,
     };
   }
 
   if (subMode === 'weekly') {
+    const starLine = starHighlight
+      ? `Sao tuần & Điểm sáng: Đạt *★ ${st.stars || 0} Sao* (${starHighlight}) • ${attText}`
+      : `Sao thi đua & Chuyên cần: Đạt *★ ${st.stars || 0} Sao khen thưởng* • ${attText}`;
     return {
       chibiTheme, topHeader: `${cls.schoolName} • ${cls.className}`,
       subHeader: `THIỆP KHEN & RÈN LUYỆN HÀNG TUẦN • TỔ ${st.groupNo || 1} • #${String(idx + 1).padStart(2, '0')}`,
@@ -88,12 +106,12 @@ export function buildStudentCardSpec(cls, st, idx, { subMode = 'weekly', bwPrint
       signBadge: 'Phiếu khen', signFill: '#ee2a7b', ribbonDate, studentBanner,
       teacherShort: cls.teacherName, wishText: 'Cô khen con chăm ngoan học giỏi!',
       lines: [
-        `Sao thi đua & Chuyên cần: Đạt *★ ${st.stars || 0} Sao khen thưởng* • ${attText}`,
+        starLine,
         `Phẩm chất & Năng lực nổi bật: *${st.competency || 'Tự giác học tập, lễ phép và hòa đồng cùng bạn'}*`,
         `Lời cô khen & nhắn nhủ: ${st.comment || pickNonDuplicateComment(st.levelCode, idx)}`,
       ],
       footerSign: `Giáo viên chủ nhiệm: ${cls.teacherName}`,
-      accentColor: '#d97706', bwPrint,
+      accentColor: '#d97706', bwPrint, photoInset: safePhoto,
     };
   }
 
@@ -122,6 +140,6 @@ export function buildStudentCardSpec(cls, st, idx, { subMode = 'weekly', bwPrint
     teacherShort: cls.teacherName, wishText: 'Chúc con luôn tự tin tỏa sáng!',
     lines,
     footerSign: `Giáo viên chủ nhiệm: ${cls.teacherName}`,
-    accentColor: '#0068ff', bwPrint,
+    accentColor: '#0068ff', bwPrint, photoInset: safePhoto,
   };
 }

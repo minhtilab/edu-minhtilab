@@ -1,8 +1,10 @@
-// Settings Event Wiring v7.1.9: Exact-Set Level Comment Sync, 20-Class Cap Guard, Homeroom-Only JSON Backup & Chrome AI
+// Settings Event Wiring v7.4.0: Exact-Set Level Comment Sync, 20-Class Cap Guard, Homeroom JSON Backup + Work-Photo GC & Chrome AI
 import { probeChromeLocalAiStatus, warmupChromeLocalAi } from '../../core/chrome-local-ai.js';
 import { composeDistinctClassComments, isOppositeLevelStockComment } from '../../core/comment-composer.js';
 import { setCloudOcrOptIn } from '../../core/doc-media-ingest.js';
 import { getActiveClass, getRosterState, migrateRosterState, mutateRoster } from '../../core/roster-db.js';
+import { clearAllWorkPhotos, purgeOrphanWorkPhotos } from '../../core/roster-photo-idb.js';
+import { isWipeConfirmed, wipeAllLocalClassData } from '../../core/local-wipe.js';
 
 const MAX_HOMEROOM_BACKUP_BYTES = 2 * 1024 * 1024;
 
@@ -48,6 +50,7 @@ export function applyHomeroomBackupPayload(st, parsed) {
   st.classes = sanitized.classes;
   st.activeClassId = sanitized.activeClassId;
   st.deletedClasses = [];
+  clearAllWorkPhotos().catch(() => {});
   return sanitized.classes.length;
 }
 
@@ -125,6 +128,7 @@ export function bindSettingsEvents(container, render, showToast) {
       st.classes = st.classes.filter((x) => x.id !== cls.id);
       st.activeClassId = st.classes[0].id;
     }, { undoLabel: `Đã xóa lớp "${oldName}"` });
+    purgeOrphanWorkPhotos(getRosterState().classes).catch(() => {});
     render();
   });
 
@@ -196,5 +200,16 @@ export function bindSettingsEvents(container, render, showToast) {
     } finally {
       e.target.value = '';
     }
+  });
+
+  const wipeInp = container.querySelector('#wipe-confirm-inp'), wipeBtn = container.querySelector('#wipe-all-btn');
+  wipeInp?.addEventListener('input', () => { if (wipeBtn) wipeBtn.disabled = !isWipeConfirmed(wipeInp.value); });
+  wipeBtn?.addEventListener('click', async () => {
+    if (!isWipeConfirmed(wipeInp?.value)) return;
+    wipeBtn.disabled = true;
+    const ok = await wipeAllLocalClassData();
+    if (!ok) { showToast('Chưa xóa hết được dữ liệu — Trang sẽ tải lại, cô đóng các tab khác rồi bấm Xóa lần nữa nhé!'); setTimeout(() => window.location.reload(), 2800); return; }
+    showToast('Đã xóa sạch dữ liệu lớp & ảnh bài trên máy này!');
+    window.location.hash = '#lop'; window.location.reload();
   });
 }

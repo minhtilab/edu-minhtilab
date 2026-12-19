@@ -1,4 +1,5 @@
-// Kawaii Chibi Ultra-HD 1440px Card Renderer v7.1.9: Left-Aligned Crisp Rows, Pooled Offscreen HD Canvas & Mipmap Preview
+// Kawaii Chibi Ultra-HD 1440px Card Renderer v7.4.0: Right-Hand Student Work Photo Panel, Crisp Rows & Pooled HD Canvas
+import { drawKawaiiPhotoPanel, hasValidPhotoInset } from './card-photo-frame.js';
 import { beginHdCardRender, copyOrShareCard, getScratchMeasureCtx, presentCrispPreviewCanvas, roundBox, wrapLines } from './card-primitives.js';
 import { getChibiTheme, registerCanvasChibiJob } from './chibi-assets.js';
 import { drawKawaiiMeadowFooter, drawKawaiiTopScene } from './chibi-character.js';
@@ -14,7 +15,7 @@ export function tokenizeHighlightedLine(text = '') {
   let last = 0;
   for (const m of clean.matchAll(RED_PAT)) {
     if (m.index > last) segments.push({ text: clean.slice(last, m.index), hi: false, grp: 0 });
-    const raw = m[0].startsWith('*') && m[0].endsWith('*') ? m[0].slice(1, -1) : m[0];
+    const raw = m[0].replace(/\*/g, '');
     const grp = /^(\(|“|")/.test(raw) && raw.length <= 28 ? m.index + 1 : 0;
     segments.push({ text: raw, hi: true, grp });
     last = m.index + m[0].length;
@@ -72,7 +73,11 @@ function inferShortSignTitle(spec) {
   return 'Thông báo';
 }
 
-function chooseRowTypography(count, maxChars) {
+function chooseRowTypography(count, maxChars, hasPhoto = false) {
+  if (hasPhoto) {
+    if (maxChars > 125) return { fontPx: 37, lineH: 47, minBoxH: 172 };
+    return { fontPx: 43, lineH: 54, minBoxH: 184 };
+  }
   if (maxChars > 130) return { fontPx: 41, lineH: 52, minBoxH: 188 };
   if (maxChars > 86 || count >= 5) return { fontPx: 49, lineH: 60, minBoxH: 196 };
   if (count <= 3) return { fontPx: 59, lineH: 70, minBoxH: 220 };
@@ -84,25 +89,28 @@ export function renderKawaiiCard(canvas, spec) {
   const W = 1440, mctx = getScratchMeasureCtx(canvas);
   const themeId = spec.chibiTheme || 'pink_aodai', theme = getChibiTheme(themeId);
   const hasQr = Boolean(spec.qrPayload), hasStu = Boolean(spec.studentBanner);
+  const hasPhoto = !hasQr && hasValidPhotoInset(spec.photoInset);
   const rawBullets = (spec.lines || []).map((s) => String(s).trim().slice(0, 320)).filter(Boolean).slice(0, 10);
   const bullets = rawBullets.length ? rawBullets : ['Cô nhập nội dung dặn dò ở khung bên trái nhé!'];
 
-  const typo = chooseRowTypography(bullets.length, Math.max(...bullets.map((b) => b.length), 10));
+  const typo = chooseRowTypography(bullets.length, Math.max(...bullets.map((b) => b.length), 10), hasPhoto);
   const fontSpec = `800 ${typo.fontPx}px "Baloo 2", "Be Vietnam Pro", sans-serif`;
-  const rowX = 30, rowW = W - 60, safeLeft = rowX + 184, safeRight = rowX + rowW - 282;
+  const rowX = 30, fullRowW = W - 60, rowW = hasPhoto ? 904 : fullRowW;
+  const safeLeft = rowX + (hasPhoto ? 156 : 184), safeRight = rowX + rowW - (hasPhoto ? 34 : 282);
   const safeMaxW = safeRight - safeLeft;
 
   mctx.font = fontSpec;
   const measured = bullets.map((line) => {
     const parenIdx = line.indexOf('(');
-    const wrapW = parenIdx >= 14 && line.length <= 54 ? Math.max(Math.round(safeMaxW * 0.72), mctx.measureText(line.slice(0, parenIdx).trim()).width + 18) : safeMaxW;
+    const wrapW = !hasPhoto && parenIdx >= 14 && line.length <= 54 ? Math.max(Math.round(safeMaxW * 0.72), mctx.measureText(line.slice(0, parenIdx).trim()).width + 18) : safeMaxW;
     const richLines = layoutRichWords(mctx, line, Math.min(safeMaxW, wrapW));
-    return { line, richLines, boxH: Math.max(typo.minBoxH, richLines.length * typo.lineH + 54), sticker: detectStickerKind(line) };
+    return { line, richLines, boxH: Math.max(typo.minBoxH, richLines.length * typo.lineH + 50), sticker: detectStickerKind(line) };
   });
 
   const gap = 18, topY = hasStu ? 378 : 340, qrH = hasQr ? 310 : 0;
-  const rowsTotalH = measured.reduce((sum, r, i) => sum + r.boxH + (i < measured.length - 1 ? gap : 0), 0);
-  const H = Math.min(4096, topY + rowsTotalH + qrH + 162);
+  const rowsRawH = measured.reduce((sum, r, i) => sum + r.boxH + (i < measured.length - 1 ? gap : 0), 0);
+  const bodySpanH = hasPhoto ? Math.max(rowsRawH, 560) : rowsRawH;
+  const H = Math.min(4096, topY + bodySpanH + qrH + 162);
   const ctx = beginHdCardRender(canvas, W, H);
   ctx.fillStyle = theme.cardBg; ctx.fillRect(0, 0, W, H);
 
@@ -132,17 +140,17 @@ export function renderKawaiiCard(canvas, spec) {
 
     ctx.save();
     ctx.shadowColor = 'rgba(90, 53, 29, 0.08)'; ctx.shadowOffsetY = 5; ctx.shadowBlur = 10;
-    roundBox(ctx, rowX, y, rowW, item.boxH, 58); ctx.fillStyle = rowG; ctx.fill();
+    roundBox(ctx, rowX, y, rowW, item.boxH, 54); ctx.fillStyle = rowG; ctx.fill();
     ctx.restore();
 
-    roundBox(ctx, rowX, y, rowW, item.boxH, 58);
+    roundBox(ctx, rowX, y, rowW, item.boxH, 54);
     ctx.strokeStyle = th.border; ctx.lineWidth = 4.4; ctx.stroke();
     ctx.save(); ctx.setLineDash([13, 10]);
-    roundBox(ctx, rowX + 11, y + 11, rowW - 22, item.boxH - 22, 48);
+    roundBox(ctx, rowX + 11, y + 11, rowW - 22, item.boxH - 22, 44);
     ctx.strokeStyle = th.stitch; ctx.lineWidth = 2.8; ctx.stroke(); ctx.restore();
 
     const midY = y + item.boxH / 2;
-    drawFlowerBadge(ctx, rowX + 96, midY, idx + 1, th.flower, th.ring);
+    drawFlowerBadge(ctx, rowX + (hasPhoto ? 82 : 96), midY, idx + 1, th.flower, th.ring);
 
     ctx.save();
     ctx.font = fontSpec; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.miterLimit = 2;
@@ -159,13 +167,17 @@ export function renderKawaiiCard(canvas, spec) {
     });
     ctx.restore();
 
-    drawSubjectSticker(ctx, rowX + rowW - 134, midY, item.sticker, 212);
+    if (!hasPhoto) drawSubjectSticker(ctx, rowX + rowW - 134, midY, item.sticker, 212);
     y += item.boxH + gap;
   });
 
+  if (hasPhoto) {
+    drawKawaiiPhotoPanel(ctx, rowX + rowW + 18, topY, fullRowW - rowW - 18, bodySpanH, spec.photoInset, theme);
+  }
+
   if (hasQr) {
     const qy = y + 4;
-    roundBox(ctx, rowX, qy, rowW, 286, 36);
+    roundBox(ctx, rowX, qy, fullRowW, 286, 36);
     ctx.fillStyle = '#f0fdfa'; ctx.fill(); ctx.strokeStyle = '#14b8a6'; ctx.lineWidth = 4; ctx.stroke();
     if (spec.qrPayload.qrString) drawRealQrOnCanvas(ctx, rowX + 32, qy + 23, 240, spec.qrPayload.qrString);
     [
@@ -178,7 +190,7 @@ export function renderKawaiiCard(canvas, spec) {
       ctx.fillStyle = '#475569'; ctx.font = '700 28px "Baloo 2", sans-serif'; ctx.fillText(lbl, rowX + 304, ry);
       ctx.fillStyle = hi ? '#d61c38' : '#122359';
       ctx.font = hi ? '800 38px "Baloo 2", sans-serif' : '700 30px "Baloo 2", sans-serif';
-      ctx.fillText(String(val), rowX + 528, ry, rowW - 560);
+      ctx.fillText(String(val), rowX + 528, ry, fullRowW - 560);
     });
   }
 

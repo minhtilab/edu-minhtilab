@@ -1,4 +1,4 @@
-// Roster v5/v6.4 Schema Migration & Null-Prototype Safe Attendance Store
+// Roster v5/v7.2.0 Schema Migration (Lossless Auto-Upgrade of Untouched 5-Student Sample Seed -> 36-Student Grade-2 Class)
 import {
   RS_MAX_CLASSES,
   rsIsSafeId,
@@ -11,6 +11,22 @@ export function getTodayIso(now = new Date()) {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
+const LEGACY_5_NAMES = 'Nguyễn Minh Khôi|Trần Bảo Ngọc|Lê Hoàng Bách|Phạm Hà My|Vũ Gia Hưng';
+
+function isLegacyShortSampleSeed(c) {
+  return Boolean(
+    c &&
+    c.isSampleSeed === true &&
+    c.id === 'cls_2a3' &&
+    c.level !== 'mamnon' &&
+    (!c.className || c.className === 'Lớp 2A3') &&
+    (!c.schoolName || c.schoolName === 'Trường Tiểu học Kim Đồng') &&
+    Array.isArray(c.students) &&
+    c.students.length === 5 &&
+    c.students.map((s) => String(s?.name || '').trim()).join('|') === LEGACY_5_NAMES
+  );
+}
+
 export function migrateRosterState(raw) {
   if (!raw || typeof raw !== 'object' || (!Array.isArray(raw.classes) && !Array.isArray(raw.extraClasses))) {
     return createInitialSeedState();
@@ -19,6 +35,7 @@ export function migrateRosterState(raw) {
   const isV1 = !raw.schemaVersion || Number(raw.schemaVersion) < 2;
   const rawClasses = Array.isArray(raw.classes) ? raw.classes.slice(0, RS_MAX_CLASSES * 2) : [];
   const migratedExtra = Array.isArray(raw.extraClasses) ? [...raw.extraClasses.slice(0, RS_MAX_CLASSES)] : [];
+  const seed = createInitialSeedState();
 
   const schoolSource = [];
   for (const c of rawClasses) {
@@ -26,10 +43,9 @@ export function migrateRosterState(raw) {
     if (c.level === 'daythem') {
       if (migratedExtra.length < RS_MAX_CLASSES) migratedExtra.push(c);
     } else if (schoolSource.length < RS_MAX_CLASSES) {
-      schoolSource.push(c);
+      schoolSource.push(isLegacyShortSampleSeed(c) ? seed.classes[0] : c);
     }
   }
-  const seed = createInitialSeedState();
   if (!schoolSource.length) schoolSource.push(seed.classes[0]);
 
   const usedClassIds = new Set();

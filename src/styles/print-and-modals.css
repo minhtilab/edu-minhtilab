@@ -1,4 +1,4 @@
-/* Authentic Brightwheel Periwinkle Sidebar + Solid White Active Pill, Zero-CLS Floating Undo, 90svh Modals & Touch Cascade v7.1.9 */
+/* Authentic Brightwheel Periwinkle Sidebar + Coalesced Toast/Undo, Star Studio, 55-Inch TV Surfaces & 44px Touch Cascade v7.3.0 */
 .bw-sidebar-brand { display: flex; align-items: center; gap: 11px; padding: 2px 6px 16px; }
 .bw-brand-mark {
   width: 40px; height: 40px; border-radius: 12px; background: #ffffff; border: 1px solid #dce2ff; color: #3b49be;
@@ -43,21 +43,33 @@
 
 .edu-toast {
   position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 80;
-  background: #1e293b; color: #ffffff; padding: 10px 18px; border-radius: 999px;
-  font-size: 13.5px; font-weight: 600; box-shadow: 0 10px 26px rgba(15, 23, 42, 0.24);
+  background: #2e3b9e; color: #ffffff; border: 1.5px solid #818cf8; padding: 10px 18px; border-radius: 999px;
+  font-size: 13.5px; font-weight: 600; box-shadow: 0 10px 26px rgba(30, 41, 99, 0.26);
   max-width: calc(100vw - 24px); text-align: center;
 }
 
 .edu-undo-bar {
   position: fixed; left: 50%; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 82;
-  background: #1e293b; color: #ffffff; border-radius: 14px; padding: 9px 13px;
+  background: #1e293b; color: #ffffff; border: 1.5px solid #f59e0b; border-radius: 14px; padding: 9px 13px;
   width: max-content; max-width: calc(100vw - 24px);
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 13.5px;
-  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.26);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.28);
 }
+.edu-undo-bar.has-notice { background: #134e4a; border-color: #2dd4bf; }
 
 @media (min-width: 920px) {
-  .edu-toast, .edu-undo-bar { bottom: 24px; }
+  .edu-toast, .edu-undo-bar { left: auto; right: 24px; bottom: 20px; transform: none; }
+}
+
+:root.is-tv-fullscreen .edu-sidebar,
+:root.is-tv-fullscreen .edu-bottom-nav,
+:root.is-tv-fullscreen .edu-topbar { display: none !important; }
+:root.is-tv-fullscreen .edu-main { max-width: 100%; padding: 18px 24px 36px; }
+#edu-plugin-stage:fullscreen { background: var(--bg-app); padding: 20px 28px; overflow-y: auto; }
+
+.edu-help-btn {
+  min-width: 36px; min-height: 36px; padding: 4px 10px; border-radius: 999px;
+  background: var(--zalo-blue-soft); border-color: #6474e5; color: #2e3b9e; font-weight: 800;
 }
 
 .edu-modal-backdrop {
@@ -70,6 +82,11 @@
   width: 100%; max-width: 540px; padding: 22px; max-height: 90vh; max-height: 90svh; overflow-y: auto;
   overscroll-behavior: contain; box-shadow: 0 22px 48px rgba(15, 23, 42, 0.22);
 }
+.edu-star-sheet { max-width: 720px; width: 100%; }
+.edu-star-pick-grid {
+  display: flex; flex-wrap: wrap; gap: 6px; max-height: 220px; overflow-y: auto;
+  padding: 8px; border: 1.5px solid var(--border-line); border-radius: 12px; background: var(--bg-subtle);
+}
 
 @media (max-width: 480px) {
   .edu-modal-backdrop { padding: 10px; }
@@ -81,12 +98,78 @@
   .edu-staging-fields { grid-template-columns: 1.8fr 1.1fr 0.7fr 1.1fr 0.65fr 0.65fr; }
 }
 
+/* 55-Inch TV Giant Board Directions & 4-Team Student Star Board (WCAG 1.4.11 >= 3:1) */
+.edu-tv-board {
+  background: #ffffff; border: 2px solid #64748b; border-radius: 14px;
+  padding: 14px 16px; text-align: left; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+.edu-tv-board-hdr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 10px; border-bottom: 1.5px dashed var(--border-divider); }
+.edu-tv-board-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; letter-spacing: 0.03em; color: #2e3b9e; }
+.edu-tv-board-lines { padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.edu-tv-board-line { font-size: clamp(19px, 2.35vw, 29px); font-weight: 800; line-height: 1.38; color: var(--ink-main); overflow-wrap: break-word; }
+.edu-tv-board-editor { padding-top: 10px; border-top: 1px solid var(--border-divider); }
+
+.edu-tv-spotlight {
+  min-height: 76px; padding: 11px 14px; border-radius: 13px;
+  border: 2px solid var(--border-strong); background: var(--bg-subtle); color: var(--ink-secondary);
+  display: flex; align-items: center;
+}
+.edu-tv-spotlight.is-lit { background: #fffbeb; border-color: #b45309; color: #78350f; }
+.edu-tv-spot-idle { display: flex; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.4; }
+.edu-tv-spot-active { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.edu-tv-spot-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; letter-spacing: 0.03em; color: #b45309; }
+.edu-tv-spot-name { font-size: clamp(16px, 1.9vw, 22px); font-weight: 800; color: var(--ink-main); line-height: 1.3; overflow-wrap: break-word; }
+
+.edu-tv-star-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.edu-tv-star-board.is-single-group { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1320px) { .edu-tv-star-board:not(.is-single-group) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.edu-tv-stu-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+@media (min-width: 681px) { .edu-tv-star-board.is-single-group .edu-tv-stu-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.edu-tv-stu-btn {
+  appearance: none; width: 100%; min-height: 42px; padding: 6px 9px; border-radius: 10px;
+  border: 1.5px solid var(--border-strong); background: #ffffff; color: var(--ink-main);
+  font-family: var(--font-sans); font-size: 13.5px; font-weight: 700; text-align: left;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0;
+  cursor: pointer; touch-action: manipulation; transition: background-color 120ms ease, border-color 120ms ease;
+}
+.edu-tv-stu-btn.is-spotlight { background: #fef3c7; border: 2px solid #b45309; }
+.edu-tv-stu-btn.is-absent { background: #fffbeb; border: 1.5px dashed #b45309; color: var(--ink-muted); }
+.edu-tv-stu-av { font-size: 15px; line-height: 1; flex-shrink: 0; }
+.edu-tv-stu-name { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.edu-tv-stu-score {
+  display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0;
+  padding: 2px 7px; border-radius: 999px; background: #fffbeb; border: 1px solid #b45309; color: #92400e; font-size: 12px; font-weight: 800;
+}
+@media (hover: hover) and (pointer: fine) {
+  .edu-tv-stu-btn:hover { border-color: var(--zalo-blue); background: var(--bg-hover); }
+}
+@media (max-width: 680px) {
+  .edu-tv-board { padding: 11px 12px; }
+  .edu-tv-board-line { font-size: 18px; }
+  .edu-tv-star-board:not(.is-single-group) { grid-template-columns: minmax(0, 1fr); }
+  .edu-tv-stu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .edu-tv-stu-btn {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); row-gap: 4px; column-gap: 5px;
+    padding: 6px 7px; font-size: 12.4px; align-items: center;
+  }
+  .edu-tv-stu-score { grid-column: 1 / -1; justify-self: start; padding: 2px 7px; font-size: 11.5px; }
+}
+@media (max-width: 368px) {
+  .edu-tv-stu-btn { padding: 5px 6px; font-size: 11.9px; column-gap: 4px; }
+  .edu-tv-stu-av { font-size: 13.5px; }
+}
+@media (max-width: 340px) {
+  .edu-tv-stu-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (pointer: coarse) {
   .zaui-btn, .zaui-btn-sm, .zaui-btn-icon, .zaui-seg-pill, .edu-chip,
   .edu-seat-slot, .zaui-input, .zaui-select, .edu-tab-btn, .bw-nav-btn,
-  .edu-check-row, .bw-student-row [role="button"] { min-height: 44px; }
+  .edu-check-row, .bw-student-row [role="button"], .bw-tile-head, .bw-tile-btn, .bw-group-star-btn, .edu-help-btn, .edu-tv-stu-btn { min-height: 44px; }
   .zaui-btn, .zaui-btn-sm, .zaui-btn-icon, .zaui-seg-pill, .edu-chip,
-  .edu-seat-slot, .edu-tab-btn { min-width: 44px; }
+  .edu-seat-slot, .edu-tab-btn, .bw-tile-head, .bw-tile-btn, .bw-group-star-btn, .edu-help-btn, .edu-tv-stu-btn { min-width: 44px; }
+  .bw-tile-btn.is-icon { flex: 0 0 44px; min-width: 44px; }
   input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; flex-shrink: 0; }
   label:not(.edu-check-row):has(input[type="checkbox"], input[type="radio"]) {
     min-height: 44px; min-width: 44px; display: inline-flex; align-items: center;
@@ -97,27 +180,13 @@
   @page { size: A4 portrait; margin: 8mm; }
   .edu-shell, .edu-bottom-nav, .edu-modal-backdrop, .edu-toast, .edu-undo-bar { display: none !important; }
   .edu-print-only {
-    display: block !important;
-    background: #ffffff;
-    color: #000000;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
+    display: block !important; background: #ffffff; color: #000000;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
   .edu-print-page {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: 8mm;
-    min-height: 274mm;
-    break-after: page;
-    page-break-after: always;
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
+    gap: 8mm; min-height: 274mm; break-after: page; page-break-after: always;
   }
   .edu-print-page:last-child { break-after: auto; page-break-after: auto; }
-  .edu-print-slip {
-    border: 1.5px dashed #000000;
-    padding: 12px;
-    break-inside: avoid;
-    page-break-inside: avoid;
-    font-size: 13px;
-  }
+  .edu-print-slip { border: 1.5px dashed #000000; padding: 12px; break-inside: avoid; page-break-inside: avoid; font-size: 13px; }
 }

@@ -1,5 +1,6 @@
 // Universal School Spreadsheet Parser v7.1.5 (.xlsx OOXML, .xls HTML-Table, Isolated Web-Worker BIFF8 .xls v0.20.3 + SRI)
-import { ozColLettersToIdx, readZipEntries } from './ooxml-zip.js';
+import { ozColLettersToIdx } from './ooxml-patch.js';
+import { readZipEntries } from './ooxml-zip.js';
 
 const SP_MAX_COL = 127;
 const SP_MAX_ROW = 2000;

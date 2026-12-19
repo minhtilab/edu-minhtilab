@@ -1,8 +1,3 @@
-import './test-weekend-v62.mjs';
-import './test-security-v64.mjs';
-import './test-chrome-ai-v65.mjs';
-import './test-nav-ux-v718.mjs';
-import './test-v719.mjs';
 import assert from 'node:assert/strict';
 import { CHIBI_THEME_LIST, getChibiTheme, STICKER_ATLAS_MAP } from '../src/core/chibi-assets.js';
 import { shortTeacherBookLabel } from '../src/core/chibi-character.js';
@@ -31,6 +26,12 @@ import { generateSampleCsdlGrade2Xlsx } from '../src/plugins/05-export-print/csd
 import { buildA4PrintPagesHtml } from '../src/plugins/05-export-print/worksheet-maker.js';
 import { buildExtraCardSpec } from '../src/plugins/06-extra-class/extra-cards.js';
 import { handleFeedbackRequest, handleSmartOcrRequest, scrubAccidentalPii } from '../src/worker/index.mjs';
+
+for (const suite of [
+  './test-weekend-v62.mjs', './test-security-v64.mjs', './test-chrome-ai-v65.mjs',
+  './test-nav-ux-v718.mjs', './test-v719.mjs', './test-v720.mjs', './test-v730.mjs', './test-v740.mjs',
+]) await import(suite);
+
 // 1. XSS + Strict Separation Between Main School Classes (0% Tuition/Bank) & Standalone ExtraClasses
 assert.equal(escHtml(`Trường MN "Hoa Hồng" <script>alert('xss')</script>`), 'Trường MN &quot;Hoa Hồng&quot; &lt;script&gt;alert(&#39;xss&#39;)&lt;/script&gt;');
 const mig = migrateRosterState({
@@ -125,7 +126,7 @@ assert.equal(parsedDocx.sheets[0].grid[0][0], 'Họ và tên');
 const sampleXlsx = await generateSampleCsdlGrade2Xlsx(cls);
 const wbBefore = await parseOoxmlWorkbook(sampleXlsx);
 const rtInfo = buildCsdlRoundTripUpdates(wbBefore, cls);
-assert.equal(rtInfo.matchedCount, 5);
+assert.equal(rtInfo.matchedCount, 36);
 const patchedXlsx = await patchXlsxCellsInPlace(sampleXlsx, rtInfo.sheetPath, rtInfo.updates);
 const rawSheetXmlAfter = new TextDecoder().decode((await readZipEntries(patchedXlsx)).get('xl/worksheets/sheet1.xml'));
 assert.ok(rawSheetXmlAfter.includes('<mergeCell ref="E4:G4"/>'));
@@ -152,7 +153,7 @@ const origNote = cls.students[0].privateNote, origStars = cls.students[0].stars;
 const cloneCls = JSON.parse(JSON.stringify(cls));
 draft.rows[2].math = '9';
 applyStagingToClass(cloneCls, draft.rows, 'merge');
-assert.equal(cloneCls.students.length, 6);
+assert.equal(cloneCls.students.length, 37);
 assert.equal(cloneCls.students[0].privateNote, origNote);
 assert.equal(cloneCls.students[0].stars, origStars);
 assert.ok(formatEnetVietNoticeText({ className: 'Lớp 2A3', schoolName: 'TH Kim Đồng', teacherName: 'Cô Linh', lines: ['Ôn Toán *Đề 1*'] }).includes('1. Ôn Toán Đề 1'));
@@ -202,4 +203,4 @@ const n0 = getActiveClass().students.length;
 mutateRoster((s) => { s.classes[0].students.pop(); }, { undoLabel: 'Xóa' });
 performUndo();
 assert.equal(getActiveClass().students.length, n0);
-console.log('ALL V6.0..V7.1.9 KAWAII CHIBI ULTRA-HD + GRADE-2 ENETVIET/CSDL + STAGING + SECURITY + CHROME LOCAL AI TESTS PASSED!');
+console.log('ALL V6.0..V7.4.0 KAWAII CHIBI ULTRA-HD + 36-STUDENT 4-GROUP ROSTER + TV + WORK-PHOTO/ZIP + SECURITY TESTS PASSED!');

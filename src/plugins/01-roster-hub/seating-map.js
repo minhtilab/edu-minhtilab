@@ -1,31 +1,36 @@
-// Interactive Vietnamese 4-Group Double-Desk Seating Chart v7.1.9 (Empty-Class Guards, 2-Line Names & Ultra-HD Chibi PNG)
+// Interactive Vietnamese 4-Group Double-Desk Seating Chart v7.2.0 (Don't-Group-Together Solver, Compact ? Help & Chibi PNG)
 import { copyOrShareCard, roundBox } from '../../core/card-primitives.js';
 import { ensureChibiImagesLoaded, getChibiTheme } from '../../core/chibi-assets.js';
 import { drawKawaiiMeadowFooter, drawKawaiiTopScene } from '../../core/chibi-character.js';
 import { svgIcon } from '../../core/icons.js';
 import { getActiveClass, mutateRoster } from '../../core/roster-db.js';
 import { escHtml } from '../../core/safe-dom.js';
+import { areStudentsSeparated, arrangeDoubleDesksRespectingPairs, bindPairRuleBarEvents, renderPairRuleBarHtml } from './pair-rules.js';
 
 const GROUP_BG = ['#fff8c9', '#e7f4ff', '#eefbe1', '#f7ebfd'];
 const GROUP_BD = ['#eab308', '#38bdf8', '#84cc16', '#c084fc'];
 
-export function renderSeatingMapHtml(cls, swapSourceId) {
+export function renderSeatingMapHtml(cls, swapSourceId, seatHelpOpen = false) {
   const byGroup = [1, 2, 3, 4].map((g) => cls.students.map((st, idx) => ({ st, idx })).filter((x) => (x.st.groupNo || 1) === g));
   const maxPairs = Math.max(2, ...byGroup.map((arr) => Math.ceil(arr.length / 2)));
+  const showGuide = cls.isSampleSeed || seatHelpOpen;
 
   return `
     <section class="zaui-card">
       <div class="zaui-card-title">
-        <div>
-          <div>Sơ đồ chỗ ngồi bàn đôi 4 Tổ (Góc nhìn từ bục giảng nhìn xuống lớp)</div>
-          <div class="edu-st-meta">Chạm vào 2 học sinh bất kỳ để đổi chỗ ngồi cho nhau • Xuất ảnh gửi giáo viên bộ môn</div>
+        <div class="u-flex-wrap">
+          <span>Sơ đồ chỗ ngồi bàn đôi 4 Tổ</span>
+          ${!cls.isSampleSeed ? `<button type="button" class="zaui-btn zaui-btn-sm edu-help-btn" id="btn-seat-help" aria-expanded="${seatHelpOpen}" aria-label="Xem hướng dẫn sơ đồ chỗ ngồi" title="Hướng dẫn xếp chỗ">?</button>` : ''}
         </div>
         <div class="u-flex-wrap">
-          <button type="button" class="zaui-btn zaui-btn-sm" id="btn-seat-alt">Xen kẽ Nam – Nữ</button>
-          <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary" id="btn-seat-png">${svgIcon('download', 14)} Tải Ảnh Sơ Đồ Chibi (.PNG)</button>
+          <button type="button" class="zaui-btn zaui-btn-sm" id="btn-seat-alt">Xen kẽ Nam – Nữ & Tách cặp</button>
+          <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary" id="btn-seat-png">${svgIcon('download', 14)} Tải Ảnh Sơ Đồ (.PNG)</button>
           <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-icon" id="btn-seat-close" aria-label="Đóng sơ đồ chỗ ngồi">${svgIcon('close', 16)}</button>
         </div>
       </div>
+
+      ${showGuide ? `<div class="edu-callout edu-callout-info u-mb-12">Góc nhìn từ bục giảng nhìn xuống lớp: chạm vào 2 học sinh bất kỳ để đổi chỗ cho nhau, hoặc đánh dấu <b>Tách cặp nói chuyện</b> để máy tự xếp khác bàn đôi.</div>` : ''}
+      ${renderPairRuleBarHtml(cls)}
 
       <div class="edu-seat-grid">
         ${[0, 1, 2, 3].map((gIdx) => {
@@ -48,16 +53,19 @@ export function renderSeatingMapHtml(cls, swapSourceId) {
         }).join('')}
       </div>
 
-      <div class="edu-callout edu-callout-info u-flex-between u-mt-12">
+      <div class="u-flex-between u-pt-divider u-text-muted">
         <span>Cửa lớp / Bảng viết phía dưới</span>
-        <strong>BÀN GIÁO VIÊN (${escHtml(cls.teacherName)})</strong>
+        <strong class="u-text-accent">BÀN GIÁO VIÊN (${escHtml(cls.teacherName)})</strong>
       </div>
       <canvas id="seat-export-canvas" class="u-hidden"></canvas>
     </section>`;
 }
 
 export function bindSeatingMapEvents(container, seatState, rerender, showToast) {
+  bindPairRuleBarEvents(container, rerender, showToast);
+  container.querySelector('#btn-seat-help')?.addEventListener('click', () => { seatState.seatHelp = !seatState.seatHelp; rerender(); });
   container.querySelector('#btn-seat-close')?.addEventListener('click', () => { seatState.mode = ''; rerender(); });
+
   container.querySelectorAll('[data-seat-id]').forEach((btn) =>
     btn.addEventListener('click', () => {
       const clickedId = btn.dataset.seatId;
@@ -69,6 +77,7 @@ export function bindSeatingMapEvents(container, seatState, rerender, showToast) 
       if (seatState.swapId === clickedId) { seatState.swapId = null; rerender(); return; }
       const firstId = seatState.swapId;
       seatState.swapId = null;
+      let pairWarn = false;
       mutateRoster((st) => {
         const c = st.classes.find((x) => x.id === st.activeClassId);
         const i1 = c.students.findIndex((s) => s.id === firstId), i2 = c.students.findIndex((s) => s.id === clickedId);
@@ -76,33 +85,32 @@ export function bindSeatingMapEvents(container, seatState, rerender, showToast) 
           const g1 = c.students[i1].groupNo;
           c.students[i1].groupNo = c.students[i2].groupNo; c.students[i2].groupNo = g1;
           const tmp = c.students[i1]; c.students[i1] = c.students[i2]; c.students[i2] = tmp;
+          for (const g of [1, 2, 3, 4]) {
+            const gList = c.students.filter((s) => (s.groupNo || 1) === g);
+            for (let p = 0; p < gList.length; p += 2) {
+              if (gList[p + 1] && areStudentsSeparated(c, gList[p].id, gList[p + 1].id)) pairWarn = true;
+            }
+          }
         }
       }, { undoLabel: 'Đã đổi chỗ ngồi 2 học sinh' });
-      rerender(); showToast('Đã đổi chỗ ngồi thành công!');
+      rerender();
+      showToast(pairWarn ? 'Đã đổi chỗ — Lưu ý: có cặp ngồi cùng bàn đang nằm trong danh sách cần tách!' : 'Đã đổi chỗ ngồi thành công!');
     })
   );
 
   container.querySelector('#btn-seat-alt')?.addEventListener('click', () => {
-    if (!getActiveClass().students.length) {
-      showToast('Lớp chưa có học sinh để xếp sơ đồ chỗ ngồi!');
-      return;
-    }
+    if (!getActiveClass().students.length) { showToast('Lớp chưa có học sinh để xếp sơ đồ chỗ ngồi!'); return; }
+    let info = { unresolvedDeskCount: 0 };
     mutateRoster((st) => {
       const c = st.classes.find((x) => x.id === st.activeClassId);
-      const boys = c.students.filter((s) => s.gender === 'Nam'), girls = c.students.filter((s) => s.gender !== 'Nam');
-      const mixed = [];
-      for (let i = 0; i < Math.max(boys.length, girls.length); i++) { if (girls[i]) mixed.push(girls[i]); if (boys[i]) mixed.push(boys[i]); }
-      mixed.forEach((s, idx) => { s.groupNo = (Math.floor(idx / 2) % 4) + 1; });
-      c.students = mixed;
-    }, { undoLabel: 'Đã xếp bàn đôi xen kẽ Nam – Nữ' });
-    rerender(); showToast('Đã tự động xếp bàn đôi xen kẽ Nam – Nữ cho 4 Tổ!');
+      info = arrangeDoubleDesksRespectingPairs(c, { alternateGender: true });
+    }, { undoLabel: 'Đã xếp bàn đôi xen kẽ Nam – Nữ & tách cặp' });
+    rerender();
+    showToast(info.unresolvedDeskCount ? `Đã xếp bàn đôi tối đa — còn ${info.unresolvedDeskCount} cặp chưa tách bàn được do sĩ số ít!` : 'Đã tự động xếp bàn đôi xen kẽ Nam – Nữ & tách cặp nói chuyện riêng!');
   });
 
   container.querySelector('#btn-seat-png')?.addEventListener('click', async () => {
-    if (!getActiveClass().students.length) {
-      showToast('Lớp chưa có học sinh để xuất ảnh sơ đồ chỗ ngồi!');
-      return;
-    }
+    if (!getActiveClass().students.length) { showToast('Lớp chưa có học sinh để xuất ảnh sơ đồ chỗ ngồi!'); return; }
     await ensureChibiImagesLoaded();
     const cls = getActiveClass(), cv = container.querySelector('#seat-export-canvas');
     const themeId = cls.chibiTheme || 'pink_aodai', theme = getChibiTheme(themeId);

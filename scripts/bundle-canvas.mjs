@@ -1,4 +1,4 @@
-// Bundles modular edu-minhtilab v7.1.9 source + 3 inline base64 Kawaii Chibi WebP atlases into a single Canvas HTML
+// Bundles modular edu-minhtilab v7.4.0 source + 3 inline base64 Kawaii Chibi WebP atlases into a single Canvas HTML
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -50,8 +50,10 @@ const coreJs = [
   stripModuleSyntax(fs.readFileSync('src/core/who-growth.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/comment-composer.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/grade2-tt27.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/seed-data-grade2.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/seed-data.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/roster-sanitize.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/roster-photo-idb.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/attendance-store.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/roster-db.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/ooxml-zip.js', 'utf8')),
@@ -63,16 +65,17 @@ const coreJs = [
   stripModuleSyntax(fs.readFileSync('src/core/staging-modal-ui.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/chibi-assets.js', 'utf8').replace(/import\.meta/g, '({})')),
   stripModuleSyntax(fs.readFileSync('src/core/card-primitives.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/card-photo-frame.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/chibi-character.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/chibi-stickers.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/chibi-renderer.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/chibi-weekend.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/chibi-special.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/card-renderer.js', 'utf8')),
-  wrapPlugin('__p1', '01-roster-hub', ['classroom-tools.js', 'seating-map.js', 'modals.js', 'onboarding-bar.js']),
+  wrapPlugin('__p1', '01-roster-hub', ['roster-grid.js', 'star-rewards.js', 'pair-rules.js', 'classroom-tools.js', 'seating-map.js', 'modals.js', 'onboarding-bar.js']),
   wrapPlugin('__p2', '02-daily-card', ['special-panes.js', 'weekend-pane.js', 'ingest-enetviet.js']),
-  wrapPlugin('__p3', '03-classroom-tv', ['tv-games.js']),
-  wrapPlugin('__p4', '04-student-cards', ['card-specs.js', 'editor-pane.js']),
+  wrapPlugin('__p3', '03-classroom-tv', ['tv-audio.js', 'tv-quiz-bank.js', 'tv-star-board.js', 'tv-games.js']),
+  wrapPlugin('__p4', '04-student-cards', ['photo-store.js', 'zalo-dispatch.js', 'card-specs.js', 'batch-zip.js', 'editor-pane.js']),
   wrapPlugin('__p5', '05-export-print', ['worksheet-maker.js', 'csdl-roundtrip.js']),
   wrapPlugin('__p6', '06-extra-class', ['extra-cards.js']),
   wrapPlugin('__p7', '07-settings', ['actions.js', 'feedback-box.js', 'tech-faq.js']),
@@ -85,7 +88,7 @@ const html = `<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Sổ Cô Giáo v7.1.9 — Brightwheel Studio & Chrome Local AI (edu.minhtilab.com)</title>
+    <title>Sổ Cô Giáo v7.4.0 — Brightwheel Studio & Chrome Local AI (edu.minhtilab.com)</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Mali:wght@700&display=swap" />
     <style>
 ${cssAll}
@@ -105,4 +108,4 @@ ${coreJs}
 
 fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
 fs.writeFileSync(OUT_PATH, html, 'utf8');
-console.log(`BUNDLED CANVAS PREVIEW v7.1.9: ${OUT_PATH} (${html.length} bytes)`);
+console.log(`BUNDLED CANVAS PREVIEW v7.4.0: ${OUT_PATH} (${html.length} bytes)`);

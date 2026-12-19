@@ -1,10 +1,10 @@
-// Grounded Vietnamese Homeroom Defaults v4.0 (Kawaii Chibi Presets, Preschool Cubby Symbols & Isolated Extra-Class)
+// Grounded Vietnamese Homeroom Defaults v7.2.0 (36-Student Grade-2 Sample Seed, Kawaii Chibi Presets & Isolated Extra-Class)
+import { createSampleGrade2Class, SAMPLE_CUBBY_AVATARS } from './seed-data-grade2.js';
 import { VIET_BANKS } from './viet-banks.js';
 import { classifyChildGrowth } from './who-growth.js';
 
 export { VIET_BANKS };
-
-export const CUBBY_AVATARS = ['🐰', '🐻', '🍓', '🚗', '🌻', '🐱', '🐬', '🍎', '🦊', '🐼', '🌈', '🚀', '🐥', '🍉', '🦋', '⚽'];
+export const CUBBY_AVATARS = SAMPLE_CUBBY_AVATARS;
 
 export function formatVnFullDate(raw = new Date()) {
   const d = typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(`${raw}T00:00:00`) : new Date(raw);
@@ -177,32 +177,12 @@ export function createDefaultExtraClass() {
   };
 }
 
-export function createInitialSeedState() {
+export function createInitialSeedState(now = new Date()) {
   return {
     schemaVersion: 5,
     activeClassId: 'cls_2a3',
     deletedClasses: [],
-    classes: [
-      {
-        id: 'cls_2a3',
-        level: 'tieuhoc',
-        grade: 2,
-        isSampleSeed: true,
-        textbook: 'kntt',
-        schoolName: 'Trường Tiểu học Kim Đồng',
-        className: 'Lớp 2A3',
-        teacherName: 'Cô Nguyễn Thu Hương',
-        teamScores: [12, 10, 11, 9],
-        attendance: { '2026-12': { s2: ['09'], s3: ['05', '11'] } },
-        students: [
-          { id: 's1', moetId: '012019001581', parentPhone: '0912345678', name: 'Nguyễn Minh Khôi', nickname: 'Bi', avatar: '🚀', dob: '12/12/2019', gender: 'Nam', groupNo: 1, stars: 5, parentZalo: 'Mẹ Minh Khôi', privateNote: 'Nhanh nhẹn, tổ trưởng tổ 1', levelCode: 'T', math: '10', viet: '9', eng: '', competency: 'Tự chủ & Tự học tốt, tích cực hỗ trợ bạn', comment: TT27_OPENERS.T[0], absentDays: 0, weightKg: '24.5', heightCm: '124' },
-          { id: 's2', moetId: '012019001582', parentPhone: '0987654321', name: 'Trần Bảo Ngọc', nickname: 'Bống', avatar: '🐰', dob: '24/12/2019', gender: 'Nữ', groupNo: 1, stars: 5, parentZalo: 'Chị Lan (Mẹ Ngọc)', privateNote: 'Chữ rất đẹp, thích đọc sách', levelCode: 'T', math: '9', viet: '10', eng: '', competency: 'Giao tiếp lễ phép, trình bày vở sạch đẹp', comment: TT27_OPENERS.T[1], absentDays: 1, weightKg: '23.0', heightCm: '122' },
-          { id: 's3', moetId: '012019001583', parentPhone: '0904112233', name: 'Lê Hoàng Bách', nickname: 'Gấu', avatar: '🐻', dob: '03/11/2019', gender: 'Nam', groupNo: 2, stars: 3, parentZalo: 'Anh Tuấn (Bố Bách)', privateNote: 'Nhắc con ngồi thẳng lưng khi viết', levelCode: 'H', math: '8', viet: '8', eng: '', competency: 'Hòa đồng, chăm chỉ hoàn thành bài trên lớp', comment: TT27_OPENERS.H[3], absentDays: 2, weightKg: '25.2', heightCm: '123' },
-          { id: 's4', moetId: '012019001584', parentPhone: '0978223344', name: 'Phạm Hà My', nickname: 'Bắp', avatar: '🍓', dob: '19/12/2019', gender: 'Nữ', groupNo: 3, stars: 4, parentZalo: 'Mẹ Bắp (Hà My)', privateNote: 'Lễ phép, múa hát giỏi', levelCode: 'T', math: '9', viet: '9', eng: '', competency: 'Tự tin hợp tác nhóm, giữ gìn sách vở cẩn thận', comment: TT27_OPENERS.T[2], absentDays: 0, weightKg: '22.8', heightCm: '121' },
-          { id: 's5', moetId: '012019001585', parentPhone: '0936554433', name: 'Vũ Gia Hưng', nickname: 'Ken', avatar: '⚽', dob: '07/09/2019', gender: 'Nam', groupNo: 4, stars: 4, parentZalo: 'Mẹ Gia Hưng', privateNote: 'Hòa đồng với bạn, thích môn Toán', levelCode: 'H', math: '9', viet: '8', eng: '', competency: 'Chăm chú nghe giảng, thực hiện tốt nội quy lớp', comment: TT27_OPENERS.H[0], absentDays: 0, weightKg: '26.8', heightCm: '125' },
-        ],
-      },
-    ],
+    classes: [createSampleGrade2Class(now, pickNonDuplicateComment)],
     activeExtraId: 'ext_math1',
     extraClasses: [createDefaultExtraClass()],
   };

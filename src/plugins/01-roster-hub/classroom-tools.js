@@ -1,7 +1,9 @@
-// Interactive Classroom Teaching Skills v7.1.9: Non-Repeat Random Student Picker (+1 Star), 1-Tap Group Divider & Empty-Class Guards
+// Interactive Classroom Teaching Skills v7.2.0: Non-Repeat Random Picker (+1 Star Ting!), Pair-Safe Group Divider & Empty-Class Guards
 import { svgIcon } from '../../core/icons.js';
 import { getActiveClass, isAbsentOnDate, mutateRoster } from '../../core/roster-db.js';
 import { escHtml } from '../../core/safe-dom.js';
+import { assignGroupsRespectingPairs, bindPairRuleBarEvents, renderPairRuleBarHtml } from './pair-rules.js';
+import { applyStarDeltaToStudent, playStarChime } from './star-rewards.js';
 
 export function renderClassroomToolsHtml(cls, attendDate, pickedId, groupPreview) {
   const present = cls.students.filter((s) => !isAbsentOnDate(cls, s.id, attendDate));
@@ -13,7 +15,7 @@ export function renderClassroomToolsHtml(cls, attendDate, pickedId, groupPreview
     <section class="zaui-card">
       <div class="u-flex-between u-mb-12">
         <div class="edu-st-name">
-          ${svgIcon('shuffle', 16)} Công cụ gọi tên & chia nhóm trên lớp (${present.length} bé có mặt • còn ${remaining} bé chưa gọi lượt này)
+          ${svgIcon('shuffle', 16)} Gọi tên & chia nhóm trên lớp (${present.length} bé có mặt • còn ${remaining} bé chưa gọi)
         </div>
         <div class="u-flex-wrap">
           <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary" id="btn-pick-random">${svgIcon('shuffle', 14)} Gọi tên ngẫu nhiên</button>
@@ -22,6 +24,8 @@ export function renderClassroomToolsHtml(cls, attendDate, pickedId, groupPreview
           <button type="button" class="zaui-btn zaui-btn-sm" id="btn-shuffle-groups">Xáo nhóm thảo luận</button>
         </div>
       </div>
+
+      ${renderPairRuleBarHtml(cls)}
 
       ${picked ? `
         <div class="edu-callout edu-callout-info u-flex-between">
@@ -49,6 +53,8 @@ export function renderClassroomToolsHtml(cls, attendDate, pickedId, groupPreview
 }
 
 export function bindClassroomToolsEvents(container, attendDate, state, rerender, showToast) {
+  bindPairRuleBarEvents(container, rerender, showToast);
+
   const ensureStudents = () => {
     if (!getActiveClass().students.length) {
       showToast('Lớp chưa có học sinh — Cô thêm học sinh vào danh sách trước nhé!');
@@ -85,29 +91,32 @@ export function bindClassroomToolsEvents(container, attendDate, state, rerender,
   container.querySelector('#btn-reward-picked')?.addEventListener('click', () => {
     mutateRoster((st) => {
       const target = st.classes.find((x) => x.id === st.activeClassId).students.find((s) => s.id === state.pickedId);
-      if (target) target.stars = (target.stars || 0) + 1;
+      applyStarDeltaToStudent(target, 1, 'Phát biểu giỏi');
     });
+    playStarChime('award');
     rerender();
-    showToast('Đã thưởng +1 sao thi đua!');
+    showToast('Đã thưởng +1 sao "Phát biểu giỏi"!');
   });
 
   container.querySelector('#btn-divide-4')?.addEventListener('click', () => {
     if (!ensureStudents()) return;
     state.groupPreview = true;
-    mutateRoster((st) => { st.classes.find((x) => x.id === st.activeClassId).students.forEach((s, i) => { s.groupNo = (i % 4) + 1; }); }, { undoLabel: 'Đã chia đều 4 Tổ' });
+    let info = { unresolvedCount: 0 };
+    mutateRoster((st) => {
+      info = assignGroupsRespectingPairs(st.classes.find((x) => x.id === st.activeClassId), 4, { shuffle: false });
+    }, { undoLabel: 'Đã chia đều 4 Tổ' });
     rerender();
-    showToast('Đã chia đều danh sách lớp vào 4 Tổ!');
+    showToast(info.unresolvedCount ? `Đã chia 4 Tổ — còn ${info.unresolvedCount} cặp chưa thể tách nhóm do sĩ số ít!` : 'Đã chia đều danh sách lớp vào 4 Tổ (đảm bảo tách cặp nói chuyện riêng)!');
   });
 
   container.querySelector('#btn-shuffle-groups')?.addEventListener('click', () => {
     if (!ensureStudents()) return;
     state.groupPreview = true;
+    let info = { unresolvedCount: 0 };
     mutateRoster((st) => {
-      const c = st.classes.find((x) => x.id === st.activeClassId);
-      const order = c.students.map((_, i) => i).sort(() => Math.random() - 0.5);
-      order.forEach((stuIdx, pos) => { c.students[stuIdx].groupNo = (pos % 4) + 1; });
+      info = assignGroupsRespectingPairs(st.classes.find((x) => x.id === st.activeClassId), 4, { shuffle: true });
     }, { undoLabel: 'Đã xáo nhóm thảo luận' });
     rerender();
-    showToast('Đã xáo ngẫu nhiên 4 nhóm thảo luận!');
+    showToast(info.unresolvedCount ? `Đã xáo 4 nhóm — còn ${info.unresolvedCount} cặp chưa thể tách tuyệt đối!` : 'Đã xáo ngẫu nhiên 4 nhóm thảo luận (đã tách các cặp nói chuyện riêng)!');
   });
 }

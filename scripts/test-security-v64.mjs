@@ -1,4 +1,4 @@
-// Adversarial Security Regression Suite v7.1.9 — Verifies All 20 Confirmed Findings + 3 Primitives + Worker /api/* Security Headers
+// Adversarial Security Regression Suite v7.4.0 — Verifies All 20 Confirmed Findings + 3 Primitives + Worker /api/* Security Headers
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
@@ -37,9 +37,9 @@ for (const [pkgPath, meta] of Object.entries(lockJson.packages || {})) {
 const wranglerCfg = fs.readFileSync('wrangler.jsonc', 'utf8');
 assert.ok(wranglerCfg.includes('"workers_dev": false') && wranglerCfg.includes('"preview_urls": false'));
 
-// 2. [F-3f6ee4677b, P2/F-3cbc42fc24, P3/F-1c9b3be4ec] SW Cache v7.1.9 Normalization & Verified SHA-384 SRI Hashes
+// 2. [F-3f6ee4677b, P2/F-3cbc42fc24, P3/F-1c9b3be4ec] SW Cache v7.4.0 Normalization & Verified SHA-384 SRI Hashes
 const swCode = fs.readFileSync('public/sw.js', 'utf8');
-assert.ok(swCode.includes("CACHE_NAME = 'edu-minhtilab-v7.1.9'"));
+assert.ok(swCode.includes("CACHE_NAME = 'edu-minhtilab-v7.4.0'"));
 assert.ok(!swCode.includes("'/index.html'") && swCode.includes('response.redirected') && swCode.includes('stripRedirect'));
 assert.ok(!swCode.includes('cdn.jsdelivr.net') && swCode.includes('const cleanKey = `${url.origin}${url.pathname}`') && swCode.includes('MAX_DYNAMIC_ENTRIES'));
 assert.equal(fs.readFileSync('src/main.js', 'utf8').includes('controllerchange'), false);
@@ -216,4 +216,4 @@ assert.ok(csvOut.includes(`"' =WEBSERVICE(B2)"`) && csvOut.includes(`"'+SUM(1,2)
 assert.equal(fs.readFileSync('scripts/generate-geo.mjs', 'utf8').includes('minhtilab-edu-indexnow-2026'), false);
 assert.ok(fs.readFileSync('src/styles/zaui-tokens.css', 'utf8').includes('input, select, textarea { font-size: 16px; }') && !fs.readFileSync('src/styles/zaui-tokens.css', 'utf8').includes('font-size: 15px'));
 assert.ok(fs.readFileSync('src/styles/print-and-modals.css', 'utf8').includes('@media (pointer: coarse)') && fs.readFileSync('src/styles/brightwheel-components.css', 'utf8').includes('.bw-student-row {\n    flex-direction: column;'));
-console.log('ALL V7.1.9 SECURITY & IOS MOBILE CSS REGRESSION TESTS (23 FINDINGS + CF-01..03 + WORKER/SRI/EMVCO) PASSED!');
+console.log('ALL V7.3.0 SECURITY & IOS MOBILE CSS REGRESSION TESTS (23 FINDINGS + CF-01..03 + WORKER/SRI/EMVCO) PASSED!');

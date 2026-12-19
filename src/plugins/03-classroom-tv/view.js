@@ -1,29 +1,58 @@
-// 55-Inch Classroom TV Interactive View v7.1.9: Empty-Class Duck Race Toast, Clean Pagehide Unmount & Team Controls
-import { svgIcon } from '../../core/icons.js';
+// 55-Inch Classroom TV Controller v7.3.0: 4 Sub-Tabs, Giant Board Directions, Focus Music, 12 SGK Packs & TV 4-Team Star Board
 import { getActiveClass, getTodayIso, isAbsentOnDate, mutateRoster } from '../../core/roster-db.js';
-import { CLASS_SIGNALS, parseCustomQuizBoxes, playTvChime, renderTvModeBodyHtml } from './tv-games.js';
+import { createCalmMicController, isFocusMusicPlaying, playTvChime, readTvSoundMuted, stopAllTvAudio, toggleFocusMusic, writeTvSoundMuted } from './tv-audio.js';
+import { BOARD_DIRECTION_TEMPLATES, CLASS_SIGNALS, parseCustomQuizBoxes, renderBoardLinesHtml, renderTvModeBodyHtml, renderTvTopChromeHtml } from './tv-games.js';
+import { pickFairDuckRacers, resolveQuizKey, shuffleBoxOrder } from './tv-quiz-bank.js';
+import { applyTvStarAward, bindTvStarBoardEvents, TV_STAR_REASONS } from './tv-star-board.js';
+
+const TV_SESSION_BY_CLASS = new Map(), TV_SUBMODE_KEY = 'edu_tv_submode', TV_MODES = ['duck', 'gift', 'signal', 'stars'];
+const formatClock = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+const findCurCls = (st) => st.classes.find((x) => x.id === st.activeClassId);
+const readStoredSubMode = () => { try { const v = sessionStorage.getItem(TV_SUBMODE_KEY) || ''; return TV_MODES.includes(v) ? v : ''; } catch { return ''; } };
+const writeStoredSubMode = (m) => { try { if (TV_MODES.includes(m)) sessionStorage.setItem(TV_SUBMODE_KEY, m); } catch { /* noop */ } };
 
 export function mount(container, { showToast }) {
-  let tvMode = 'duck', soundMuted = false, showCustomEditor = false;
-  let calledIds = new Set(), racing = false, raceWinner = null, duckProgress = [], raceRaf = null;
-  let quizKey = getActiveClass().level === 'mamnon' ? 'mamnon_do' : 'tieuhoc_toan';
+  let mounted = true;
+  const bootCls = getActiveClass(), cached = TV_SESSION_BY_CLASS.get(bootCls.id) || {};
+  const sameLevel = !cached.level || cached.level === bootCls.level, initMode = cached.tvMode || readStoredSubMode();
+  let tvMode = TV_MODES.includes(initMode) ? initMode : 'duck';
+  let soundMuted = readTvSoundMuted(), showCustomEditor = false, editingDirections = Boolean(cached.editingDirections);
+  let calledIds = new Set(bootCls.calledIds || []), previewRacers = [], racing = false, raceWinner = null, duckProgress = [], raceRaf = null;
+  let quizKey = resolveQuizKey(sameLevel ? (cached.quizKey || '') : '', bootCls.level);
+  const defFallbackKey = (cls) => (cls.level === 'mamnon' ? 'mamnon_do' : 'g2_toan_cong100');
+  let boxOrder = Array.isArray(cached.boxOrder) && cached.boxOrder.length === 6 ? cached.boxOrder : shuffleBoxOrder([0, 1, 2, 3, 4, 5], parseCustomQuizBoxes('', quizKey));
   let openedBoxes = new Set(), activeBoxIdx = null, revealAns = false;
-  let sigIdx = 0, remainSec = CLASS_SIGNALS[0].mins * 60, timerId = null;
-  let micStream = null, micCtx = null, micRaf = null, noiseDb = 0, calmTicks = 0, quietStars = 0;
+  let sigIdx = Number.isInteger(cached.sigIdx) ? cached.sigIdx : 0;
+  let remainSec = Number.isFinite(cached.remainSec) && cached.remainSec > 0 ? cached.remainSec : CLASS_SIGNALS[sigIdx].mins * 60;
+  let timerId = null;
+  const starState = { selectedReason: cached.selectedReason || TV_STAR_REASONS[0], groupFilter: cached.groupFilter || 0, spotlight: null };
+  const mic = createCalmMicController({ container, isKeepAlive: () => mounted && document.body.contains(container) && tvMode === 'signal', getMuted: () => soundMuted, onStateChange: () => render(), showToast });
+  const onFsChange = () => document.documentElement.classList.toggle('is-tv-fullscreen', Boolean(document.fullscreenElement));
 
-  function stopTimersAndMic() {
+  const syncSession = () => {
+    const cur = getActiveClass();
+    writeStoredSubMode(tvMode);
+    TV_SESSION_BY_CLASS.set(cur.id, { level: cur.level, tvMode, quizKey, boxOrder, sigIdx, remainSec, editingDirections, selectedReason: starState.selectedReason, groupFilter: starState.groupFilter });
+  };
+
+  function stopTimersMicAndAudio() {
+    stopAllTvAudio(); mic.stopMic();
     if (raceRaf) { cancelAnimationFrame(raceRaf); raceRaf = null; }
     if (timerId) { clearInterval(timerId); timerId = null; }
-    if (micRaf) { cancelAnimationFrame(micRaf); micRaf = null; }
-    if (micStream) { micStream.getTracks().forEach((t) => t.stop()); micStream = null; }
-    if (micCtx) { try { micCtx.close(); } catch (_) {} micCtx = null; }
+  }
+
+  function refreshDuckPreview(presentList) {
+    const { racers, didResetPool } = pickFairDuckRacers(presentList, calledIds, 6);
+    if (didResetPool && calledIds.size) { calledIds.clear(); mutateRoster((st) => { findCurCls(st).calledIds = []; }); }
+    previewRacers = racers; duckProgress = [];
   }
 
   function addTeamPts(teamIdx, delta) {
+    if (!(teamIdx >= 0 && teamIdx < 4)) return;
     mutateRoster((st) => {
-      const c = st.classes.find((x) => x.id === st.activeClassId);
-      if (!Array.isArray(c.teamScores) || c.teamScores.length < 4) c.teamScores = [0, 0, 0, 0];
-      c.teamScores[teamIdx] = Math.max(0, (Number(c.teamScores[teamIdx]) || 0) + delta);
+      const c = findCurCls(st);
+      c.teamScores = Array.isArray(c.teamScores) && c.teamScores.length >= 4 ? c.teamScores.slice(0, 4) : [0, 0, 0, 0];
+      c.teamScores[teamIdx] = Math.min(9999, Math.max(0, (Number(c.teamScores[teamIdx]) || 0) + delta));
     });
     if (delta > 0) playTvChime('tick', soundMuted);
     render();
@@ -31,30 +60,21 @@ export function mount(container, { showToast }) {
 
   function startDuckRace(presentList) {
     if (racing) return;
-    if (!presentList.length) {
-      showToast('Lớp chưa có học sinh có mặt hôm nay — Cô thêm hoặc điểm danh ở Lớp Của Cô trước nhé!');
-      return;
-    }
-    let pool = presentList.filter((s) => !calledIds.has(s.id));
-    if (!pool.length) { calledIds.clear(); pool = presentList; }
-    const racers = [...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(7, pool.length));
-    const winIdx = Math.floor(Math.random() * racers.length);
+    if (!presentList.length) { showToast('Lớp chưa có học sinh có mặt hôm nay — Cô điểm danh ở Lớp Của Cô trước nhé!'); return; }
+    if (raceWinner || !previewRacers.length || previewRacers.some((r) => calledIds.has(r.id) || !presentList.some((p) => p.id === r.id))) refreshDuckPreview(presentList);
+    const racers = [...previewRacers], winIdx = Math.floor(Math.random() * racers.length);
     racing = true; raceWinner = null;
     duckProgress = racers.map((s, idx) => ({ st: s, pos: 4, speed: idx === winIdx ? 0.88 : 0.56 + Math.random() * 0.25 }));
     render();
     const tStart = performance.now();
     const step = (now) => {
-      if (!document.body.contains(container)) { stopTimersAndMic(); racing = false; return; }
+      if (!mounted || !document.body.contains(container)) { stopTimersMicAndAudio(); racing = false; return; }
       const elapsed = now - tStart;
-      duckProgress.forEach((d, idx) => {
-        const burst = idx === winIdx && elapsed > 1400 ? 0.55 : Math.random() * 0.35;
-        d.pos = Math.min(72, d.pos + d.speed + burst);
-      });
-      container.querySelectorAll('[data-duck-lane]').forEach((el, idx) => {
-        if (duckProgress[idx]) el.style.left = `${duckProgress[idx].pos}%`;
-      });
+      duckProgress.forEach((d, idx) => { d.pos = Math.min(72, d.pos + d.speed + (idx === winIdx && elapsed > 1400 ? 0.55 : Math.random() * 0.35)); });
+      container.querySelectorAll('[data-duck-lane]').forEach((el, idx) => { if (duckProgress[idx]) el.style.left = `${duckProgress[idx].pos}%`; });
       if (duckProgress[winIdx].pos >= 72 || elapsed > 2600) {
         racing = false; raceWinner = racers[winIdx]; calledIds.add(raceWinner.id);
+        mutateRoster((st) => { findCurCls(st).calledIds = [...calledIds]; });
         playTvChime('win', soundMuted); render();
         return;
       }
@@ -63,140 +83,128 @@ export function mount(container, { showToast }) {
     raceRaf = requestAnimationFrame(step);
   }
 
-  async function toggleMicMeter() {
-    if (micStream) { stopTimersAndMic(); render(); return; }
-    try {
-      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const AC = window.AudioContext || window.webkitAudioContext;
-      micCtx = new AC();
-      const src = micCtx.createMediaStreamSource(micStream), analyser = micCtx.createAnalyser();
-      analyser.fftSize = 256; src.connect(analyser);
-      const buf = new Uint8Array(analyser.frequencyBinCount);
-      const loop = () => {
-        if (!micStream || !document.body.contains(container)) { stopTimersAndMic(); return; }
-        analyser.getByteTimeDomainData(buf);
-        let sum = 0;
-        for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
-        noiseDb = Math.min(100, Math.round(Math.sqrt(sum / buf.length) * 320));
-        if (noiseDb < 35) {
-          calmTicks++;
-          if (calmTicks > 0 && calmTicks % 600 === 0) { quietStars++; playTvChime('win', soundMuted); }
-        }
-        const bar = container.querySelector('#tv-noise-bar'), badge = container.querySelector('#tv-noise-lbl');
-        if (bar && badge) {
-          bar.value = noiseDb;
-          badge.textContent = noiseDb < 38 ? `Lớp rất trật tự (${quietStars} Sao yên lặng)` : noiseDb < 68 ? 'Hơi rì rầm rồi nhé…' : 'Cô mời cả lớp giữ trật tự nào!';
-        }
-        micRaf = requestAnimationFrame(loop);
-      };
-      render();
-      micRaf = requestAnimationFrame(loop);
-    } catch (_) {
-      showToast('Trình duyệt chưa cấp quyền Micro — Cô vẫn dùng Đồng hồ tín hiệu & Tháp điểm 4 Tổ bình thường nhé!');
-    }
-  }
-
   function render() {
     const cls = getActiveClass(), today = getTodayIso();
+    quizKey = resolveQuizKey(quizKey, cls.level);
     const teams = Array.isArray(cls.teamScores) && cls.teamScores.length === 4 ? cls.teamScores : [0, 0, 0, 0];
     const present = cls.students.filter((s) => !isAbsentOnDate(cls, s.id, today));
-    const boxes = parseCustomQuizBoxes(quizKey === 'custom' ? cls.quizCustomRaw : '', quizKey === 'custom' ? 'tieuhoc_toan' : quizKey);
+    if (!previewRacers.length && present.length && !racing) refreshDuckPreview(present);
+    const getLiveBaseBoxes = () => parseCustomQuizBoxes(quizKey === 'custom' ? getActiveClass().quizCustomRaw : '', quizKey === 'custom' ? defFallbackKey(getActiveClass()) : quizKey);
+    const baseBoxes = getLiveBaseBoxes(), boxes = boxOrder.map((idx) => baseBoxes[idx] || baseBoxes[0]);
+    const { micOn, noiseDb, quietStars } = mic.getState();
+    syncSession();
 
-    container.innerHTML = `
-      <section class="zaui-card" data-webmcp-tool="run_classroom_tv_interactive_tools">
-        <div class="u-flex-between u-mb-12">
-          <div class="zaui-seg-row">
-            <button type="button" class="zaui-seg-pill ${tvMode === 'duck' ? 'is-active' : ''}" data-tvm="duck">${svgIcon('shuffle', 15)} Đua Vịt Gọi Tên (${present.length} bé)</button>
-            <button type="button" class="zaui-seg-pill ${tvMode === 'gift' ? 'is-active' : ''}" data-tvm="gift">${svgIcon('gift', 15)} Hộp Quà Bí Mật (6 ô)</button>
-            <button type="button" class="zaui-seg-pill ${tvMode === 'signal' ? 'is-active' : ''}" data-tvm="signal">${svgIcon('clock', 15)} Đèn Trật Tự & Đồng Hồ TV</button>
-          </div>
-          <div class="u-flex-wrap">
-            <button type="button" class="zaui-btn zaui-btn-sm" id="tv-mute-btn">${svgIcon(soundMuted ? 'mute' : 'volume', 15)} ${soundMuted ? 'Đang tắt tiếng' : 'Chuông vui'}</button>
-            <button type="button" class="zaui-btn zaui-btn-sm" id="tv-fs-btn">${svgIcon('maximize', 15)} Toàn màn hình TV</button>
-          </div>
-        </div>
-        <div class="edu-tv-team-grid">
-          ${teams.map((sc, i) => `
-            <div class="edu-tv-team-card">
-              <div>
-                <div class="u-text-accent">TỔ ${i + 1}</div>
-                <div class="edu-tv-team-score">${sc} <span class="u-text-muted">điểm</span></div>
-              </div>
-              <div class="u-flex-actions">
-                <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-icon" aria-label="Trừ 1 điểm Tổ ${i + 1}" data-team-dec="${i}">−</button>
-                <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-primary" aria-label="Cộng 1 điểm Tổ ${i + 1}" data-team-inc="${i}">+1</button>
-              </div>
-            </div>`).join('')}
-        </div>
-      </section>
-      ${renderTvModeBodyHtml({ tvMode, cls, present, calledIds, racing, raceWinner, duckProgress, quizKey, showCustomEditor, boxes, openedBoxes, activeBoxIdx, revealAns, sigIdx, remainSec, timerOn: Boolean(timerId), micOn: Boolean(micStream), noiseDb, quietStars })}`;
+    container.innerHTML = `${renderTvTopChromeHtml({ tvMode, presentCount: present.length, totalCount: cls.students.length, soundMuted, teams })}${renderTvModeBodyHtml({ tvMode, cls, present, calledIds, previewRacers, racing, raceWinner, duckProgress, quizKey, showCustomEditor, boxes, openedBoxes, activeBoxIdx, revealAns, sigIdx, remainSec, timerOn: Boolean(timerId), focusMusicOn: isFocusMusicPlaying(), editingDirections, micOn, noiseDb, quietStars, starState, todayIso: today })}`;
 
-    container.querySelectorAll('[data-tvm]').forEach((b) => b.addEventListener('click', () => { stopTimersAndMic(); racing = false; tvMode = b.dataset.tvm; render(); }));
-    container.querySelector('#tv-mute-btn').addEventListener('click', () => { soundMuted = !soundMuted; render(); });
+    container.querySelectorAll('[data-tvm]').forEach((b) => b.addEventListener('click', () => { stopTimersMicAndAudio(); racing = false; raceWinner = null; duckProgress = []; tvMode = b.dataset.tvm; render(); }));
+    container.querySelector('#tv-mute-btn').addEventListener('click', () => { soundMuted = writeTvSoundMuted(!soundMuted); render(); });
     container.querySelector('#tv-fs-btn').addEventListener('click', () => {
-      if (!document.fullscreenElement) container.requestFullscreen?.().catch(() => {});
-      else document.exitFullscreen?.().catch(() => {});
+      if (!document.fullscreenElement) (document.documentElement.requestFullscreen ? document.documentElement : container).requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.().catch(() => {});
     });
     container.querySelectorAll('[data-team-inc]').forEach((b) => b.addEventListener('click', () => addTeamPts(Number(b.dataset.teamInc), 1)));
     container.querySelectorAll('[data-team-dec]').forEach((b) => b.addEventListener('click', () => addTeamPts(Number(b.dataset.teamDec), -1)));
-
     container.querySelector('#duck-go-btn')?.addEventListener('click', () => startDuckRace(present));
+    container.querySelector('#duck-reroll-btn')?.addEventListener('click', () => { raceWinner = null; refreshDuckPreview(present); playTvChime('tick', soundMuted); render(); });
     container.querySelector('#duck-reset-btn')?.addEventListener('click', () => {
       if (!present.length) { showToast('Lớp chưa có học sinh có mặt hôm nay — Cô thêm học sinh ở Lớp Của Cô trước nhé!'); return; }
-      calledIds.clear(); raceWinner = null; duckProgress = []; render();
-      showToast('Đã làm mới lượt gọi Đua Vịt cho cả lớp!');
+      calledIds.clear(); mutateRoster((st) => { findCurCls(st).calledIds = []; });
+      raceWinner = null; refreshDuckPreview(present); render(); showToast('Đã làm mới lượt gọi Đua Vịt công bằng cho cả lớp!');
     });
-    if (raceWinner) {
-      container.querySelector('#duck-star-btn')?.addEventListener('click', () => {
-        mutateRoster((st) => {
-          const s = st.classes.find((x) => x.id === st.activeClassId).students.find((x) => x.id === raceWinner.id);
-          if (s) s.stars = (s.stars || 0) + 1;
-        });
-        playTvChime('win', soundMuted); showToast(`Đã thưởng +1 Sao cho ${raceWinner.name}!`); render();
-      });
-    }
+    container.querySelector('#duck-star-btn')?.addEventListener('click', () => {
+      if (!raceWinner) return;
+      mutateRoster((st) => { applyTvStarAward(findCurCls(st).students.find((x) => x.id === raceWinner.id), 'Phát biểu giỏi'); }, { undoLabel: `Đã thưởng +1 sao cho ${raceWinner.name}` });
+      playTvChime('ting', soundMuted); showToast(`Đã thưởng +1 Sao "Phát biểu giỏi" cho ${raceWinner.name}!`); render();
+    });
 
-    container.querySelector('#tv-quiz-sel')?.addEventListener('change', (e) => { quizKey = e.target.value; openedBoxes.clear(); activeBoxIdx = null; showCustomEditor = quizKey === 'custom'; render(); });
-    container.querySelector('#tv-edit-quiz-btn')?.addEventListener('click', () => { showCustomEditor = !showCustomEditor; quizKey = 'custom'; render(); });
-    container.querySelector('#tv-custom-raw')?.addEventListener('input', (e) => mutateRoster((st) => { st.classes.find((x) => x.id === st.activeClassId).quizCustomRaw = e.target.value; }));
+    container.querySelector('#tv-quiz-sel')?.addEventListener('change', (e) => {
+      quizKey = e.target.value; openedBoxes.clear(); activeBoxIdx = null; revealAns = false; showCustomEditor = quizKey === 'custom';
+      boxOrder = shuffleBoxOrder(boxOrder, getLiveBaseBoxes()); render();
+    });
+    container.querySelector('#tv-shuffle-gift-btn')?.addEventListener('click', () => {
+      boxOrder = shuffleBoxOrder(boxOrder, getLiveBaseBoxes()); openedBoxes.clear(); activeBoxIdx = null; revealAns = false;
+      playTvChime('tick', soundMuted); render(); showToast('Đã trộn ngẫu nhiên vị trí 6 hộp quà & Ô Quà May Mắn!');
+    });
+    container.querySelector('#tv-edit-quiz-btn')?.addEventListener('click', () => {
+      showCustomEditor = !showCustomEditor;
+      if (showCustomEditor) { quizKey = 'custom'; openedBoxes.clear(); activeBoxIdx = null; revealAns = false; boxOrder = shuffleBoxOrder(boxOrder, getLiveBaseBoxes()); }
+      render();
+    });
+    container.querySelector('#tv-custom-raw')?.addEventListener('input', (e) => mutateRoster((st) => { findCurCls(st).quizCustomRaw = String(e.target.value).slice(0, 4000); }));
     container.querySelector('#tv-reset-gift-btn')?.addEventListener('click', () => { openedBoxes.clear(); activeBoxIdx = null; revealAns = false; render(); });
     container.querySelectorAll('[data-open-box]').forEach((b) => b.addEventListener('click', () => {
-      activeBoxIdx = Number(b.dataset.openBox); openedBoxes.add(activeBoxIdx); revealAns = Boolean(boxes[activeBoxIdx]?.lucky);
-      playTvChime('tick', soundMuted); render();
+      activeBoxIdx = Number(b.dataset.openBox); openedBoxes.add(activeBoxIdx);
+      const liveBase = getLiveBaseBoxes(), liveBox = liveBase[boxOrder[activeBoxIdx]] || liveBase[0];
+      revealAns = Boolean(liveBox?.lucky); playTvChime('tick', soundMuted); render();
     }));
     container.querySelector('#tv-show-ans')?.addEventListener('click', () => { revealAns = true; playTvChime('win', soundMuted); render(); });
     container.querySelector('#tv-close-box')?.addEventListener('click', () => { activeBoxIdx = null; render(); });
     container.querySelectorAll('[data-gift-award]').forEach((b) => b.addEventListener('click', () => {
-      const pts = boxes[activeBoxIdx]?.lucky ? 2 : 1;
-      addTeamPts(Number(b.dataset.giftAward), pts);
-      showToast(`Đã cộng +${pts} điểm cho Tổ ${Number(b.dataset.giftAward) + 1}!`);
+      const pts = boxes[activeBoxIdx]?.lucky ? 2 : 1, tIdx = Number(b.dataset.giftAward);
+      addTeamPts(tIdx, pts); showToast(`Đã cộng +${pts} điểm cho Tổ ${tIdx + 1}!`);
     }));
 
     container.querySelectorAll('[data-sig-idx]').forEach((b) => b.addEventListener('click', () => {
-      stopTimersAndMic(); sigIdx = Number(b.dataset.sigIdx); remainSec = CLASS_SIGNALS[sigIdx].mins * 60; render();
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      sigIdx = Number(b.dataset.sigIdx); remainSec = CLASS_SIGNALS[sigIdx].mins * 60;
+      if (CLASS_SIGNALS[sigIdx]?.id === 'listen') stopAllTvAudio();
+      render();
     }));
+    container.querySelector('#tv-edit-dir-btn')?.addEventListener('click', () => { editingDirections = !editingDirections; render(); });
+    container.querySelector('#tv-reset-dir-btn')?.addEventListener('click', () => {
+      mutateRoster((st) => { findCurCls(st).tvDirections = ''; }, { undoLabel: 'Đã khôi phục câu mặc định trên bảng TV' });
+      render(); showToast('Đã khôi phục câu hướng dẫn mặc định của thẻ tín hiệu!');
+    });
+    container.querySelectorAll('[data-dir-tpl]').forEach((b) => b.addEventListener('click', () => {
+      const tpl = BOARD_DIRECTION_TEMPLATES[Number(b.dataset.dirTpl)];
+      if (tpl) { mutateRoster((st) => { findCurCls(st).tvDirections = tpl.text; }); render(); }
+    }));
+    container.querySelector('#tv-dir-inp')?.addEventListener('input', (e) => {
+      const val = String(e.target.value).slice(0, 600);
+      mutateRoster((st) => { findCurCls(st).tvDirections = val; });
+      const linesEl = container.querySelector('#tv-board-lines'), resetBtn = container.querySelector('#tv-reset-dir-btn');
+      if (linesEl) linesEl.innerHTML = renderBoardLinesHtml(val, (CLASS_SIGNALS[sigIdx] || CLASS_SIGNALS[0]).rule);
+      if (resetBtn) resetBtn.disabled = !val.trim();
+    });
+
+    const bumpTimerSec = (delta) => {
+      remainSec = Math.min(5999, Math.max(0, remainSec + delta)); syncSession();
+      const clk = container.querySelector('#tv-clock-readout');
+      if (clk) clk.textContent = formatClock(remainSec);
+    };
+    container.querySelector('#tv-add-1m')?.addEventListener('click', () => { bumpTimerSec(60); playTvChime('tick', soundMuted); });
+    container.querySelector('#tv-add-30s')?.addEventListener('click', () => { bumpTimerSec(30); playTvChime('tick', soundMuted); });
     container.querySelectorAll('[data-set-min]').forEach((b) => b.addEventListener('click', () => {
       if (timerId) { clearInterval(timerId); timerId = null; }
       remainSec = Number(b.dataset.setMin) * 60; render();
     }));
     container.querySelector('#tv-timer-toggle')?.addEventListener('click', () => {
       if (timerId) { clearInterval(timerId); timerId = null; render(); return; }
+      if (remainSec <= 0) remainSec = (CLASS_SIGNALS[sigIdx]?.mins || 5) * 60;
       timerId = setInterval(() => {
-        if (!document.body.contains(container)) { stopTimersAndMic(); return; }
-        remainSec = Math.max(0, remainSec - 1);
+        if (!mounted || !document.body.contains(container)) { stopTimersMicAndAudio(); return; }
+        remainSec = Math.max(0, remainSec - 1); syncSession();
         const clk = container.querySelector('#tv-clock-readout');
-        if (clk) clk.textContent = `${String(Math.floor(remainSec / 60)).padStart(2, '0')}:${String(remainSec % 60).padStart(2, '0')}`;
-        if (remainSec === 0) { clearInterval(timerId); timerId = null; playTvChime('alarm', soundMuted); render(); }
+        if (clk) clk.textContent = formatClock(remainSec);
+        if (remainSec === 0) { clearInterval(timerId); timerId = null; stopAllTvAudio(); playTvChime('alarm', soundMuted); render(); }
       }, 1000);
       render();
     });
-    container.querySelector('#tv-mic-btn')?.addEventListener('click', toggleMicMeter);
+    container.querySelector('#tv-focus-music-btn')?.addEventListener('click', () => {
+      if (soundMuted) { showToast('TV đang tắt tiếng — Cô bấm bật "Chuông vui" góc trên để phát Nhạc nền Tập trung nhé!'); return; }
+      const on = toggleFocusMusic(false, () => mounted && document.body.contains(container) && tvMode === 'signal' && !soundMuted);
+      render();
+      if (on) showToast('Đang phát nhạc hộp nhạc tập trung êm dịu (100% xử lý tại máy)!');
+    });
+    container.querySelector('#tv-mic-btn')?.addEventListener('click', () => mic.toggleMic());
+    bindTvStarBoardEvents(container, { today, starState, getMuted: () => soundMuted, onSyncSession: syncSession, render });
   }
 
-  window.addEventListener('pagehide', stopTimersAndMic, { once: true });
+  document.addEventListener('fullscreenchange', onFsChange);
+  window.addEventListener('pagehide', stopTimersMicAndAudio);
   render();
   return () => {
-    window.removeEventListener('pagehide', stopTimersAndMic);
-    stopTimersAndMic();
+    mounted = false; document.removeEventListener('fullscreenchange', onFsChange);
+    document.documentElement.classList.remove('is-tv-fullscreen');
+    window.removeEventListener('pagehide', stopTimersMicAndAudio); stopTimersMicAndAudio();
   };
 }

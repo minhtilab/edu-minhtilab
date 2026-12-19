@@ -69,6 +69,13 @@ export function mount(container, { showToast, routeParams = {} }) {
               <button type="button" class="zaui-btn zaui-btn-primary" id="export-backup-btn">${svgIcon('share', 15)} Gửi / Tải gói Sổ Lớp</button>
               <label class="zaui-btn u-pointer">${svgIcon('upload', 15)} Mở gói Sổ Lớp từ máy khác<input type="file" id="import-backup-inp" accept=".json" class="u-hidden" /></label>
             </div>
+            <div class="edu-callout edu-callout-amber u-mb-12" id="wipe-box">
+              <div class="u-grow">
+                <b>Máy dùng chung / máy trường?</b> Xóa vĩnh viễn toàn bộ sổ lớp, Lớp Học Thêm và ảnh bài làm của học sinh trên trình duyệt này (không hoàn tác được — cô tải gói Sổ Lớp ở trên trước nhé). Các file ZIP/PNG/JSON đã tải về nằm trong thư mục Tải xuống, cô tự xóa thêm.
+                <label class="zaui-field u-mt-12"><span class="zaui-label">Gõ chữ XOA để xác nhận</span><input id="wipe-confirm-inp" class="zaui-input" autocomplete="off" placeholder="XOA" /></label>
+                <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-danger u-mt-12" id="wipe-all-btn" disabled>${svgIcon('trash', 14)} Xóa toàn bộ dữ liệu trên máy này</button>
+              </div>
+            </div>
             <div class="edu-callout edu-callout-info u-mb-12">
               <div class="u-flex-between u-mb-8">
                 <b class="u-flex-wrap">${svgIcon('laptop', 16)} AI Miễn Phí Có Sẵn Trong Chrome (Chỉ dùng trên Máy Tính PC/Laptop • 0đ)</b>

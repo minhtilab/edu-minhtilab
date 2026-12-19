@@ -1,6 +1,7 @@
-// MinhTiLab Edu Shell v7.1.9 — Zero-CLS Persistent Shell, Exact Fresh-Undo Coalescing, Pre-IDB SEO Hide & renderSeq Guard
+// MinhTiLab Edu Shell v7.2.0 — Zero-CLS Persistent Shell, Single-Bar Coalesced Toast/Undo & renderSeq Guard
 import { bindTabHistoryEvents, consumeResumedTab, findPluginByToken, loadPluginViewSafely, persistActiveTab, registerSafeServiceWorker, registerWebMcpSummaryTool, resolveInitialRouteBridge, syncTabHistory } from './core/geo-bridge.js';
 import { svgIcon } from './core/icons.js';
+import { listenForCrossTabWipe } from './core/local-wipe.js';
 import { getRegisteredPlugins } from './core/registry.js';
 import { consumeFreshUndo, dismissUndo, getActiveClass, getActiveExtraClass, getUndoId, getUndoInfo, initRosterDb, performUndo, subscribeRoster } from './core/roster-db.js';
 import { escHtml, isZaloWebView } from './core/safe-dom.js';
@@ -22,13 +23,27 @@ function scheduleUndoAutoHide() {
 
 function showToast(msg) {
   const isFreshUndo = consumeFreshUndo();
+  const undoBar = getUndoInfo() ? document.querySelector('.edu-undo-bar') : null;
   const undoBarMsg = document.getElementById('edu-undo-msg');
   let el = document.getElementById('edu-toast');
-  if (isFreshUndo && getUndoInfo() && undoBarMsg) {
+  if (undoBar && undoBarMsg) {
     el?.classList.add('u-hidden');
     clearTimeout(toastTimer);
-    undoBarMsg.textContent = msg;
-    scheduleUndoAutoHide();
+    if (isFreshUndo) {
+      undoBar.classList.remove('has-notice');
+      undoBarMsg.textContent = msg;
+      scheduleUndoAutoHide();
+    } else {
+      const baseUndo = getUndoInfo();
+      undoBar.classList.add('has-notice');
+      undoBarMsg.textContent = msg;
+      toastTimer = setTimeout(() => {
+        if (getUndoInfo() === baseUndo && document.getElementById('edu-undo-msg')) {
+          undoBar.classList.remove('has-notice');
+          document.getElementById('edu-undo-msg').textContent = baseUndo;
+        }
+      }, 2800);
+    }
     return;
   }
   if (!el) {
@@ -37,12 +52,7 @@ function showToast(msg) {
     el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
     document.body.appendChild(el);
   }
-  const undoBar = getUndoInfo() ? document.querySelector('.edu-undo-bar') : null;
-  if (undoBar && typeof window !== 'undefined') {
-    el.style.bottom = `${Math.max(24, Math.round(window.innerHeight - undoBar.getBoundingClientRect().top + 8))}px`;
-  } else {
-    el.style.removeProperty('bottom');
-  }
+  el.style.removeProperty('bottom');
   el.textContent = msg; el.classList.remove('u-hidden');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.classList.add('u-hidden'); }, 3200);
@@ -69,6 +79,7 @@ function renderUndoBanner() {
   if (!undoMsg) { renderedUndoId = 0; clearTimeout(undoTimer); host.innerHTML = ''; document.getElementById('edu-toast')?.style.removeProperty('bottom'); return; }
   if (renderedUndoId === undoId && host.querySelector('#edu-undo-msg')) return;
   renderedUndoId = undoId;
+  clearTimeout(toastTimer);
   document.getElementById('edu-toast')?.classList.add('u-hidden');
   host.innerHTML = `<div class="edu-undo-bar" role="status" aria-live="polite"><span id="edu-undo-msg">${escHtml(undoMsg)}</span><div class="u-flex-wrap"><button type="button" class="zaui-btn zaui-btn-sm" id="btn-do-undo">${svgIcon('undo', 14)} Hoàn tác</button><button type="button" class="zaui-btn zaui-btn-sm zaui-btn-icon" id="btn-hide-undo" aria-label="Đóng thông báo hoàn tác">${svgIcon('close', 15)}</button></div></div>`;
   scheduleUndoAutoHide();
@@ -191,6 +202,7 @@ async function renderShell() {
 subscribeRoster((_, savedLabel) => updateTopStatus(savedLabel || 'Đã tự lưu'));
 registerWebMcpSummaryTool(getActiveClass);
 registerSafeServiceWorker();
+listenForCrossTabWipe();
 
 initRosterDb().then(() => {
   const bridge = resolveInitialRouteBridge(root, plugins, (tabId) => navigateTab(tabId));

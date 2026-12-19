@@ -1,10 +1,8 @@
-// Canvas 2D Primitives v7.1.9: Pooled Offscreen HD Canvas, Zero-Alloc Mipmap, Coalesced Typing Redraw & Safari Share Helper
+// Canvas 2D Primitives v7.4.0: Pooled Offscreen HD Canvas, Pending-Copy Guard, Zero-Alloc Mipmap & Safari Share Helper
 import { waitForCanvasChibiReady } from './chibi-assets.js';
 import { escHtml, isZaloWebView, wireDialogModal } from './safe-dom.js';
 
-let scratchMeasureCtx = null;
-let mipStepA = null;
-let mipStepB = null;
+let scratchMeasureCtx = null, mipStepA = null, mipStepB = null;
 
 export function getScratchMeasureCtx(fallbackCanvas) {
   if (typeof document !== 'undefined') {
@@ -20,20 +18,13 @@ export function getScratchMeasureCtx(fallbackCanvas) {
 
 export function beginHdCardRender(canvas, w, h) {
   if (typeof document === 'undefined' || !canvas?.isConnected) {
-    canvas.width = w;
-    canvas.height = h;
-    canvas.__hdCanvas = null;
+    canvas.width = w; canvas.height = h; canvas.__hdCanvas = null;
     return canvas.getContext('2d');
   }
-  let hd = canvas.__hdCanvas;
-  if (!hd) hd = document.createElement('canvas');
-  hd.width = w;
-  hd.height = h;
+  const hd = canvas.__hdCanvas || document.createElement('canvas');
+  hd.width = w; hd.height = h;
   canvas.__hdCanvas = hd;
-  if (!canvas.width || !canvas.height) {
-    canvas.width = w;
-    canvas.height = h;
-  }
+  if (!canvas.width || !canvas.height) { canvas.width = w; canvas.height = h; }
   return hd.getContext('2d');
 }
 
@@ -43,11 +34,7 @@ export function scheduleCardRedraw(canvas, drawFn) {
   if (canvas.__redrawTimer) return;
   canvas.__redrawTimer = window.setTimeout(() => {
     canvas.__redrawTimer = 0;
-    const run = () => {
-      const fn = canvas.__pendingDraw;
-      canvas.__pendingDraw = null;
-      if (fn && canvas.isConnected) fn();
-    };
+    const run = () => { const fn = canvas.__pendingDraw; canvas.__pendingDraw = null; if (fn && canvas.isConnected) fn(); };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
     else run();
   }, 32);
@@ -111,10 +98,7 @@ export function presentCrispPreviewCanvas(canvas) {
   if (!cssW) {
     if (typeof requestAnimationFrame === 'function' && !canvas.__rafMip) {
       canvas.__rafMip = 1;
-      requestAnimationFrame(() => {
-        canvas.__rafMip = 0;
-        if (canvas.isConnected && canvas.clientWidth > 0) presentCrispPreviewCanvas(canvas);
-      });
+      requestAnimationFrame(() => { canvas.__rafMip = 0; if (canvas.isConnected && canvas.clientWidth > 0) presentCrispPreviewCanvas(canvas); });
     }
     return;
   }
@@ -148,12 +132,13 @@ export function presentCrispPreviewCanvas(canvas) {
     const ro = new ResizeObserver(() => {
       if (!canvas.isConnected) {
         ro.disconnect(); canvas.__mipRo = null;
-        if (canvas.__hdCanvas) { canvas.__hdCanvas.width = 0; canvas.__hdCanvas.height = 0; canvas.__hdCanvas = null; }
+        if (canvas.__hdCanvas && !canvas.__copyPending) { canvas.__hdCanvas.width = 0; canvas.__hdCanvas.height = 0; canvas.__hdCanvas = null; }
         return;
       }
       const nextCssW = canvas.clientWidth || 0;
-      if (canvas.__hdCanvas && nextCssW > 0 && Math.abs(nextCssW - (canvas.__lastCssW || 0)) >= 4) {
-        presentCrispPreviewCanvas(canvas);
+      // Defer to next frame: resizing the canvas inside the RO callback triggers Safari "ResizeObserver loop" console errors
+      if (canvas.__hdCanvas && nextCssW > 0 && Math.abs(nextCssW - (canvas.__lastCssW || 0)) >= 4 && !canvas.__rafRo) {
+        canvas.__rafRo = requestAnimationFrame(() => { canvas.__rafRo = 0; if (canvas.isConnected && canvas.__hdCanvas) presentCrispPreviewCanvas(canvas); });
       }
     });
     ro.observe(canvas);
@@ -171,8 +156,7 @@ export function getCardPalette(accentHex = '#0068ff', bw = false) {
 
 function openZaloHoldSheet(blob, filename) {
   if (typeof document === 'undefined') return;
-  const url = URL.createObjectURL(blob);
-  const wrap = document.createElement('div');
+  const url = URL.createObjectURL(blob), wrap = document.createElement('div');
   wrap.className = 'edu-modal-backdrop';
   wrap.innerHTML = `<div class="edu-modal-box u-text-center"><div class="u-sheet-title">Nhấn giữ vào ảnh 1 giây để Lưu / Gửi Zalo</div><div class="u-text-muted u-mb-12">(${escHtml(filename)})</div><img src="${url}" alt="${escHtml(filename)}" class="u-sheet-img" /><div class="u-mt-12"><button type="button" class="zaui-btn zaui-btn-primary" data-close-sheet="1">Đóng</button></div></div>`;
   const close = wireDialogModal(wrap, () => URL.revokeObjectURL(url));
@@ -182,7 +166,13 @@ function openZaloHoldSheet(blob, filename) {
 
 export async function copyOrShareCard(canvas, filename, mode = 'auto') {
   flushCardRedraw(canvas);
-  const blobPromise = waitForCanvasChibiReady(canvas).then(() => new Promise((res) => (canvas.__hdCanvas || canvas).toBlob(res, 'image/png', 0.95)));
+  canvas.__copyPending = (canvas.__copyPending || 0) + 1;
+  const blobPromise = waitForCanvasChibiReady(canvas)
+    .then(() => new Promise((res) => (canvas.__hdCanvas || canvas).toBlob(res, 'image/png', 0.95)))
+    .finally(() => {
+      canvas.__copyPending = Math.max(0, (canvas.__copyPending || 1) - 1);
+      if (!canvas.isConnected && !canvas.__copyPending && canvas.__hdCanvas) { canvas.__hdCanvas.width = 0; canvas.__hdCanvas.height = 0; canvas.__hdCanvas = null; }
+    });
   if ((mode === 'copy' || mode === 'auto') && navigator.clipboard && window.ClipboardItem && !isZaloWebView()) {
     try {
       await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blobPromise })]);
@@ -204,8 +194,7 @@ export async function copyOrShareCard(canvas, filename, mode = 'auto') {
     }
   }
   if (isZaloWebView()) { openZaloHoldSheet(blob, filename); return 'Cô nhấn giữ vào ảnh 1 giây để Lưu hoặc Chuyển tiếp ngay trong Zalo!'; }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = filename; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
   return `Đã tải ảnh ${filename} về máy!`;

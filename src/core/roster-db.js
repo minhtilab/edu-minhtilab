@@ -1,4 +1,4 @@
-// Shared Local-First ClassRosterDB v7.1.9 (Pure School Classes + Isolated Extra-Class Store + Clean Undo Lifecycle)
+// Shared Local-First ClassRosterDB v7.4.0 (Pure School Classes + Isolated Extra-Class Store + preserveUndo Lifecycle)
 import {
   getClassYm,
   getEffectiveAbsentDays,
@@ -9,21 +9,16 @@ import {
   setEffectiveAbsentDays,
   toggleAttendanceOnDate,
 } from './attendance-store.js';
+import { clearAllWorkPhotos, clearPurgedWorkPhotoTrash, purgeOrphanWorkPhotos, restorePurgedWorkPhotos } from './roster-photo-idb.js';
 import { parseTsvRows } from './safe-dom.js';
 import { createInitialSeedState, pickNonDuplicateComment } from './seed-data.js';
 
 export { getTodayIso, getClassYm, migrateRosterState, isAbsentOnDate, getMonthAbsentDates, getEffectiveAbsentDays, setEffectiveAbsentDays, toggleAttendanceOnDate };
 
-const STORAGE_KEY = 'edu_minhtilab_roster_v3';
-const LEGACY_V2 = 'edu_minhtilab_roster_v2';
-const LEGACY_V1 = 'edu_minhtilab_roster_v1';
-const IDB_NAME = 'EduMinhTiLabDB';
-const IDB_STORE = 'roster_state';
+const STORAGE_KEY = 'edu_minhtilab_roster_v3', LEGACY_V2 = 'edu_minhtilab_roster_v2', LEGACY_V1 = 'edu_minhtilab_roster_v1';
+const IDB_NAME = 'EduMinhTiLabDB', IDB_STORE = 'roster_state';
 
-let memState = null;
-let undoSnapshot = null;
-let undoSeq = 0;
-let idbTimer = null;
+let memState = null, undoSnapshot = null, undoSeq = 0, idbTimer = null, seededFresh = false, wiped = false;
 const listeners = new Set();
 
 function safeReadLocal() {
@@ -41,7 +36,7 @@ function safeReadLocal() {
 
 function safeWriteLocal(state) {
   try {
-    if (typeof window === 'undefined' || !window.localStorage) return true;
+    if (wiped || typeof window === 'undefined' || !window.localStorage) return !wiped; // frozen after wipe => report NOT saved
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     return true;
   } catch (_) {
@@ -63,9 +58,10 @@ function openIdb() {
 }
 
 async function flushIndexedDbNow(state) {
+  if (wiped) return false;
   try {
     const db = await openIdb();
-    if (!db) return false;
+    if (!db || wiped) return false; // re-check after await: a wipe may have landed meanwhile
     return await new Promise((resolve) => {
       const tx = db.transaction(IDB_STORE, 'readwrite');
       tx.oncomplete = () => resolve(true);
@@ -78,7 +74,10 @@ async function flushIndexedDbNow(state) {
   }
 }
 
+export function freezeRosterPersistence() { wiped = true; clearTimeout(idbTimer); } // shared-device wipe (core/local-wipe.js): block later writes until reload
+
 export async function initRosterDb() {
+  let idbOk = false; // boot GC runs ONLY after a successful IDB read (never on a transient open/read failure)
   try {
     if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
       navigator.storage.persist().catch(() => {});
@@ -89,9 +88,11 @@ export async function initRosterDb() {
       const tx = db.transaction(IDB_STORE, 'readonly');
       const req = tx.objectStore(IDB_STORE).get('current');
       req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => resolve(null);
+      req.onerror = () => resolve(undefined);
     });
+    idbOk = idbRecord !== undefined;
     if (idbRecord) {
+      seededFresh = false;
       const migrated = migrateRosterState(idbRecord);
       if (!memState || (migrated.updatedAt || 0) >= (memState.updatedAt || 0)) {
         memState = migrated;
@@ -102,12 +103,16 @@ export async function initRosterDb() {
       await flushIndexedDbNow(memState);
     }
   } catch (_) {}
+  // Boot GC (permanent): fresh sample seed => wipe every stale photo (sample ids s1..s36 must never inherit an old child's photo)
+  if (idbOk) (seededFresh ? clearAllWorkPhotos({ recoverable: false }) : purgeOrphanWorkPhotos(getRosterState().classes, { recoverable: false })).catch(() => {});
   return getRosterState();
 }
 
 export function getRosterState() {
   if (!memState) {
-    memState = safeReadLocal() || createInitialSeedState();
+    const saved = safeReadLocal();
+    seededFresh = !saved;
+    memState = saved || createInitialSeedState();
     safeWriteLocal(memState);
   }
   return memState;
@@ -132,14 +137,16 @@ function notify(savedLabel = 'Đã tự lưu') {
   for (const fn of listeners) fn(memState, savedLabel);
 }
 
-export function mutateRoster(mutator, { undoLabel = null } = {}) {
+export function mutateRoster(mutator, { undoLabel = null, preserveUndo = false } = {}) {
   const current = getRosterState();
   if (undoLabel) {
     const snapId = ++undoSeq;
     undoSnapshot = { id: snapId, label: undoLabel, state: JSON.parse(JSON.stringify(current)), fresh: true };
     queueMicrotask(() => { if (undoSnapshot?.id === snapId) undoSnapshot.fresh = false; });
-  } else {
+    clearPurgedWorkPhotoTrash(); // new undo epoch: photos purged from now on belong to THIS snapshot only
+  } else if (!preserveUndo) {
     undoSnapshot = null;
+    clearPurgedWorkPhotoTrash();
   }
   mutator(current);
   current.updatedAt = Date.now();
@@ -165,13 +172,14 @@ export function performUndo() {
   if (!undoSnapshot) return false;
   memState = migrateRosterState(undoSnapshot.state);
   undoSnapshot = null;
+  restorePurgedWorkPhotos(memState.classes).then((n) => { if (n < 0) notify('Đã hoàn tác sổ (ảnh bài quá nhiều nên không khôi phục được)'); }).catch(() => {});
   safeWriteLocal(memState);
   flushIndexedDbNow(memState);
   notify('Đã hoàn tác');
   return true;
 }
 
-export function dismissUndo() { undoSnapshot = null; notify(); }
+export function dismissUndo() { undoSnapshot = null; clearPurgedWorkPhotoTrash(); notify(); }
 
 export function parseBulkStudentLines(rawText = '') {
   return parseTsvRows(rawText).slice(0, 120).map((parts, idx) => ({

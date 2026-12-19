@@ -1,9 +1,11 @@
-// Student Profile Modal v7.1.9 (Level-Aware Preschool/Primary Default Comment, Escape/Focus Dialog & Validation)
+// Student Profile Modal v7.4.0 (Per-Student isSample Flag, Work-Photo & Orphaned Ref Cleanup, Praise Card & Star/Gift Shortcuts)
 import { pickDefaultStudentComment } from '../../core/comment-composer.js';
 import { normalizeExcelDob, normalizeVnPhone, sanitizeStudentV5Fields } from '../../core/grade2-tt27.js';
 import { svgIcon } from '../../core/icons.js';
 import { getActiveClass, mutateRoster } from '../../core/roster-db.js';
-import { escHtml, wireDialogModal } from '../../core/safe-dom.js';
+import { deleteWorkPhotoById } from '../../core/roster-photo-idb.js';
+import { rsSanitizeSeparatePairs } from '../../core/roster-sanitize.js';
+import { escHtml, normNfc, wireDialogModal } from '../../core/safe-dom.js';
 import { CUBBY_AVATARS } from '../../core/seed-data.js';
 import { openSmartImportModal } from '../../core/staging-modal-ui.js';
 
@@ -11,20 +13,29 @@ export function openBulkPasteModal(onDone, showToast) {
   openSmartImportModal({ onCommitted: onDone, showToast });
 }
 
-export function openStudentEditModal(studentId, onDone, showToast) {
+export function openStudentEditModal(studentId, onDone, showToast, extraActions = {}) {
   const cls = getActiveClass();
-  const existing = cls.students.find((s) => s.id === studentId);
+  const existingIdx = cls.students.findIndex((s) => s.id === studentId);
+  const existing = existingIdx >= 0 ? cls.students[existingIdx] : null;
   const isNew = !existing;
   const init = existing || {
     name: '', nickname: '', avatar: CUBBY_AVATARS[cls.students.length % CUBBY_AVATARS.length],
-    moetId: '', parentPhone: '', dob: '', gender: 'Nữ', groupNo: 1, stars: 0, parentZalo: '', privateNote: '',
+    moetId: '', parentPhone: '', dob: '', gender: 'Nữ', groupNo: 1, stars: 0, starReasons: [], parentZalo: '', privateNote: '',
   };
+  const recentReasons = Array.isArray(init.starReasons) && init.starReasons.length ? init.starReasons.slice(0, 4).join(' • ') : '';
 
   const wrap = document.createElement('div');
   wrap.className = 'edu-modal-backdrop';
   wrap.innerHTML = `
     <div class="edu-modal-box">
-      <h2 class="zaui-card-title">${isNew ? 'Thêm Học Sinh Mới' : 'Hồ Sơ Học Sinh (Khớp eNetViet & CSDL)'}</h2>
+      <div class="zaui-card-title">
+        <span>${isNew ? 'Thêm Học Sinh Mới' : 'Hồ Sơ Học Sinh (Khớp eNetViet & CSDL)'}</span>
+        ${!isNew ? `<div class="u-flex-wrap">
+          ${extraActions.onOpenStarStudio ? `<button type="button" class="zaui-btn zaui-btn-sm zaui-btn-amber" id="st-open-star-btn">${svgIcon('gift', 14)} Khen lý do / Đổi quà</button>` : ''}
+          ${extraActions.onOpenSlip ? `<button type="button" class="zaui-btn zaui-btn-sm zaui-btn-soft" id="st-open-slip-btn">${svgIcon('award', 14)} Mở phiếu khen</button>` : ''}
+        </div>` : ''}
+      </div>
+      ${recentReasons ? `<div class="edu-st-meta u-mb-12">Lý do khen gần đây: <b>${escHtml(recentReasons)}</b></div>` : ''}
       <div class="zaui-form-stack">
         <div class="u-grid-3">
           <label class="zaui-field"><span class="zaui-label">Họ và tên học sinh *</span>
@@ -85,18 +96,30 @@ export function openStudentEditModal(studentId, onDone, showToast) {
   const close = wireDialogModal(wrap);
   wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-close-modal]')) close(); });
 
+  wrap.querySelector('#st-open-slip-btn')?.addEventListener('click', () => { close(); extraActions.onOpenSlip?.(existingIdx); });
+  wrap.querySelector('#st-open-star-btn')?.addEventListener('click', () => { close(); extraActions.onOpenStarStudio?.(studentId); });
+
   if (!isNew) {
     wrap.querySelector('#st-delete-btn').addEventListener('click', () => {
       mutateRoster((st) => {
         const c = st.classes.find((x) => x.id === st.activeClassId);
-        if (c) c.students = c.students.filter((s) => s.id !== studentId);
+        if (!c) return;
+        c.students = c.students.filter((s) => s.id !== studentId);
+        for (const mapObj of [c.attendance, c.absentOverrides]) {
+          if (!mapObj || typeof mapObj !== 'object') continue;
+          for (const ym of Object.keys(mapObj)) if (mapObj[ym] && Object.hasOwn(mapObj[ym], studentId)) delete mapObj[ym][studentId];
+        }
+        c.calledIds = (c.calledIds || []).filter((id) => id !== studentId);
+        c.separatePairs = rsSanitizeSeparatePairs(c.separatePairs, new Set(c.students.map((s) => s.id)));
+        if (c.students.length && !c.students.some((s) => s.isSample)) c.isSampleSeed = false;
       }, { undoLabel: `Đã xóa học sinh "${init.name}"` });
+      deleteWorkPhotoById(cls.id, studentId).catch(() => {}); // AFTER the snapshot: trashed in this undo epoch, restored by "Hoàn tác"
       close(); onDone();
     });
   }
 
   wrap.querySelector('#st-save-btn').addEventListener('click', () => {
-    const nameEl = wrap.querySelector('#st-edit-name'), name = nameEl.value.trim();
+    const nameEl = wrap.querySelector('#st-edit-name'), name = normNfc(nameEl.value.trim()).slice(0, 120);
     if (!name) {
       nameEl.setAttribute('aria-invalid', 'true');
       nameEl.focus();
@@ -104,23 +127,24 @@ export function openStudentEditModal(studentId, onDone, showToast) {
       return;
     }
     const patch = {
+      isSample: false,
       name,
-      nickname: wrap.querySelector('#st-edit-nick').value.trim(),
-      avatar: wrap.querySelector('#st-edit-av').value,
+      nickname: normNfc(wrap.querySelector('#st-edit-nick').value.trim()).slice(0, 80),
+      avatar: normNfc(wrap.querySelector('#st-edit-av').value).slice(0, 16),
       dob: normalizeExcelDob(wrap.querySelector('#st-edit-dob').value.trim()),
-      gender: wrap.querySelector('#st-edit-gender').value,
-      groupNo: Number(wrap.querySelector('#st-edit-group').value) || 1,
-      stars: Math.max(0, Math.round(Number(wrap.querySelector('#st-edit-stars').value) || 0)),
-      moetId: wrap.querySelector('#st-edit-moet').value.trim(),
+      gender: normNfc(wrap.querySelector('#st-edit-gender').value).slice(0, 16),
+      groupNo: Math.min(4, Math.max(1, Number(wrap.querySelector('#st-edit-group').value) || 1)),
+      stars: Math.min(999, Math.max(0, Math.round(Number(wrap.querySelector('#st-edit-stars').value) || 0))),
+      moetId: normNfc(wrap.querySelector('#st-edit-moet').value.trim()),
       parentPhone: normalizeVnPhone(wrap.querySelector('#st-edit-phone').value.trim()),
-      parentZalo: wrap.querySelector('#st-edit-zalo').value.trim(),
-      privateNote: wrap.querySelector('#st-edit-note').value.trim(),
+      parentZalo: normNfc(wrap.querySelector('#st-edit-zalo').value.trim()).slice(0, 120),
+      privateNote: normNfc(wrap.querySelector('#st-edit-note').value.trim()).slice(0, 600),
     };
     mutateRoster((st) => {
       const c = st.classes.find((x) => x.id === st.activeClassId);
       if (isNew) {
         c.students.push({
-          id: `s_${Date.now()}`, ...patch, levelCode: 'T', math: '9', viet: '9', eng: '',
+          id: `s_${Date.now()}`, ...patch, starReasons: [], levelCode: 'T', math: '9', viet: '9', eng: '',
           competency: 'Tự giác học tập, lễ phép và hòa đồng cùng bạn',
           comment: pickDefaultStudentComment(c.level, 'T', c.students.length),
           mnEat: 'Ăn hết suất, ngon miệng', mnSleep: 'Ngủ trưa sâu giấc', mnHygiene: 'Vệ sinh ngoan, vui vẻ', mnStar: true,
@@ -131,8 +155,9 @@ export function openStudentEditModal(studentId, onDone, showToast) {
         });
       } else {
         const target = c.students.find((x) => x.id === studentId);
-        if (target) Object.assign(target, patch);
+        if (target) Object.assign(target, patch, sanitizeStudentV5Fields({ ...target, ...patch }));
       }
+      if (!c.students.some((s) => s.isSample)) c.isSampleSeed = false;
     });
     close(); onDone();
   });

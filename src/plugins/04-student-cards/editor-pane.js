@@ -1,4 +1,4 @@
-// Right-hand Pedagogical Student Editor Form v7.1.9 (Isolated Medicine Fields, Coalesced Typing & Balanced Score Columns)
+// Right-hand Pedagogical Student Editor Form v7.4.0 (Weekly Star-Reasons Strip, Local Work Photo Attach & Coalesced Typing)
 import { COMMENT_CHIPS } from '../../core/comment-composer.js';
 import { validateGrade2Score } from '../../core/grade2-tt27.js';
 import { svgIcon } from '../../core/icons.js';
@@ -11,6 +11,8 @@ const COMPETENCY_CHIPS = [
   'Chăm chỉ, chữ viết nắn nót sạch đẹp',
   'Giải quyết vấn đề nhanh nhạy, tính toán cẩn thận',
 ];
+
+const QUICK_STAR_TAGS = ['Phát biểu giỏi', 'Chữ sạch đẹp', 'Giúp đỡ bạn', 'Giữ trật tự', 'Làm bài nhanh', 'Lễ phép ngoan'];
 
 function getQuickChipsForLevel(cls, st) {
   if (cls.level === 'mamnon') return COMMENT_CHIPS.mamnon.chips.slice(0, 4);
@@ -30,7 +32,51 @@ function renderCommentFieldHtml(label, val, allowAi) {
     </div>`;
 }
 
-export function renderStudentEditorFieldsHtml(cls, st, subMode) {
+function renderStarReasonsBoxHtml(st, includeStarReasons) {
+  const activeReasons = Array.isArray(st.starReasons) ? st.starReasons : [];
+  return `
+    <div class="edu-callout edu-callout-amber">
+      <div class="u-flex-between u-mb-8">
+        <label class="u-flex-wrap"><input type="checkbox" id="st-inc-reasons-chk" ${includeStarReasons ? 'checked' : ''} /> <strong>Tự ghép Điểm sáng Sao tuần lên thiệp</strong></label>
+        ${activeReasons.length ? `<button type="button" class="zaui-btn zaui-btn-sm" id="st-clear-stu-reasons">${svgIcon('refresh', 13)} Xóa lý do bé này</button>` : ''}
+      </div>
+      <div class="edu-chip-row" role="group" aria-label="Điểm sáng khen sao trong tuần">
+        ${QUICK_STAR_TAGS.map((tag) => {
+          const on = activeReasons.includes(tag);
+          return `<button type="button" class="edu-chip ${on ? 'is-active' : ''}" data-toggle-reason="${escHtml(tag)}" aria-pressed="${on}">${on ? svgIcon('check', 12) : '+'} ${escHtml(tag)}</button>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
+function renderPhotoAttachBoxHtml(st, photoInset) {
+  return `
+    <div class="edu-callout edu-callout-info edu-photo-attach-box">
+      <div class="u-flex-between">
+        <div class="u-grow">
+          <strong>${svgIcon('camera', 15)} Đính 1 ảnh bài vở / chữ đẹp của ${escHtml(String(st?.name || 'bé').trim().split(/\s+/).slice(-1)[0] || 'bé')} lên thiệp</strong>
+          <div class="u-text-muted">Nén tại máy (lột sạch GPS/EXIF, 0% gửi mạng, 0 byte vào localStorage) • Ấn <b>Ctrl + V</b> để dán nhanh</div>
+        </div>
+        <div class="u-flex-wrap">
+          <label class="zaui-btn zaui-btn-sm zaui-btn-soft u-pointer">
+            ${svgIcon('image', 14)} ${photoInset ? 'Đổi ảnh khác' : 'Chọn / Chụp ảnh bài'}
+            <input type="file" id="st-photo-inp" accept="image/jpeg,image/png,image/webp,image/bmp" class="u-hidden" />
+          </label>
+          ${photoInset ? `<button type="button" class="zaui-btn zaui-btn-sm zaui-btn-danger" id="st-photo-remove">${svgIcon('trash', 14)} Gỡ ảnh</button>` : ''}
+        </div>
+      </div>
+      ${photoInset ? `
+        <div class="edu-photo-preview-row u-mt-12">
+          <img src="${escHtml(photoInset.dataUrl)}" alt="Ảnh bài làm đính kèm" class="edu-photo-thumb" />
+          <label class="zaui-field u-grow">
+            <span class="zaui-label">Chú thích dưới khung ảnh trên thiệp:</span>
+            <input id="st-photo-caption" class="zaui-input" value="${escHtml(photoInset.caption || 'Ảnh bài vở sạch đẹp của con')}" maxlength="58" />
+          </label>
+        </div>` : ''}
+    </div>`;
+}
+
+export function renderStudentEditorFieldsHtml(cls, st, subMode, { includeStarReasons = true, photoInset = null } = {}) {
   const chipsHtml = getQuickChipsForLevel(cls, st)
     .map((c) => `<button type="button" class="edu-chip" data-add-chip="${escHtml(c)}">+ ${escHtml(c)}</button>`)
     .join('');
@@ -67,14 +113,15 @@ export function renderStudentEditorFieldsHtml(cls, st, subMode) {
           <label class="zaui-field"><span class="zaui-label">Giấc ngủ trưa</span><input id="mn-sleep" class="zaui-input" value="${escHtml(st.mnSleep || 'Ngủ trưa sâu giấc')}" /></label>
         </div>
         <label class="zaui-field"><span class="zaui-label">Vệ sinh & Sức khỏe</span><input id="mn-hygiene" class="zaui-input" value="${escHtml(st.mnHygiene || 'Vệ sinh ngoan, tự giác')}" /></label>
+        ${subMode === 'weekly' ? renderStarReasonsBoxHtml(st, includeStarReasons) : ''}
+        ${renderPhotoAttachBoxHtml(st, photoInset)}
         <div class="edu-chip-row">${chipsHtml}</div>
         ${renderCommentFieldHtml('Lời cô khen / nhắn phụ huynh (Ghi chú riêng đã khóa kín)', st.comment, true)}
       </div>`;
   }
 
   const isGrade12 = (cls.grade || 2) <= 2;
-  const vWarn = validateGrade2Score(st.viet, cls.grade || 2).warn;
-  const mWarn = validateGrade2Score(st.math, cls.grade || 2).warn;
+  const vWarn = validateGrade2Score(st.viet, cls.grade || 2).warn, mWarn = validateGrade2Score(st.math, cls.grade || 2).warn;
   const thc = st.subjectsTHC || {};
 
   return `
@@ -83,20 +130,10 @@ export function renderStudentEditorFieldsHtml(cls, st, subMode) {
         subMode === 'periodic'
           ? `<div>
                <div class="u-grid-score-3">
-                 <label class="zaui-field"><span class="zaui-label">Điểm Tiếng Việt (1–10)</span>
-                   <input id="cur-viet" class="zaui-input u-tabular" inputmode="numeric" value="${escHtml(st.viet || '')}" placeholder="9" />
-                 </label>
-                 <label class="zaui-field"><span class="zaui-label">Điểm Toán (1–10)</span>
-                   <input id="cur-math" class="zaui-input u-tabular" inputmode="numeric" value="${escHtml(st.math || '')}" placeholder="10" />
-                 </label>
+                 <label class="zaui-field"><span class="zaui-label">Điểm Tiếng Việt (1–10)</span><input id="cur-viet" class="zaui-input u-tabular" inputmode="numeric" value="${escHtml(st.viet || '')}" placeholder="9" /></label>
+                 <label class="zaui-field"><span class="zaui-label">Điểm Toán (1–10)</span><input id="cur-math" class="zaui-input u-tabular" inputmode="numeric" value="${escHtml(st.math || '')}" placeholder="10" /></label>
                  ${isGrade12
-                   ? `<label class="zaui-field"><span class="zaui-label">TN&XH / HĐTN (Mức)</span>
-                        <select id="cur-tnxh-tier" class="zaui-select">
-                          <option value="T" ${(thc.tnxh || 'T') === 'T' ? 'selected' : ''}>T (Hoàn thành tốt)</option>
-                          <option value="H" ${thc.tnxh === 'H' ? 'selected' : ''}>H (Hoàn thành)</option>
-                          <option value="C" ${thc.tnxh === 'C' ? 'selected' : ''}>C (Cần cố gắng)</option>
-                        </select>
-                      </label>`
+                   ? `<label class="zaui-field"><span class="zaui-label">TN&XH / HĐTN (Mức)</span><select id="cur-tnxh-tier" class="zaui-select"><option value="T" ${(thc.tnxh || 'T') === 'T' ? 'selected' : ''}>T (Hoàn thành tốt)</option><option value="H" ${thc.tnxh === 'H' ? 'selected' : ''}>H (Hoàn thành)</option><option value="C" ${thc.tnxh === 'C' ? 'selected' : ''}>C (Cần cố gắng)</option></select></label>`
                    : `<label class="zaui-field"><span class="zaui-label">Tiếng Anh / Khác</span><input id="cur-eng" class="zaui-input u-tabular" inputmode="numeric" value="${escHtml(st.eng || '')}" placeholder="10" /></label>`}
                </div>
                ${vWarn || mWarn ? `<div class="u-text-amber u-mt-12">Lưu ý CSDL/Thông tư 27: ${escHtml(vWarn || mWarn)}</div>` : ''}
@@ -109,11 +146,13 @@ export function renderStudentEditorFieldsHtml(cls, st, subMode) {
                    ${COMPETENCY_CHIPS.map((c) => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('')}
                  </select>
                </label>
-             </div>`
+             </div>
+             ${renderStarReasonsBoxHtml(st, includeStarReasons)}`
       }
       <label class="zaui-field"><span class="zaui-label">5 Phẩm chất & 8 Năng lực (Thông tư 27 Lớp ${cls.grade || 2})</span>
         <input id="cur-comp" class="zaui-input" value="${escHtml(st.competency || 'Tự giác học tập, lễ phép và hòa đồng cùng bạn')}" />
       </label>
+      ${renderPhotoAttachBoxHtml(st, photoInset)}
       <div class="edu-chip-row">${chipsHtml}</div>
       ${renderCommentFieldHtml('Lời nhận xét in lên phiếu & đồng bộ eNetViet (Ghi chú riêng đã khóa kín)', st.comment, true)}
     </div>`;
@@ -165,8 +204,7 @@ export function bindStudentEditorEvents(container, getSelectedIdx, redrawNow, re
   container.querySelectorAll('[data-add-chip]').forEach((btn) => btn.addEventListener('click', () => {
     const idx = getSelectedIdx(), box = container.querySelector('#cur-comment');
     if (!box) return;
-    const cur = box.value.trim();
-    const next = cur ? `${cur.replace(/[.!]+$/, '')}. ${btn.dataset.addChip}` : btn.dataset.addChip;
+    const cur = box.value.trim(), next = cur ? `${cur.replace(/[.!]+$/, '')}. ${btn.dataset.addChip}` : btn.dataset.addChip;
     box.value = next;
     mutateRoster((st) => { st.classes.find((x) => x.id === st.activeClassId).students[idx].comment = next; });
     redrawNow();
