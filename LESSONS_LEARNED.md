@@ -11,9 +11,11 @@
 - `input/select/textarea >= 16px`; đo tràn ngang bằng `scrollWidth <= innerWidth` trên cả WebKit lẫn Chromium.
 - Viền control phải `>= 3:1` (WCAG 1.4.11): viền hổ phách dùng `#b45309`, không dùng `#d97706`.
 - Toast hợp nhất vào `.edu-undo-bar` khi banner đang hiện (test phải đọc cả `#edu-undo-msg`); không gọi `dismissUndo()` để hiện toast.
+- Fixed centering (`left: 50%; transform: translateX(-50%)`) cho hộp chữ nhiều dòng bắt buộc có `width: max-content` + `max-width` và bo góc `<= 12px` (cấm `999px`) để shrink-to-fit không bóp hộp còn 50% viewport; icon đi kèm tiêu đề dài dùng inline (`.u-inline-icon`), cấm `flex-wrap` làm rớt lẻ icon.
 
-## 3. Ảnh bài làm (IndexedDB) & Hoàn tác
+## 3. Ảnh bài làm (IndexedDB), Xóa trắng & Hoàn tác
 - Mọi thao tác ảnh đi qua hàng đợi tuần tự trong `roster-photo-idb.js`; purge phải gọi SAU `mutateRoster({ undoLabel })` để vào đúng epoch trash; "Gỡ ảnh" và boot GC dùng `recoverable: false`; boot GC chỉ chạy khi đọc IDB thành công.
+- Mọi kết nối IndexedDB phải gắn `onversionchange = () => db.close()` và `db.close()` ở mọi nhánh; xóa trắng liên tab bắn khóa ghi qua cả `BroadcastChannel` lẫn `storage` trước khi xóa IDB; script gộp IIFE (`bundle-canvas.mjs`) khóa bằng `new vm.Script` trong `npm test`.
 - Số điện thoại sổ mẫu (`SAMPLE_DEMO_PHONES`) luôn bị chặn mở Zalo, không phụ thuộc cờ `isSample`.
 
 ## 4. Quy trình Maker → Checker → Push
