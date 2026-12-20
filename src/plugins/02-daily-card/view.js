@@ -30,6 +30,7 @@ export function mount(container, { showToast, routeParams = {} }) {
   let presets = getPresetsFor(cls.level);
   let cardKind = ['daily', 'weekend', 'schedule', 'holiday', 'birthday'].includes(routeParams.kind) ? routeParams.kind : 'daily';
   let activePreset = presets[0], bwPrint = false;
+  const aiSession = { current: null };
 
   const state = {
     lastLevel: cls.level, signBadge: activePreset.signBadge || 'Dặn dò', ribbonDate: formatVnFullDate(),
@@ -42,6 +43,7 @@ export function mount(container, { showToast, routeParams = {} }) {
   };
 
   function render() {
+    aiSession.current?.abort(); aiSession.current = null;
     const curCls = getActiveClass();
     presets = getPresetsFor(curCls.level);
     if (state.lastLevel !== curCls.level) {
@@ -139,7 +141,7 @@ export function mount(container, { showToast, routeParams = {} }) {
     redraw();
     if (document.fonts?.ready) document.fonts.ready.then(() => { if (canvas?.isConnected) redraw(); });
 
-    bindDailyIngestAndEnetViet(container, { cls: curCls, state, getCardKind: () => cardKind, onUpdated: render, showToast });
+    bindDailyIngestAndEnetViet(container, { cls: curCls, state, getCardKind: () => cardKind, aiSession, onUpdated: render, showToast });
     container.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => { flushCardRedraw(canvas); cardKind = b.dataset.kind; render(); }));
     container.querySelectorAll('[data-chibi-theme]').forEach((b) => b.addEventListener('click', () => {
       bwPrint = false;
@@ -192,4 +194,5 @@ export function mount(container, { showToast, routeParams = {} }) {
   }
 
   render();
+  return () => { aiSession.current?.abort(); aiSession.current = null; };
 }

@@ -171,7 +171,7 @@ export function bindZaloDispatchEvents(container, {
     if (!st) return;
     if (openZalo && !studentZaloUrl(st)) {
       setSelectedIdx(idx); setShowPhonePrompt(true); render(); container.querySelector('#st-quick-phone-inp')?.focus();
-      showToast(isDemoSamplePhone(st) ? `SĐT của bé mẫu ${st.name} chỉ để minh họa — Cô nhập SĐT Zalo thật của phụ huynh bên dưới nhé!` : `Bé ${st.name} chưa có SĐT Zalo 10 số — Cô nhập nhanh SĐT bên dưới nhé!`);
+      showToast(isDemoSamplePhone(st) ? 'SĐT mẫu chỉ minh họa — Cô nhập SĐT Zalo thật bên dưới nhé!' : `${st.name} chưa có SĐT Zalo — Cô nhập nhanh bên dưới nhé!`);
       return;
     }
     copyInFlight = true;
@@ -184,8 +184,8 @@ export function bindZaloDispatchEvents(container, {
       if (!msg.startsWith('Không') && msg !== 'Đã đóng bảng chia sẻ.') stampExported(cls, st, idx, { wroteClipboard, exportedFile });
       if (advance && !openZalo && idx < getActiveClass().students.length - 1) setSelectedIdx(idx + 1);
       setShowPhonePrompt(false); render();
-      if (openZalo) showToast(`Đã xuất phiếu ${st.name} & mở Zalo PH (${sanitizeZaloPhoneDigits(st.parentPhone)})! Nếu tab Zalo chưa hiện, Cô bấm nút xanh "Mở Zalo PH" bên dưới nhé.`);
-      else showToast(`${msg}${st.parentZalo ? ` → Gửi cho Zalo: ${st.parentZalo}` : ''}`);
+      if (openZalo) showToast(`Đã copy phiếu ${st.name} & mở Zalo PH (${sanitizeZaloPhoneDigits(st.parentPhone)})!`);
+      else showToast(`${msg}${st.parentZalo ? ` → Zalo: ${st.parentZalo}` : ''}`);
     } finally { copyInFlight = false; }
   };
   container.querySelectorAll('[data-copy-idx]').forEach((b) => b.addEventListener('click', () => doCopy(Number(b.dataset.copyIdx))));

@@ -1,6 +1,7 @@
-// Bundles modular edu-minhtilab v7.4.0 source + 3 inline base64 Kawaii Chibi WebP atlases into a single Canvas HTML
+// Bundles modular edu-minhtilab v7.4.1 source + 3 inline base64 Kawaii Chibi WebP atlases into a single Canvas HTML
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 
 const OUT_PATH = path.resolve('../artifacts/file_generation/ttl=63d/output/edu_minhtilab_studio.html');
 
@@ -56,6 +57,7 @@ const coreJs = [
   stripModuleSyntax(fs.readFileSync('src/core/roster-photo-idb.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/attendance-store.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/roster-db.js', 'utf8')),
+  stripModuleSyntax(fs.readFileSync('src/core/local-wipe.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/ooxml-zip.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/ooxml-patch.js', 'utf8')),
   stripModuleSyntax(fs.readFileSync('src/core/sheet-parser.js', 'utf8')),
@@ -88,7 +90,7 @@ const html = `<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Sổ Cô Giáo v7.4.0 — Brightwheel Studio & Chrome Local AI (edu.minhtilab.com)</title>
+    <title>Sổ Cô Giáo v7.4.1 — Brightwheel Studio & Chrome Local AI (edu.minhtilab.com)</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Mali:wght@700&display=swap" />
     <style>
 ${cssAll}
@@ -106,6 +108,7 @@ ${coreJs}
 </html>
 `;
 
+new vm.Script(`(() => {\n${coreJs}\n})();`);
 fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
 fs.writeFileSync(OUT_PATH, html, 'utf8');
-console.log(`BUNDLED CANVAS PREVIEW v7.4.0: ${OUT_PATH} (${html.length} bytes)`);
+console.log(`BUNDLED CANVAS PREVIEW v7.4.1: ${OUT_PATH} (${html.length} bytes)`);

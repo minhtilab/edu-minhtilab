@@ -128,7 +128,7 @@ export function mount(container, { navigateTab, showToast }) {
         </div>
         ${!hasOnboard && helpOpen ? `<div class="edu-callout edu-callout-info u-mb-12"><b>Mẹo đứng lớp nhanh:</b> Bấm <b>+1 Tổ</b> hoặc nút Sao trên thẻ để thưởng nóng; mở <b>Khen & Đổi quà</b> để gắn thẻ lý do tích cực, trừ 1 sao bấm nhầm hoặc đổi 10–20 sao nhận quà; mở <b>Sơ đồ chỗ / Gọi tên</b> để đặt luật tách cặp nói chuyện riêng.</div>` : ''}
         <div class="edu-roster-toolbar">
-          <div class="edu-search-wrap"><span class="edu-search-icon">${svgIcon('search', 16)}</span><input type="search" id="roster-search-inp" class="zaui-input edu-search-inp" aria-label="Tìm học sinh trong lớp" value="${escHtml(query)}" placeholder="Tìm tên bé, SĐT, Mã ĐD, Tổ 1–4…" /></div>
+          <div class="edu-search-wrap"><span class="edu-search-icon">${svgIcon('search', 16)}</span><input type="search" id="roster-search-inp" class="zaui-input edu-search-inp" aria-label="Tìm học sinh trong lớp" value="${escHtml(query)}" placeholder="Tên, SĐT, Mã ĐD, Tổ 1–4…" /></div>
           <div class="zaui-seg-row edu-view-toggle" role="group" aria-label="Chế độ hiển thị danh sách lớp">
             <button type="button" class="zaui-seg-pill ${viewMode === 'grid' ? 'is-active' : ''}" data-roster-view="grid" aria-pressed="${viewMode === 'grid'}">${svgIcon('grid', 14)} Lưới 4 Tổ</button>
             <button type="button" class="zaui-seg-pill ${viewMode === 'list' ? 'is-active' : ''}" data-roster-view="list" aria-pressed="${viewMode === 'list'}">${svgIcon('list', 14)} Danh sách</button>

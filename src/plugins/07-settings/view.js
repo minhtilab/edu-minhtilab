@@ -78,7 +78,7 @@ export function mount(container, { showToast, routeParams = {} }) {
             </div>
             <div class="edu-callout edu-callout-info u-mb-12">
               <div class="u-flex-between u-mb-8">
-                <b class="u-flex-wrap">${svgIcon('laptop', 16)} AI Miễn Phí Có Sẵn Trong Chrome (Chỉ dùng trên Máy Tính PC/Laptop • 0đ)</b>
+                <b class="u-inline-icon">${svgIcon('laptop', 16)} AI Miễn Phí Có Sẵn Trong Chrome (Chỉ dùng trên Máy Tính PC/Laptop • 0đ)</b>
                 <span class="edu-stat-pill is-blue">0% gửi dữ liệu lên mạng</span>
               </div>
               <div id="ca-status-text" class="u-mb-8">Đang kiểm tra AI cục bộ trên trình duyệt của cô...</div>

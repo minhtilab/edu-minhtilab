@@ -2,6 +2,7 @@
 import { probeChromeLocalAiStatus, warmupChromeLocalAi } from '../../core/chrome-local-ai.js';
 import { composeDistinctClassComments, isOppositeLevelStockComment } from '../../core/comment-composer.js';
 import { setCloudOcrOptIn } from '../../core/doc-media-ingest.js';
+import { svgIcon } from '../../core/icons.js';
 import { getActiveClass, getRosterState, migrateRosterState, mutateRoster } from '../../core/roster-db.js';
 import { clearAllWorkPhotos, purgeOrphanWorkPhotos } from '../../core/roster-photo-idb.js';
 import { isWipeConfirmed, wipeAllLocalClassData } from '../../core/local-wipe.js';
@@ -60,21 +61,17 @@ export function bindSettingsEvents(container, render, showToast) {
   const warmBtn = container.querySelector('#btn-warmup-chrome-ai');
   const progEl = container.querySelector('#ca-dl-prog');
 
+  const setWarmLabel = (lbl) => { if (warmBtn?.isConnected) warmBtn.innerHTML = `${svgIcon('sparkles', 14)} ${lbl}`; };
   const syncAiStatusDom = (st) => {
-    if (!statusEl?.isConnected) return;
-    statusEl.textContent = st.labelVi;
-    if (warmBtn) {
-      warmBtn.textContent = st.textState === 'available'
-        ? 'AI Chrome Máy Tính đã sẵn sàng (Kiểm tra lại)'
-        : 'Kích hoạt / Kiểm tra AI Chrome Máy Tính';
-    }
+    if (statusEl?.isConnected && st?.labelVi) statusEl.textContent = st.labelVi;
+    setWarmLabel(st?.textState === 'available' ? 'AI Chrome Máy Tính đã sẵn sàng (Kiểm tra lại)' : 'Kích hoạt / Kiểm tra AI Chrome Máy Tính');
   };
   probeChromeLocalAiStatus().then(syncAiStatusDom).catch(() => {});
 
   warmBtn?.addEventListener('click', async () => {
     if (warmBtn.disabled) return;
     warmBtn.disabled = true;
-    warmBtn.textContent = 'Đang kiểm tra / kích hoạt...';
+    setWarmLabel('Đang kiểm tra / kích hoạt...');
     try {
       const after = await warmupChromeLocalAi((pct) => {
         if (progEl?.isConnected) { progEl.classList.remove('u-hidden'); progEl.value = pct; }
@@ -83,12 +80,13 @@ export function bindSettingsEvents(container, render, showToast) {
       if (progEl?.isConnected) progEl.classList.add('u-hidden');
       syncAiStatusDom(after);
       showToast(!after.isDesktop
-        ? 'Tính năng AI Chrome chỉ chạy trên Máy Tính PC/Laptop (trên điện thoại đã có sẵn bộ trộn câu & OCR Offline)!'
+        ? 'AI Chrome chỉ chạy trên Máy Tính (điện thoại đã có sẵn bộ Offline)!'
         : after.textState === 'available'
-          ? 'AI Chrome Máy Tính đã sẵn sàng — Cô có thể đọc ảnh & trau chuốt lời nhận xét miễn phí 0đ!'
-          : 'Trình duyệt máy tính này chưa bật sẵn Gemini Nano (cần Chrome Máy Tính bản 138+/148+).');
+          ? 'AI Chrome Máy Tính đã sẵn sàng (miễn phí 0đ, 0% gửi mạng)!'
+          : 'Chrome Máy Tính này chưa bật Gemini Nano (cần bản 138+/148+).');
     } catch (_) {
       if (progEl?.isConnected) progEl.classList.add('u-hidden');
+      syncAiStatusDom(await probeChromeLocalAiStatus().catch(() => null));
       showToast('Không kích hoạt được AI Chrome lúc này — Hệ thống vẫn dùng bộ công cụ Offline chuẩn bình thường!');
     } finally {
       if (warmBtn?.isConnected) warmBtn.disabled = false;

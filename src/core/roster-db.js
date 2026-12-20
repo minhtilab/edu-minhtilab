@@ -1,13 +1,7 @@
-// Shared Local-First ClassRosterDB v7.4.0 (Pure School Classes + Isolated Extra-Class Store + preserveUndo Lifecycle)
+// Shared Local-First ClassRosterDB v7.4.1 (Pure School Classes + Isolated Extra-Class Store + Zero-Leak IDB Lifecycle)
 import {
-  getClassYm,
-  getEffectiveAbsentDays,
-  getMonthAbsentDates,
-  getTodayIso,
-  isAbsentOnDate,
-  migrateRosterState,
-  setEffectiveAbsentDays,
-  toggleAttendanceOnDate,
+  getClassYm, getEffectiveAbsentDays, getMonthAbsentDates, getTodayIso,
+  isAbsentOnDate, migrateRosterState, setEffectiveAbsentDays, toggleAttendanceOnDate,
 } from './attendance-store.js';
 import { clearAllWorkPhotos, clearPurgedWorkPhotoTrash, purgeOrphanWorkPhotos, restorePurgedWorkPhotos } from './roster-photo-idb.js';
 import { parseTsvRows } from './safe-dom.js';
@@ -24,14 +18,9 @@ const listeners = new Set();
 function safeReadLocal() {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return null;
-    const raw =
-      window.localStorage.getItem(STORAGE_KEY) ||
-      window.localStorage.getItem(LEGACY_V2) ||
-      window.localStorage.getItem(LEGACY_V1);
+    const raw = window.localStorage.getItem(STORAGE_KEY) || window.localStorage.getItem(LEGACY_V2) || window.localStorage.getItem(LEGACY_V1);
     return raw ? migrateRosterState(JSON.parse(raw)) : null;
-  } catch (_) {
-    return null;
-  }
+  } catch { return null; }
 }
 
 function safeWriteLocal(state) {
@@ -39,57 +28,61 @@ function safeWriteLocal(state) {
     if (wiped || typeof window === 'undefined' || !window.localStorage) return !wiped; // frozen after wipe => report NOT saved
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     return true;
-  } catch (_) {
-    return false;
-  }
+  } catch { return false; }
 }
 
 function openIdb() {
-  return new Promise((resolve, reject) => {
-    if (typeof window === 'undefined' || !window.indexedDB) return resolve(null);
-    const req = window.indexedDB.open(IDB_NAME, 1);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+  return new Promise((resolve) => {
+    try {
+      if (typeof window === 'undefined' || !window.indexedDB) { resolve(null); return; }
+      const req = window.indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE); };
+      req.onsuccess = () => {
+        const db = req.result;
+        if (db) db.onversionchange = () => { try { db.close(); } catch { /* ignore */ } };
+        resolve(db);
+      };
+      req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
+    } catch { resolve(null); }
   });
 }
 
-async function flushIndexedDbNow(state) {
-  if (wiped) return false;
-  try {
-    const db = await openIdb();
-    if (!db || wiped) return false; // re-check after await: a wipe may have landed meanwhile
-    return await new Promise((resolve) => {
-      const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.oncomplete = () => resolve(true);
-      tx.onerror = () => resolve(false);
-      tx.onabort = () => resolve(false);
-      tx.objectStore(IDB_STORE).put(JSON.parse(JSON.stringify(state)), 'current');
-    });
-  } catch (_) {
-    return false;
-  }
+async function runRosterTx(mode, body, fallback, abortIfWiped = false) {
+  if (abortIfWiped && wiped) return fallback;
+  const db = await openIdb();
+  if (!db) return fallback;
+  if (abortIfWiped && wiped) { try { db.close(); } catch { /* ignore */ } return fallback; }
+  return new Promise((resolve) => {
+    let out = fallback, settled = false;
+    const done = (val) => { if (!settled) { settled = true; try { db.close(); } catch { /* ignore */ } resolve(val); } };
+    try {
+      const tx = db.transaction(IDB_STORE, mode);
+      tx.oncomplete = () => done(out);
+      tx.onerror = () => done(fallback);
+      tx.onabort = () => done(fallback);
+      body(tx.objectStore(IDB_STORE), (v) => { out = v; });
+    } catch { done(fallback); }
+  });
 }
+
+const flushIndexedDbNow = (state) => runRosterTx('readwrite', (s, set) => {
+  s.put(JSON.parse(JSON.stringify(state)), 'current');
+  set(true);
+}, false, true);
 
 export function freezeRosterPersistence() { wiped = true; clearTimeout(idbTimer); } // shared-device wipe (core/local-wipe.js): block later writes until reload
 
 export async function initRosterDb() {
   let idbOk = false; // boot GC runs ONLY after a successful IDB read (never on a transient open/read failure)
   try {
-    if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
-      navigator.storage.persist().catch(() => {});
-    }
-    const db = await openIdb();
-    if (!db) return getRosterState();
-    const idbRecord = await new Promise((resolve) => {
-      const tx = db.transaction(IDB_STORE, 'readonly');
-      const req = tx.objectStore(IDB_STORE).get('current');
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => resolve(undefined);
-    });
+    if (typeof navigator !== 'undefined' && navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+    const idbRecord = await runRosterTx('readonly', (s, set) => {
+      const req = s.get('current');
+      req.onsuccess = () => set(req.result || null);
+      req.onerror = () => set(undefined);
+    }, undefined);
+    if (wiped) return getRosterState();
     idbOk = idbRecord !== undefined;
     if (idbRecord) {
       seededFresh = false;
@@ -99,12 +92,12 @@ export async function initRosterDb() {
         safeWriteLocal(memState);
         notify('Đã nạp sổ từ bộ nhớ máy');
       }
-    } else if (memState) {
+    } else if (idbOk && memState) {
       await flushIndexedDbNow(memState);
     }
-  } catch (_) {}
+  } catch { /* ignore */ }
   // Boot GC (permanent): fresh sample seed => wipe every stale photo (sample ids s1..s36 must never inherit an old child's photo)
-  if (idbOk) (seededFresh ? clearAllWorkPhotos({ recoverable: false }) : purgeOrphanWorkPhotos(getRosterState().classes, { recoverable: false })).catch(() => {});
+  if (idbOk && !wiped) (seededFresh ? clearAllWorkPhotos({ recoverable: false }) : purgeOrphanWorkPhotos(getRosterState().classes, { recoverable: false })).catch(() => {});
   return getRosterState();
 }
 

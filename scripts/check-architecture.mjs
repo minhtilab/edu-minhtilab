@@ -39,6 +39,16 @@ for (const file of walk(CORE_DIR)) {
   }
 }
 
+for (const file of walk(PLUGINS_DIR)) {
+  const rel = path.relative(process.cwd(), file);
+  const content = fs.readFileSync(file, 'utf8');
+  for (const m of content.matchAll(/(?:import|from)\s*\(?['"]([^'"]+)['"]\)?/g)) {
+    if ((m[1].startsWith('../') && !m[1].startsWith('../../core/')) || m[1].includes('plugins/')) {
+      errors.push(`[CROSS_PLUGIN_IMPORT] ${rel} directly imports ${m[1]}.`);
+    }
+  }
+}
+
 const pluginFolders = fs.readdirSync(PLUGINS_DIR, { withFileTypes: true }).filter((d) => d.isDirectory());
 const seenIds = new Set();
 const seenSlugs = new Set();
