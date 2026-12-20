@@ -112,7 +112,7 @@ export function openStarStudioModal({ initialStudentId = '', initialGroupNo = 0,
         <div class="zaui-form-stack">
           <div>
             <div class="zaui-label u-mb-8">1. Chọn thẻ lý do khen tích cực (Lưu vào hồ sơ bé cho Thiệp Khen tuần):</div>
-            <div class="edu-chip-row">${STAR_REASON_TAGS.map((tag) => `<button type="button" class="edu-chip ${selectedReason === tag ? 'is-active' : ''}" data-sr-reason="${escHtml(tag)}" aria-pressed="${selectedReason === tag}">${svgIcon('sparkles', 13)} ${escHtml(tag)}</button>`).join('')}</div>
+            <div class="edu-reason-grid">${STAR_REASON_TAGS.map((tag) => `<button type="button" class="edu-chip ${selectedReason === tag ? 'is-active' : ''}" data-sr-reason="${escHtml(tag)}" aria-pressed="${selectedReason === tag}">${svgIcon('sparkles', 13)} ${escHtml(tag)}</button>`).join('')}</div>
           </div>
           <div>
             <div class="u-flex-between u-mb-8">

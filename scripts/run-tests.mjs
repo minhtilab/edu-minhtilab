@@ -29,7 +29,8 @@ import { handleFeedbackRequest, handleSmartOcrRequest, scrubAccidentalPii } from
 
 for (const suite of [
   './test-weekend-v62.mjs', './test-security-v64.mjs', './test-chrome-ai-v65.mjs',
-  './test-nav-ux-v718.mjs', './test-v719.mjs', './test-v720.mjs', './test-v730.mjs', './test-v740.mjs', './test-v750.mjs',
+  './test-nav-ux-v718.mjs', './test-v719.mjs', './test-v720.mjs', './test-v730.mjs',
+  './test-v740-hardening.mjs', './test-v740.mjs', './test-v741.mjs', './test-v750.mjs', './test-v751.mjs',
 ]) await import(suite);
 
 // 1. XSS + Strict Separation Between Main School Classes (0% Tuition/Bank) & Standalone ExtraClasses

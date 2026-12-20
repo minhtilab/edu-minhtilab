@@ -142,7 +142,7 @@ try {
   const bSrc = fs.readFileSync('scripts/bundle-canvas.mjs', 'utf8');
   const coreJs = new Function('fs', 'path', 'vm', bSrc.replace(/^import .*$/gm, '').replace(/fs\.mkdirSync[\s\S]*$/, 'return coreJs;'))(fs, path, vm);
   assert.doesNotThrow(() => new vm.Script(`(() => {\n${coreJs}\n})();`), 'CWE-694: bundle-canvas coreJs must parse without duplicate identifiers');
-  assert.ok(bSrc.includes('v7.4.1'), 'bundle-canvas.mjs version stamp must match v7.4.1');
+  assert.ok(bSrc.includes('v7.5.1'), 'bundle-canvas.mjs version stamp must match v7.5.1');
 }
 
 // 6. [B6] openZaloHoldSheet in Zalo WebView mounts .edu-modal-box > .zaui-card-title with top-right [×] close button

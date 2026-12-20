@@ -1,7 +1,7 @@
-// Dedicated IndexedDB Store & Lifecycle Garbage Collector for Student Work Photos v7.5.0 (0 Bytes in localStorage, CWE-212 Purge Safe)
+// Dedicated IndexedDB Store & Lifecycle Garbage Collector for Student Work Photos v7.5.1 (0 Bytes in localStorage, CWE-212/390/404 Safe)
 // Hardening: (1) every photo IDB op runs through ONE serial queue (no put/delete/restore races);
-// (2) purged records go to a RAM-only trash bound to the CURRENT undo epoch, so "Hoàn tác" restores them,
-//     while ANY undo-snapshot change bumps the epoch and drops the trash (no cross-context / cross-child restore).
+// (2) purged records go to a RAM-only trash bound to the CURRENT undo epoch, committed only on tx.oncomplete;
+// (3) cross-tab wipe freezes writes immediately, attaches onversionchange, and never returns false-positive true.
 import { rsIsSafeId } from './roster-sanitize.js';
 
 export const PHOTO_IDB_NAME = 'EduMinhTiLabPhotosDB';
@@ -10,7 +10,12 @@ export const MAX_PHOTO_TRASH = 160;
 
 const purgeListeners = new Set();
 const purgedTrash = new Map();
-let trashEpoch = 0, trashOverflow = false, photoQueue = Promise.resolve();
+let trashEpoch = 0, trashOverflow = false, photosFrozen = false, photoQueue = Promise.resolve();
+
+export function freezeWorkPhotoPersistence() {
+  photosFrozen = true;
+  clearPurgedWorkPhotoTrash();
+}
 
 function enqueue(fn) {
   const run = photoQueue.then(fn, fn);
@@ -34,18 +39,19 @@ function notifyPhotoPurge(action) {
   }
 }
 
-function openPhotosIdb() {
+function openPhotosIdb(win = globalThis.window) {
   return new Promise((resolve) => {
     try {
-      if (typeof window === 'undefined' || !window.indexedDB) { resolve(null); return; }
-      const req = window.indexedDB.open(PHOTO_IDB_NAME, 1);
+      const w = win || (typeof window !== 'undefined' ? window : null);
+      if (!w?.indexedDB) { resolve(null); return; }
+      const req = w.indexedDB.open(PHOTO_IDB_NAME, 1);
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains(PHOTO_IDB_STORE)) db.createObjectStore(PHOTO_IDB_STORE);
       };
       req.onsuccess = () => {
         const db = req.result;
-        if (db) db.onversionchange = () => { try { db.close(); } catch {} };
+        if (db) db.onversionchange = () => { try { db.close(); } catch { /* ignore */ } };
         resolve(db);
       };
       req.onerror = () => resolve(null);
@@ -54,18 +60,27 @@ function openPhotosIdb() {
   });
 }
 
-async function runTx(mode, body, fallback) {
-  const db = await openPhotosIdb();
+async function runTx(mode, body, fallback, { abortIfFrozen = false, win } = {}) {
+  if (abortIfFrozen && photosFrozen) return fallback;
+  const db = await openPhotosIdb(win);
   if (!db) return fallback;
+  if (abortIfFrozen && photosFrozen) { try { db.close(); } catch { /* ignore */ } return fallback; }
   return new Promise((resolve) => {
-    let out = fallback;
+    let out = fallback, settled = false, onCommit = null;
+    const finish = (val, ok) => {
+      if (settled) return;
+      settled = true;
+      try { db.close(); } catch { /* ignore */ }
+      if (ok && onCommit) onCommit();
+      resolve(val);
+    };
     try {
       const tx = db.transaction(PHOTO_IDB_STORE, mode);
-      tx.oncomplete = () => { db.close(); resolve(out); };
-      tx.onerror = () => { db.close(); resolve(fallback); };
-      tx.onabort = () => { db.close(); resolve(fallback); };
-      body(tx.objectStore(PHOTO_IDB_STORE), (v) => { out = v; });
-    } catch { db.close(); resolve(fallback); }
+      tx.oncomplete = () => finish(out, true);
+      tx.onerror = () => finish(fallback, false);
+      tx.onabort = () => finish(fallback, false);
+      body(tx.objectStore(PHOTO_IDB_STORE), (v) => { out = v; }, (fn) => { onCommit = fn; });
+    } catch { finish(fallback, false); }
   });
 }
 
@@ -74,16 +89,23 @@ const listKeysRaw = () => runTx('readonly', (s, set) => {
   r.onsuccess = () => set(Array.isArray(r.result) ? r.result.map(String) : []);
 }, []);
 
-function trashThenDelete(store, keys, epoch) {
+function trashThenDelete(store, keys, epoch, armCommit) {
+  const staged = [];
   for (const k of keys) {
     if (epoch !== null) {
       const g = store.get(k);
-      g.onsuccess = () => {
-        if (!g.result || epoch !== trashEpoch) return;
-        if (purgedTrash.size < MAX_PHOTO_TRASH) purgedTrash.set(k, g.result); else trashOverflow = true;
-      };
+      g.onsuccess = () => { if (g.result) staged.push([k, g.result]); };
     }
     store.delete(k);
+  }
+  if (epoch !== null && armCommit) {
+    armCommit(() => {
+      if (photosFrozen || epoch !== trashEpoch) return;
+      for (const [k, val] of staged) {
+        if (purgedTrash.size < MAX_PHOTO_TRASH) purgedTrash.set(k, val);
+        else trashOverflow = true;
+      }
+    });
   }
 }
 
@@ -103,9 +125,10 @@ export function clearPurgedWorkPhotoTrash() { trashEpoch++; purgedTrash.clear();
 export function getPhotoTrashDebugState() { return { epoch: trashEpoch, size: purgedTrash.size, overflow: trashOverflow }; }
 
 export function restorePurgedWorkPhotos(validClasses = []) {
+  if (photosFrozen) return Promise.resolve(0);
   const epoch = trashEpoch;
   return enqueue(async () => {
-    if (epoch !== trashEpoch) return 0;
+    if (photosFrozen || epoch !== trashEpoch) return 0;
     const overflow = trashOverflow, validKeys = collectValidKeys(validClasses);
     const back = [...purgedTrash].filter(([k]) => validKeys.has(k));
     clearPurgedWorkPhotoTrash();
@@ -113,16 +136,16 @@ export function restorePurgedWorkPhotos(validClasses = []) {
     if (!back.length) return 0;
     const existing = new Set(await listKeysRaw());
     const todo = back.filter(([k]) => !existing.has(k));
-    if (!todo.length) return 0;
-    const n = await runTx('readwrite', (s, set) => { for (const [k, rec] of todo) s.put(rec, k); set(todo.length); }, 0);
+    if (!todo.length || photosFrozen) return 0;
+    const n = await runTx('readwrite', (s, set) => { for (const [k, rec] of todo) s.put(rec, k); set(todo.length); }, 0, { abortIfFrozen: true });
     if (n) notifyPhotoPurge({ type: 'restored', keys: todo.map(([k]) => k) });
     return n;
   });
 }
 
 export function idbPutWorkPhoto(key, record) {
-  if (!key) return Promise.resolve(false);
-  return enqueue(() => runTx('readwrite', (s, set) => { s.put(record, key); set(true); }, false));
+  if (!key || photosFrozen) return Promise.resolve(false);
+  return enqueue(() => (photosFrozen ? false : runTx('readwrite', (s, set) => { s.put(record, key); set(true); }, false, { abortIfFrozen: true })));
 }
 
 export function idbGetWorkPhoto(key) {
@@ -133,13 +156,13 @@ export function idbGetWorkPhoto(key) {
 export function idbDeleteWorkPhoto(key, { recoverable = true } = {}) {
   if (!key) return Promise.resolve(false);
   const epoch = recoverable ? trashEpoch : null;
-  return enqueue(() => runTx('readwrite', (s, set) => { trashThenDelete(s, [key], epoch); set(true); }, false));
+  return enqueue(() => runTx('readwrite', (s, set, arm) => { trashThenDelete(s, [key], epoch, arm); set(true); }, false));
 }
 
 export function idbListWorkPhotoKeys() { return enqueue(listKeysRaw); }
 
-export function idbCountWorkPhotosStrict() {
-  return enqueue(() => runTx('readonly', (s, set) => { const r = s.count(); r.onsuccess = () => set(r.result); }, -1));
+export function idbCountWorkPhotosStrict(win) {
+  return enqueue(() => runTx('readonly', (s, set) => { const r = s.count(); r.onsuccess = () => set(r.result); }, -1, { win }));
 }
 
 export function deleteWorkPhotoById(classId, studentId, { recoverable = true } = {}) {
@@ -149,21 +172,21 @@ export function deleteWorkPhotoById(classId, studentId, { recoverable = true } =
   return idbDeleteWorkPhoto(key, { recoverable });
 }
 
-export function clearAllWorkPhotos({ recoverable = true } = {}) {
+export function clearAllWorkPhotos({ recoverable = true, win } = {}) {
   notifyPhotoPurge({ type: 'all' });
   const epoch = recoverable ? trashEpoch : null;
-  return enqueue(() => runTx('readwrite', (s, set) => {
+  return enqueue(() => runTx('readwrite', (s, set, arm) => {
     const kr = s.getAllKeys();
-    kr.onsuccess = () => trashThenDelete(s, (kr.result || []).map(String), epoch);
-    set(true);
-  }, false));
+    kr.onsuccess = () => { trashThenDelete(s, (kr.result || []).map(String), epoch, arm); set(true); };
+    kr.onerror = () => set(false);
+  }, false, { win }));
 }
 
 function purgeStaleKeys(pickStale, epoch) {
   return enqueue(async () => {
     const stale = (await listKeysRaw()).filter(pickStale);
     if (!stale.length) return 0;
-    return runTx('readwrite', (s, set) => { trashThenDelete(s, stale, epoch); set(stale.length); }, 0);
+    return runTx('readwrite', (s, set, arm) => { trashThenDelete(s, stale, epoch, arm); set(stale.length); }, 0);
   });
 }
 

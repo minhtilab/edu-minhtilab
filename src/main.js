@@ -81,7 +81,7 @@ function renderUndoBanner() {
   renderedUndoId = undoId;
   clearTimeout(toastTimer);
   document.getElementById('edu-toast')?.classList.add('u-hidden');
-  host.innerHTML = `<div class="edu-undo-bar" role="status" aria-live="polite"><span id="edu-undo-msg">${escHtml(undoMsg)}</span><div class="u-flex-wrap"><button type="button" class="zaui-btn zaui-btn-sm" id="btn-do-undo">${svgIcon('undo', 14)} Hoàn tác</button><button type="button" class="zaui-btn zaui-btn-sm zaui-btn-icon" id="btn-hide-undo" aria-label="Đóng thông báo hoàn tác">${svgIcon('close', 15)}</button></div></div>`;
+  host.innerHTML = `<div class="edu-undo-bar" role="status" aria-live="polite"><span id="edu-undo-msg">${escHtml(undoMsg)}</span><div class="edu-undo-actions"><button type="button" class="zaui-btn zaui-btn-sm" id="btn-do-undo">${svgIcon('undo', 14)} Hoàn tác</button><button type="button" class="zaui-btn zaui-btn-sm zaui-btn-icon" id="btn-hide-undo" aria-label="Đóng thông báo hoàn tác">${svgIcon('close', 15)}</button></div></div>`;
   scheduleUndoAutoHide();
   host.querySelector('#btn-do-undo').addEventListener('click', () => {
     if (performUndo()) { renderUndoBanner(); showToast('Đã hoàn tác thao tác vừa rồi!'); renderShell(); }

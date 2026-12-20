@@ -1,34 +1,51 @@
-// Shared-Device Full Local Wipe v7.5.0 (CWE-212): Pre-Freeze Storage Pulse + BroadcastChannel + Verified Zero-Record IDB Purge
+// Shared-Device Full Local Wipe v7.5.1 (CWE-212/404): immediate BroadcastChannel + quota-safe storage freeze before IDB wipe, verified 0% leftover
 import { freezeRosterPersistence } from './roster-db.js';
-import { clearAllWorkPhotos, idbCountWorkPhotosStrict } from './roster-photo-idb.js';
+import { clearAllWorkPhotos, freezeWorkPhotoPersistence, idbCountWorkPhotosStrict } from './roster-photo-idb.js';
 
 export const WIPE_CONFIRM_WORD = 'XOA';
 export const WIPE_PULSE_KEY = 'edu_minhtilab_wipe_pulse';
+export const WIPE_SIGNAL_KEY = WIPE_PULSE_KEY;
 const WIPE_CHANNEL = 'edu-minhtilab-wipe';
+const ROSTER_KEYS = ['edu_minhtilab_roster_v3', 'edu_minhtilab_roster_v2', 'edu_minhtilab_roster_v1'];
 const wipingWins = new WeakSet();
+
+function freezeAllLocalPersistence() {
+  freezeRosterPersistence();
+  freezeWorkPhotoPersistence();
+}
 
 export function listenForCrossTabWipe(win = globalThis.window) {
   if (!win?.addEventListener) return;
-  let reloaded = false, safetyTimer = null;
-  const triggerReload = (delayMs) => {
-    if (reloaded) return;
-    reloaded = true;
+  let armed = false, safetyTimer = null;
+  const reloadOnce = (delayMs) => {
+    if (armed) return;
+    armed = true;
     clearTimeout(safetyTimer);
     setTimeout(() => win.location.reload(), delayMs);
   };
   const armFreeze = () => {
-    freezeRosterPersistence();
-    if (!reloaded && !safetyTimer) safetyTimer = setTimeout(() => triggerReload(0), 20000);
+    freezeAllLocalPersistence();
+    if (!armed && !safetyTimer) safetyTimer = setTimeout(() => reloadOnce(0), 20000);
   };
   win.addEventListener('storage', (e) => {
     if (wipingWins.has(win)) return;
-    if (e.key === WIPE_PULSE_KEY) armFreeze();
-    else if (e.key === null) { freezeRosterPersistence(); triggerReload(150); }
+    if ((e.key === WIPE_PULSE_KEY && e.newValue !== null) || (ROSTER_KEYS.includes(e.key) && e.newValue === null)) {
+      armFreeze();
+    } else if (e.key === null || (e.key === WIPE_PULSE_KEY && e.newValue === null)) {
+      freezeAllLocalPersistence();
+      reloadOnce(150);
+    }
   });
   try {
-    const bc = new win.BroadcastChannel(WIPE_CHANNEL);
-    bc.onmessage = (m) => { if (m.data === 'wipe' && !wipingWins.has(win)) armFreeze(); };
-  } catch { /* legacy Safari/WebKit: storage WIPE_PULSE_KEY freezes immediately before IDB deletes */ }
+    if (typeof win.BroadcastChannel === 'function') {
+      const bc = new win.BroadcastChannel(WIPE_CHANNEL);
+      bc.onmessage = (m) => {
+        if (wipingWins.has(win)) return;
+        if (m.data === 'wipe') armFreeze();
+        else if (m.data === 'wipe-done') { freezeAllLocalPersistence(); reloadOnce(150); }
+      };
+    }
+  } catch { /* legacy WebKit/WebView: storage WIPE_PULSE_KEY above already froze immediately */ }
 }
 
 export function isWipeConfirmed(raw = '') {
@@ -42,35 +59,59 @@ function deleteRosterRecord(win) {
       q.onupgradeneeded = () => { if (!q.result.objectStoreNames.contains('roster_state')) q.result.createObjectStore('roster_state'); };
       q.onsuccess = () => {
         const db = q.result;
-        db.onversionchange = () => { try { db.close(); } catch {} };
+        if (db) db.onversionchange = () => { try { db.close(); } catch { /* ignore */ } };
+        let settled = false;
+        const done = (ok) => { if (!settled) { settled = true; try { db.close(); } catch { /* ignore */ } resolve(ok); } };
         try {
           const tx = db.transaction('roster_state', 'readwrite');
-          tx.oncomplete = () => { db.close(); resolve(true); };
-          tx.onerror = () => { db.close(); resolve(false); };
-          tx.onabort = () => { db.close(); resolve(false); };
+          tx.oncomplete = () => done(true);
+          tx.onerror = () => done(false);
+          tx.onabort = () => done(false);
           tx.objectStore('roster_state').delete('current');
-        } catch { db.close(); resolve(false); }
+        } catch { done(false); }
       };
       q.onerror = () => resolve(false);
+      q.onblocked = () => resolve(false);
     } catch { resolve(false); }
   });
+}
+
+function emitImmediateStorageFreezeSignal(ls) {
+  if (!ls) return;
+  const ts = String(Date.now());
+  for (const rk of ROSTER_KEYS) ls.removeItem?.(rk);
+  try { ls.setItem?.(WIPE_PULSE_KEY, ts); }
+  catch {
+    for (let i = (ls.length || 0) - 1; i >= 0; i--) {
+      const k = ls.key?.(i);
+      if (k && k !== WIPE_PULSE_KEY) ls.removeItem?.(k);
+    }
+    ls.setItem?.(WIPE_PULSE_KEY, ts);
+  }
 }
 
 export async function wipeAllLocalClassData(win = globalThis.window) {
   if (!win || typeof win !== 'object') return false;
   wipingWins.add(win);
-  freezeRosterPersistence();
-  try { win.localStorage?.setItem(WIPE_PULSE_KEY, String(Date.now())); } catch { /* private mode */ }
-  try { const bc = new win.BroadcastChannel(WIPE_CHANNEL); bc.postMessage('wipe'); bc.close(); } catch { /* no BroadcastChannel */ }
+  freezeAllLocalPersistence();
+  try { if (typeof win.BroadcastChannel === 'function') { const bc = new win.BroadcastChannel(WIPE_CHANNEL); bc.postMessage('wipe'); bc.close(); } } catch { /* no BroadcastChannel */ }
+  try { emitImmediateStorageFreezeSignal(win.localStorage); } catch { /* private mode */ }
   await new Promise((r) => setTimeout(r, 120));
-  await clearAllWorkPhotos({ recoverable: false }).catch(() => {});
+  const photosCleared = win.indexedDB ? await clearAllWorkPhotos({ recoverable: false, win }).catch(() => false) : true;
   const rosterGone = win.indexedDB ? await deleteRosterRecord(win) : true;
-  try { win.localStorage?.clear(); } catch { /* private mode */ }
-  try { win.sessionStorage?.clear(); } catch { /* private mode */ }
-  try { await win.navigator?.clipboard?.writeText?.(''); } catch { /* best-effort OS clipboard scrub */ }
-  const photosLeft = win.indexedDB ? await idbCountWorkPhotosStrict().catch(() => -1) : 0;
-  let lsClean = false;
-  try { lsClean = !win.localStorage || (!win.localStorage.getItem('edu_minhtilab_roster_v3') && !win.localStorage.getItem(WIPE_PULSE_KEY)); } catch { lsClean = false; }
   const rosterGoneFinal = win.indexedDB ? await deleteRosterRecord(win) : true;
-  return Boolean(rosterGone && rosterGoneFinal && lsClean && photosLeft === 0);
+  const photosLeft = win.indexedDB ? await idbCountWorkPhotosStrict(win).catch(() => -1) : 0;
+  try {
+    const clipP = win.navigator?.clipboard?.writeText?.('');
+    if (clipP && typeof clipP.then === 'function') {
+      let timer = null;
+      await Promise.race([clipP.catch(() => {}), new Promise((r) => { timer = setTimeout(r, 150); })]).finally(() => clearTimeout(timer));
+    }
+  } catch { /* best-effort OS clipboard scrub */ }
+  try { win.localStorage?.clear?.(); win.localStorage?.removeItem?.(WIPE_PULSE_KEY); } catch { /* private mode */ }
+  try { win.sessionStorage?.clear?.(); } catch { /* private mode */ }
+  let lsClean = false;
+  try { lsClean = !win.localStorage || (!ROSTER_KEYS.some((k) => win.localStorage.getItem(k)) && !win.localStorage.getItem(WIPE_PULSE_KEY)); } catch { lsClean = false; }
+  try { if (typeof win.BroadcastChannel === 'function') { const bc = new win.BroadcastChannel(WIPE_CHANNEL); bc.postMessage('wipe-done'); bc.close(); } } catch { /* no BroadcastChannel */ }
+  return Boolean(photosCleared && rosterGone && rosterGoneFinal && lsClean && photosLeft === 0);
 }

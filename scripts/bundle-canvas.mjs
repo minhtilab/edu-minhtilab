@@ -1,6 +1,7 @@
-// Bundles modular edu-minhtilab v7.5.0 source + 4 inline base64 Kawaii Chibi WebP atlases into a single Canvas HTML
+// Bundles modular edu-minhtilab v7.5.1 source + 4 inline base64 Kawaii Chibi WebP atlases into a single Canvas HTML
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 
 const OUT_PATH = path.resolve('../artifacts/file_generation/ttl=63d/output/edu_minhtilab_studio.html');
 
@@ -92,7 +93,7 @@ const html = `<!doctype html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Sổ Cô Giáo v7.5.0 — Brightwheel Studio & Kawaii Chibi Khăn Quàng Đỏ (edu.minhtilab.com)</title>
+    <title>Sổ Cô Giáo v7.5.1 — Brightwheel Studio & Kawaii Chibi Khăn Quàng Đỏ (edu.minhtilab.com)</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Mali:wght@700&display=swap" />
     <style>
 ${cssAll}
@@ -110,6 +111,7 @@ ${coreJs}
 </html>
 `;
 
+new vm.Script(`(() => {\n${coreJs}\n})();`);
 fs.mkdirSync(path.dirname(OUT_PATH), { recursive: true });
 fs.writeFileSync(OUT_PATH, html, 'utf8');
-console.log(`BUNDLED CANVAS PREVIEW v7.5.0: ${OUT_PATH} (${html.length} bytes)`);
+console.log(`BUNDLED CANVAS PREVIEW v7.5.1: ${OUT_PATH} (${html.length} bytes)`);

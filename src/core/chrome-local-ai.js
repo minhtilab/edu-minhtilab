@@ -156,6 +156,7 @@ export async function polishTeacherCommentViaChromeAi({ level, grade = 2, subMod
     const createP = api.create({ initialPrompts: [{ role: 'system', content: sysPrompt }], signal: ac.signal, ...caMonitorOpts(onProgress) });
     createP.then((s) => { if (ac.signal.aborted) try { s?.destroy?.(); } catch (_) {} }, () => {});
     session = await caWithTimeout(createP, st.textState === 'available' ? 12_000 : 120_000, () => ac.abort());
+    if (externalSignal?.aborted || ac.signal.aborted) return { ok: false, reason: 'ABORTED' };
     const userMsg = `Tên gọi của bé: ${firstToken}. Mức đánh giá: ${tierName}.\n<nhap>Phẩm chất: ${cleanComp}. Câu nháp: ${cleanDraft}</nhap>\nHãy trau chuốt thành lời nhận xét Tiếng Việt tự nhiên, khích lệ.`;
     const raw = await caWithTimeout(session.prompt(userMsg, { responseConstraint: CA_COMMENT_SCHEMA, signal: ac.signal }), 15_000, () => ac.abort());
     const txt = sanitizeAiPlainText(caParseJsonLoose(raw)?.comment || '', 280).replace(/^(?:nhận xét|lời khen)\s*[:\-]\s*/iu, '');
@@ -172,6 +173,7 @@ export async function polishTeacherCommentViaChromeAi({ level, grade = 2, subMod
 export async function polishHomeworkLinesViaChromeAi(rawLines = [], onProgress, externalSignal) {
   if (externalSignal?.aborted) return { ok: false, reason: 'ABORTED' };
   const st = await probeChromeLocalAiStatus();
+  if (externalSignal?.aborted) return { ok: false, reason: 'ABORTED' };
   if (!st.isDesktop || st.textState === 'unavailable') return { ok: false, reason: st.isDesktop ? 'UNSUPPORTED_CHROME' : 'NOT_DESKTOP' };
   const cleanIn = rawLines.slice(0, 8).map((l) => sanitizeAiPlainText(l, 220)).filter(Boolean);
   if (!cleanIn.length) return { ok: false, reason: 'EMPTY' };
@@ -183,12 +185,13 @@ export async function polishHomeworkLinesViaChromeAi(rawLines = [], onProgress, 
     const createP = api.create({ initialPrompts: [{ role: 'system', content: sys }], signal: ac.signal, ...caMonitorOpts(onProgress) });
     createP.then((s) => { if (ac.signal.aborted) try { s?.destroy?.(); } catch (_) {} }, () => {});
     session = await caWithTimeout(createP, st.textState === 'available' ? 12_000 : 120_000, () => ac.abort());
+    if (externalSignal?.aborted || ac.signal.aborted) return { ok: false, reason: 'ABORTED' };
     const raw = await caWithTimeout(session.prompt(`<nhap>\n${cleanIn.map((l, i) => `${i + 1}. ${l}`).join('\n')}\n</nhap>`, { responseConstraint: CA_HOMEWORK_SCHEMA, signal: ac.signal }), 15_000, () => ac.abort());
     const parsed = caParseJsonLoose(raw);
     const out = (Array.isArray(parsed?.lines) ? parsed.lines : [])
       .slice(0, 8).map((l) => sanitizeAiPlainText(String(l).replace(/^\d+[.)\-]\s*/, ''), 240))
       .filter((l) => l.length >= 4 && CA_VI_DIACRITIC_RE.test(l) && !CA_EN_DRIFT_RE.test(l) && !CA_FORBIDDEN_OUT_RE.test(l));
     return out.length ? { ok: true, lines: out } : { ok: false, reason: 'QUALITY_GUARD' };
-  } catch (_) { return { ok: false, reason: externalSignal?.aborted ? 'ABORTED' : 'AI_ERROR' }; }
+  } catch (err) { return { ok: false, reason: externalSignal?.aborted ? 'ABORTED' : (err?.message || 'AI_ERROR') }; }
   finally { externalSignal?.removeEventListener?.('abort', onExtAbort); try { session?.destroy?.(); } catch (_) {} }
 }

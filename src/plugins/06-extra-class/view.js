@@ -98,7 +98,7 @@ export function mount(container, { showToast }) {
           </div>
         </section>
 
-        <section class="zaui-card">
+        <section class="zaui-card edu-sticky-pane">
           <div class="zaui-card-title">
             <span class="u-tabular">#${String(selectedIdx + 1).padStart(2, '0')} ${escHtml(activeSt.name)}</span>
             <span class="u-text-accent u-tabular">${activeSt.parentZalo ? `Zalo: ${escHtml(activeSt.parentZalo)}` : `HS ${selectedIdx + 1}/${ext.students.length}`}</span>

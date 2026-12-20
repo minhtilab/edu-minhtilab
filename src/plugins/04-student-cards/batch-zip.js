@@ -73,8 +73,10 @@ export async function buildClassCardsZipBytes({
       const st = students[i];
       if (onProgress) onProgress(i + 1, students.length, st.name);
       const photoInset = subMode !== 'medicine' && getPhotoFn ? await getPhotoFn(cls.id, st.id) : null;
+      if (signal?.aborted) return { aborted: true, zipBytes: null, fileCount: i, archiveName: '' };
       renderCardFn(workCanvas, buildStudentCardSpec(cls, st, i, { subMode, bwPrint, includeScores, includeStarReasons, photoInset }));
       const pngU8 = await toPngBytesFn(workCanvas);
+      if (signal?.aborted) return { aborted: true, zipBytes: null, fileCount: i, archiveName: '' };
       if (!pngU8 || pngU8.byteLength === 0) throw new Error('PNG_ENCODE_EMPTY');
       entries.set(buildSafeStudentZipEntryName(i, st.name, usedNames), pngU8);
       await yieldFn();
@@ -162,8 +164,7 @@ export function bindBatchZipToolbarEvents(container, { zipController, getOptions
     } catch {
       if (!signal.aborted && container.isConnected) showToast('Không thể đóng gói ZIP lúc này — Cô thử lại nhé!');
     } finally {
-      zipController.finish(signal);
-      if (container.isConnected) render();
+      if (zipController.finish(signal) && container.isConnected) render();
     }
   });
 }

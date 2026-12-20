@@ -91,6 +91,7 @@ export async function initRosterDb() {
       req.onsuccess = () => { val = req.result || null; };
     });
     idbOk = idbRecord !== undefined;
+    if (wiped) return getRosterState();
     if (idbRecord) {
       seededFresh = false;
       const migrated = migrateRosterState(idbRecord);
@@ -103,7 +104,7 @@ export async function initRosterDb() {
       await flushIndexedDbNow(memState);
     }
   } catch (_) { closeDbQuietly(db); }
-  if (idbOk) (seededFresh ? clearAllWorkPhotos({ recoverable: false }) : purgeOrphanWorkPhotos(getRosterState().classes, { recoverable: false })).catch(() => {});
+  if (idbOk && !wiped) (seededFresh ? clearAllWorkPhotos({ recoverable: false }) : purgeOrphanWorkPhotos(getRosterState().classes, { recoverable: false })).catch(() => {});
   return getRosterState();
 }
 

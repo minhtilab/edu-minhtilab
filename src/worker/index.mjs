@@ -3,6 +3,7 @@ const RATE_BUCKET = new Map();
 const MAX_RATE_KEYS = 10_000;
 const WINDOW_MS = 10 * 60 * 1000;
 const WORKER_SEC_HEADERS = {
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',

@@ -48,7 +48,7 @@ export function openSmartImportModal({ initialParsed = null, isDemoCsdl = false,
       <div class="edu-modal-box edu-staging-sheet">
         <div class="zaui-card-title">
           <span>${svgIcon('upload', 18)} Nạp Dữ Liệu Đa Định Dạng Vào ${escHtml(cls.className)}</span>
-          <button type="button" class="zaui-btn zaui-btn-sm" id="sm-close">Đóng</button>
+          <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-icon" id="sm-close" aria-label="Đóng cửa sổ nạp dữ liệu">${svgIcon('close', 16)}</button>
         </div>
         <div class="edu-dropzone">
           <div class="edu-st-name u-mb-8">Thả file Excel (.xlsx/.xls), Word (.docx), PDF hoặc Ảnh chụp danh sách lớp</div>
@@ -111,11 +111,7 @@ export function openSmartImportModal({ initialParsed = null, isDemoCsdl = false,
       <div class="edu-modal-box edu-staging-sheet">
         <div class="zaui-card-title">
           <div><div>Bảng Nháp Để Cô Duyệt & Sửa Trước Khi Lưu (${escHtml(cls.className)})</div><div class="edu-st-meta">${autoReplaceSample ? 'Đang ở sổ mẫu: Bấm nút xanh bên dưới để tự động thay sạch danh sách mẫu bằng lớp thật của cô!' : 'Xanh lá: Gộp an toàn (giữ nguyên Sao & Ghi chú riêng) • Vàng: Cần cô liếc mắt kiểm tra'}</div></div>
-          <div class="u-flex-wrap">
-            ${parsedDoc.sheets?.length > 1 ? `<select id="sm-sheet-sel" class="zaui-select u-w-auto" aria-label="Chọn trang bảng tính">${parsedDoc.sheets.map((s, idx) => `<option value="${idx}" ${idx === (parsedDoc.activeSheetIdx || 0) ? 'selected' : ''}>Sheet: ${escHtml(s.name)}</option>`).join('')}</select>` : ''}
-            <button type="button" class="zaui-btn zaui-btn-sm" id="sm-back-src">${svgIcon('arrowLeft', 14)} Chọn file khác</button>
-            <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-icon" id="sm-close" aria-label="Đóng cửa sổ nạp dữ liệu">${svgIcon('close', 16)}</button>
-          </div>
+          <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-icon" id="sm-close" aria-label="Đóng cửa sổ nạp dữ liệu">${svgIcon('close', 16)}</button>
         </div>
         ${safePreview ? `<div class="edu-callout edu-callout-dark u-mb-12"><div class="u-flex-between u-mb-8"><span>${svgIcon('image', 15)} Ảnh gốc đối chiếu (${escHtml(parsedDoc.filename || 'Ảnh chụp')}${ocrTag})</span><button type="button" class="zaui-btn zaui-btn-sm" id="sm-zoom-btn">${zoomImg ? 'Thu gọn ảnh' : 'Phóng to ảnh'}</button></div><div style="max-height:${zoomImg ? '300px' : '125px'};overflow:auto;"><img src="${escHtml(safePreview)}" alt="Ảnh gốc đối chiếu" class="u-canvas-fluid" /></div></div>` : ''}
         <div class="u-flex-between u-mb-8">
@@ -126,6 +122,8 @@ export function openSmartImportModal({ initialParsed = null, isDemoCsdl = false,
             <button type="button" class="zaui-seg-pill ${filterMode === 'new' ? 'is-active' : ''}" data-smf="new"></button>
           </div>
           <div class="u-flex-wrap">
+            ${parsedDoc.sheets?.length > 1 ? `<select id="sm-sheet-sel" class="zaui-select u-w-auto" aria-label="Chọn trang bảng tính">${parsedDoc.sheets.map((s, idx) => `<option value="${idx}" ${idx === (parsedDoc.activeSheetIdx || 0) ? 'selected' : ''}>Sheet: ${escHtml(s.name)}</option>`).join('')}</select>` : ''}
+            <button type="button" class="zaui-btn zaui-btn-sm" id="sm-back-src">${svgIcon('arrowLeft', 14)} Chọn file khác</button>
             ${hasRounding ? `<button type="button" class="zaui-btn zaui-btn-sm zaui-btn-amber" id="sm-round-all">${svgIcon('sparkles', 14)} Làm tròn điểm lẻ chuẩn TT27</button>` : ''}
             <button type="button" class="zaui-btn zaui-btn-sm" id="sm-add-row">${svgIcon('plus', 14)} Thêm dòng</button>
           </div>

@@ -40,7 +40,7 @@ function renderStarReasonsBoxHtml(st, includeStarReasons) {
         <label class="u-flex-wrap"><input type="checkbox" id="st-inc-reasons-chk" ${includeStarReasons ? 'checked' : ''} /> <strong>Tự ghép Điểm sáng Sao tuần lên thiệp</strong></label>
         ${activeReasons.length ? `<button type="button" class="zaui-btn zaui-btn-sm" id="st-clear-stu-reasons">${svgIcon('refresh', 13)} Xóa lý do bé này</button>` : ''}
       </div>
-      <div class="edu-chip-row" role="group" aria-label="Điểm sáng khen sao trong tuần">
+      <div class="edu-reason-grid" role="group" aria-label="Điểm sáng khen sao trong tuần">
         ${QUICK_STAR_TAGS.map((tag) => {
           const on = activeReasons.includes(tag);
           return `<button type="button" class="edu-chip ${on ? 'is-active' : ''}" data-toggle-reason="${escHtml(tag)}" aria-pressed="${on}">${on ? svgIcon('check', 12) : '+'} ${escHtml(tag)}</button>`;

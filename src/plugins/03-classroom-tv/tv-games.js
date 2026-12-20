@@ -24,14 +24,14 @@ export const BOARD_DIRECTION_TEMPLATES = [
 
 export function renderTvTopChromeHtml({ tvMode, presentCount, totalCount, soundMuted, teams }) {
   return `<section class="zaui-card" data-webmcp-tool="run_classroom_tv_interactive_tools">
-    <div class="u-flex-between u-mb-12">
-      <div class="zaui-seg-row">
+    <div class="u-flex-between edu-tv-top-bar u-mb-12">
+      <div class="zaui-seg-row edu-tv-mode-nav">
         <button type="button" class="zaui-seg-pill ${tvMode === 'duck' ? 'is-active' : ''}" data-tvm="duck">${svgIcon('shuffle', 15)} Đua Vịt Gọi Tên (${presentCount} bé)</button>
         <button type="button" class="zaui-seg-pill ${tvMode === 'gift' ? 'is-active' : ''}" data-tvm="gift">${svgIcon('gift', 15)} Hộp Quà Bí Mật (6 ô)</button>
         <button type="button" class="zaui-seg-pill ${tvMode === 'signal' ? 'is-active' : ''}" data-tvm="signal">${svgIcon('clock', 15)} Đèn Trật Tự & Đồng Hồ TV</button>
         <button type="button" class="zaui-seg-pill ${tvMode === 'stars' ? 'is-active' : ''}" data-tvm="stars">${svgIcon('star', 15)} Bảng Sao 4 Tổ (${totalCount} bé)</button>
       </div>
-      <div class="u-flex-wrap">
+      <div class="edu-tv-top-actions">
         <button type="button" class="zaui-btn zaui-btn-sm" id="tv-mute-btn">${svgIcon(soundMuted ? 'mute' : 'volume', 15)} ${soundMuted ? 'Đang tắt tiếng' : 'Chuông vui'}</button>
         <button type="button" class="zaui-btn zaui-btn-sm" id="tv-fs-btn">${svgIcon('maximize', 15)} Toàn màn hình TV</button>
       </div>

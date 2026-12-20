@@ -1,4 +1,5 @@
 // Roster Schema Sanitizer v7.5.0: Null-Prototype Maps, Safe ID Allowlist, Red-Scarf & Checklist Themes, Star Reasons & TV Directions
+import { MN_DEFAULT_COMMENTS } from './comment-composer.js';
 import { normalizeExcelDob, sanitizeStudentV5Fields } from './grade2-tt27.js';
 import { normNfc } from './safe-dom.js';
 import { CUBBY_AVATARS, pickNonDuplicateComment } from './seed-data.js';
@@ -8,12 +9,6 @@ const RS_PROTO_KEYS = new Set(Object.getOwnPropertyNames(Object.prototype));
 export const RS_MAX_CLASSES = 20;
 export const RS_MAX_STUDENTS = 120;
 const RS_MAX_MONTHS = 48;
-const MN_DEFAULT_COMMENTS = [
-  'Con đến lớp vui vẻ, ăn hết suất ngon miệng và ngủ trưa sâu giấc. Cô tặng con Hoa Bé Ngoan tuần này nhé!',
-  'Con ngoan ngoãn, biết khoanh tay chào cô lễ phép và hòa đồng chơi vui cùng các bạn!',
-  'Con tự xúc ăn gọn gàng, biết cất đồ chơi đúng nơi quy định và vận động ngoài trời rất khỏe!',
-  'Con mạnh dạn múa hát, thích nghe cô kể chuyện và nề nếp sinh hoạt ở lớp rất đáng khen!',
-];
 
 export function rsIsSafeId(val) {
   return typeof val === 'string' && RS_SAFE_ID_RE.test(val) && !RS_PROTO_KEYS.has(val);

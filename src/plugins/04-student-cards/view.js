@@ -33,7 +33,7 @@ export function mount(container, { showToast, routeParams = {} }) {
     start: (total, name) => { const ac = new AbortController(); activeZipAbort = ac; zipState = { done: 1, total, name }; return ac.signal; },
     setProgress: (done, total, name, sig) => { if (!sig?.aborted && (!sig || activeZipAbort?.signal === sig)) zipState = { done, total, name }; },
     abort: () => { activeZipAbort?.abort(); activeZipAbort = null; zipState = null; },
-    finish: (sig) => { if (activeZipAbort?.signal === sig) { activeZipAbort = null; zipState = null; } },
+    finish: (sig) => { if (activeZipAbort?.signal !== sig) return false; activeZipAbort = null; zipState = null; return true; },
   };
 
   async function ingestPhotoForActive(file) {
@@ -42,7 +42,7 @@ export function mount(container, { showToast, routeParams = {} }) {
     try {
       await attachStudentWorkPhoto(cls.id, st.id, file);
       if (!getActiveClass().students.some((s) => s.id === st.id)) await removeStudentWorkPhoto(cls.id, st.id);
-      if (container.isConnected) { render(); showToast(`Đã đính ảnh bài làm của ${st.name} (lưu tại máy, 0% gửi mạng)!`); }
+      if (container.isConnected) { render(); showToast(`Đã đính ảnh bài của ${st.name} (lưu tại máy)!`); }
     } catch (err) {
       if (!container.isConnected) return;
       const code = String(err?.message || '');
@@ -94,7 +94,7 @@ export function mount(container, { showToast, routeParams = {} }) {
       ${renderCardsTopToolbarHtml({ cls, subMode, isMed, includeScores, bwPrint, zipState })}
       <div class="bw-workspace-split">
         ${renderCardsStudentListPaneHtml({ cls, selectedIdx, copiedIds, subMode, isMed, hasPhotoFn: hasStudentWorkPhoto })}
-        <section class="zaui-card">
+        <section class="zaui-card edu-sticky-pane">
           <div class="zaui-card-title">
             <span class="u-tabular">#${String(selectedIdx + 1).padStart(2, '0')} ${escHtml(activeStudent.name)}</span>
             <span class="u-text-accent u-tabular">${activeStudent.parentZalo ? `Zalo: ${escHtml(activeStudent.parentZalo)}` : `Bé ${selectedIdx + 1}/${cls.students.length}`}</span>

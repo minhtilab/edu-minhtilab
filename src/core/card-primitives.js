@@ -1,5 +1,6 @@
 // Canvas 2D Primitives v7.4.0: Pooled Offscreen HD Canvas, Pending-Copy Guard, Zero-Alloc Mipmap & Safari Share Helper
 import { waitForCanvasChibiReady } from './chibi-assets.js';
+import { svgIcon } from './icons.js';
 import { escHtml, isZaloWebView, wireDialogModal } from './safe-dom.js';
 
 let scratchMeasureCtx = null, mipStepA = null, mipStepB = null;
@@ -158,7 +159,7 @@ function openZaloHoldSheet(blob, filename) {
   if (typeof document === 'undefined') return;
   const url = URL.createObjectURL(blob), wrap = document.createElement('div');
   wrap.className = 'edu-modal-backdrop';
-  wrap.innerHTML = `<div class="edu-modal-box u-text-center"><div class="u-sheet-title">Nhấn giữ vào ảnh 1 giây để Lưu / Gửi Zalo</div><div class="u-text-muted u-mb-12">(${escHtml(filename)})</div><img src="${url}" alt="${escHtml(filename)}" class="u-sheet-img" /><div class="u-mt-12"><button type="button" class="zaui-btn zaui-btn-primary" data-close-sheet="1">Đóng</button></div></div>`;
+  wrap.innerHTML = `<div class="edu-modal-box"><div class="zaui-card-title"><span>Nhấn giữ vào ảnh 1 giây để Lưu / Gửi Zalo</span><button type="button" class="zaui-btn zaui-btn-sm zaui-btn-icon" data-close-sheet="1" aria-label="Đóng">${svgIcon('close', 16)}</button></div><div class="u-text-center"><div class="u-text-muted u-mb-12">(${escHtml(filename)})</div><img src="${url}" alt="${escHtml(filename)}" class="u-sheet-img" /><div class="u-mt-12"><button type="button" class="zaui-btn zaui-btn-primary" data-close-sheet="1">Đóng</button></div></div></div>`;
   const close = wireDialogModal(wrap, () => URL.revokeObjectURL(url));
   wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-close-sheet]')) close(); });
   document.body.appendChild(wrap);
@@ -176,11 +177,11 @@ export async function copyOrShareCard(canvas, filename, mode = 'auto') {
   if ((mode === 'copy' || mode === 'auto') && navigator.clipboard && window.ClipboardItem && !isZaloWebView()) {
     try {
       await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blobPromise })]);
-      return 'Đã sao chép ảnh nét cao! Cô sang Zalo bấm Ctrl + V (hoặc Dán) để gửi ngay.';
+      return 'Đã sao chép ảnh nét cao — Cô sang Zalo dán gửi ngay!';
     } catch (_) {
       try {
         const resolved = await blobPromise;
-        if (resolved) { await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': resolved })]); return 'Đã sao chép ảnh nét cao! Cô sang Zalo bấm Ctrl + V (hoặc Dán) để gửi ngay.'; }
+        if (resolved) { await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': resolved })]); return 'Đã sao chép ảnh nét cao — Cô sang Zalo dán gửi ngay!'; }
       } catch (__) {}
     }
   }

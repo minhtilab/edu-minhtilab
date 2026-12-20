@@ -1,4 +1,4 @@
-/* Authentic Brightwheel Periwinkle Sidebar + Coalesced Toast/Undo, Star Studio, 55-Inch TV Surfaces & 44px Touch Cascade v7.5.0 */
+/* Authentic Brightwheel Periwinkle Sidebar + Compact Single-Tier Toast/Undo, Star Studio, 55-Inch TV Surfaces & 44px Touch Cascade v7.5.1 */
 .bw-sidebar-brand { display: flex; align-items: center; gap: 11px; padding: 2px 6px 16px; }
 .bw-brand-mark {
   width: 40px; height: 40px; border-radius: 12px; background: #ffffff; border: 1px solid #dce2ff; color: #3b49be;
@@ -42,19 +42,21 @@
 }
 
 .edu-toast {
-  position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 80;
-  background: #2e3b9e; color: #ffffff; border: 1.5px solid #818cf8; padding: 10px 16px; border-radius: 14px;
-  width: max-content; max-width: calc(100vw - 24px); line-height: 1.38;
-  font-size: 13.5px; font-weight: 600; box-shadow: 0 10px 26px rgba(30, 41, 99, 0.26); text-align: center;
+  position: fixed; left: 50%; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 80;
+  background: #2e3b9e; color: #ffffff; border: 1.5px solid #a5b4fc; padding: 8px 14px; border-radius: 12px;
+  width: max-content; max-width: min(500px, calc(100% - 20px)); line-height: 1.36; pointer-events: none;
+  font-size: 13.2px; font-weight: 600; box-shadow: 0 8px 22px rgba(30, 41, 99, 0.24); text-align: center;
 }
 
 .edu-undo-bar {
-  position: fixed; left: 50%; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 82;
-  background: #1e293b; color: #ffffff; border: 1.5px solid #f59e0b; border-radius: 14px; padding: 9px 13px;
-  width: max-content; max-width: calc(100vw - 24px);
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 13.5px;
-  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.28);
+  position: fixed; left: 50%; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 82;
+  background: #1e293b; color: #ffffff; border: 1.5px solid #f59e0b; border-radius: 12px; padding: 7px 10px 7px 12px;
+  width: max-content; max-width: min(520px, calc(100% - 20px));
+  display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; line-height: 1.32;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.26);
 }
+#edu-undo-msg { flex: 1 1 auto; min-width: 0; }
+.edu-undo-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 5px; flex-shrink: 0; }
 .edu-undo-bar.has-notice { background: #134e4a; border-color: #2dd4bf; }
 
 @media (min-width: 920px) {
@@ -69,7 +71,7 @@
 
 .edu-help-btn {
   min-width: 36px; min-height: 36px; padding: 4px 10px; border-radius: 999px;
-  background: var(--zalo-blue-soft); border-color: #6474e5; color: #2e3b9e; font-weight: 800;
+  background: var(--zalo-blue-soft); border-color: #4c5bd4; color: #2e3b9e; font-weight: 800;
 }
 
 .edu-modal-backdrop {
@@ -82,7 +84,10 @@
   width: 100%; max-width: 540px; padding: 22px; max-height: 90vh; max-height: 90svh; overflow-y: auto;
   overscroll-behavior: contain; box-shadow: 0 22px 48px rgba(15, 23, 42, 0.22);
 }
-.edu-modal-box > .zaui-card-title { flex-wrap: nowrap; align-items: flex-start; }
+.edu-modal-box > .zaui-card-title { flex-wrap: nowrap; align-items: flex-start; gap: 10px; }
+.edu-modal-box > .zaui-card-title > :first-child { flex: 1 1 0; min-width: 0; line-height: 1.35; }
+.edu-modal-box > .zaui-card-title > :first-child svg { vertical-align: -3px; margin-right: 4px; flex-shrink: 0; }
+.edu-modal-box > .zaui-card-title > :not(:first-child) { flex: 0 0 auto; }
 .edu-star-sheet { max-width: 720px; width: 100%; }
 .edu-star-pick-grid {
   display: flex; flex-wrap: wrap; gap: 6px; max-height: 220px; overflow-y: auto;
