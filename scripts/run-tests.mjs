@@ -29,7 +29,7 @@ import { handleFeedbackRequest, handleSmartOcrRequest, scrubAccidentalPii } from
 
 for (const suite of [
   './test-weekend-v62.mjs', './test-security-v64.mjs', './test-chrome-ai-v65.mjs',
-  './test-nav-ux-v718.mjs', './test-v719.mjs', './test-v720.mjs', './test-v730.mjs', './test-v740.mjs', './test-v741.mjs',
+  './test-nav-ux-v718.mjs', './test-v719.mjs', './test-v720.mjs', './test-v730.mjs', './test-v740.mjs', './test-v750.mjs',
 ]) await import(suite);
 
 // 1. XSS + Strict Separation Between Main School Classes (0% Tuition/Bank) & Standalone ExtraClasses
@@ -50,8 +50,8 @@ assert.equal(mig.classes[0].grade, 2);
 assert.equal(mig.extraClasses.length, 1);
 assert.equal(isAbsentOnDate(mig.classes[0], 's1', '2026-12-05'), false);
 assert.equal(getEffectiveAbsentDays(mig.classes[0], mig.classes[0].students[0]), 3);
-// 2. v6.0 Kawaii Chibi Ultra-HD 1440px, 4 Themes, 10 Stickers, Atomic Grouping & Dynamic 1..8-Row Height (0% Empty 4th Box)
-assert.equal(CHIBI_THEME_LIST.length, 4);
+// 2. v6.0..v7.5 Kawaii Chibi Ultra-HD 1440px, 5 Daily Themes, 10+ Stickers, Atomic Grouping & Dynamic 1..8-Row Height
+assert.equal(CHIBI_THEME_LIST.length, 5);
 assert.equal(getChibiTheme('unknown_id').id, 'pink_aodai');
 assert.equal(shortTeacherBookLabel('Cô Nguyễn Thu Hương'), 'Cô Hương');
 assert.equal(shortTeacherBookLabel('Cô Linh'), 'Cô Linh');
@@ -203,4 +203,4 @@ const n0 = getActiveClass().students.length;
 mutateRoster((s) => { s.classes[0].students.pop(); }, { undoLabel: 'Xóa' });
 performUndo();
 assert.equal(getActiveClass().students.length, n0);
-console.log('ALL V6.0..V7.4.0 KAWAII CHIBI ULTRA-HD + 36-STUDENT 4-GROUP ROSTER + TV + WORK-PHOTO/ZIP + SECURITY TESTS PASSED!');
+console.log('ALL V6.0..V7.5.0 KAWAII CHIBI ULTRA-HD + 36-STUDENT 4-GROUP ROSTER + TV + WORK-PHOTO/ZIP + SECURITY TESTS PASSED!');

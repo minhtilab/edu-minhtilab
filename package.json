@@ -1,9 +1,9 @@
 {
   "name": "edu-minhtilab",
-  "version": "1.0.0",
+  "version": "7.5.0",
   "private": true,
   "type": "module",
-  "description": "S\u1ed5 Ch\u1ee7 Nhi\u1ec7m 1-Ch\u1ea1m (edu.minhtilab.com) \u2014 Local-First Classroom Hub built on Brightwheel + Zalo ZaUI",
+  "description": "Sổ Chủ Nhiệm 1-Chạm (edu.minhtilab.com) — Local-First Classroom Hub built on Brightwheel + Zalo ZaUI",
   "scripts": {
     "check:arch": "node scripts/check-architecture.mjs",
     "check:geo": "node scripts/check-geo.mjs --dir=dist",

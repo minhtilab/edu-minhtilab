@@ -1,14 +1,15 @@
-// Kawaii Chibi Ultra-HD 1440px Card Renderer v7.4.0: Right-Hand Student Work Photo Panel, Crisp Rows & Pooled HD Canvas
+// Kawaii Chibi Ultra-HD 1440px Card Renderer v7.5.0: Red-Scarf Pioneers Theme, Right-Hand Work Photo Panel & Pooled HD Canvas
 import { drawKawaiiPhotoPanel, hasValidPhotoInset } from './card-photo-frame.js';
 import { beginHdCardRender, copyOrShareCard, getScratchMeasureCtx, presentCrispPreviewCanvas, roundBox, wrapLines } from './card-primitives.js';
 import { getChibiTheme, registerCanvasChibiJob } from './chibi-assets.js';
 import { drawKawaiiMeadowFooter, drawKawaiiTopScene } from './chibi-character.js';
+import { renderPioneerDailyCard } from './chibi-pioneers.js';
 import { detectStickerKind, drawFlowerBadge, drawSubjectSticker } from './chibi-stickers.js';
 import { drawRealQrOnCanvas } from './qr-matrix.js';
 
 export { wrapLines, copyOrShareCard };
 
-const RED_PAT = /(\*[^*\r\n]{1,160}\*|\([^()\r\n]{1,160}\)|“[^“”\r\n]{1,160}”|"[^"\r\n]{1,160}"|★\s*\d+\s*(?:Sao|Hoa)[^\s,.]{0,24}|\b\d+\s+(?:dòng(?:\s+thơ)?|bài(?:\s+tập)?|câu|trang|buổi|phút|điểm)(?:\s+(?:cuối|đầu|tiếp))?|Tiếng Việt|Toán|Tiếng Anh|Tự nhiên\s*&\s*Xã hội|Khoa học|Đạo đức|Hoa Bé Ngoan|Hoàn thành xuất sắc|Hoàn thành tốt)/giu;
+const RED_PAT = /(\*[^*\r\n]{1,160}\*|\([^()\r\n]{1,160}\)|“[^“”\r\n]{1,160}”|"[^"\r\n]{1,160}"|★\s*\d+\s*(?:Sao|Hoa)[^\s,.]{0,24}|\b\d+\s+(?:dòng(?:\s+thơ)?|bài(?:\s+tập)?|câu|trang|buổi|phút|điểm)(?:\s+(?:cuối|đầu|tiếp))?|(?:VBT\s+)?Tiếng Việt|(?:VBT\s+)?Toán|Tập viết|Tiếng Anh|Tự nhiên\s*&\s*Xã hội|Khoa học|Đạo đức|Hoa Bé Ngoan|Hoàn thành xuất sắc|Hoàn thành tốt)/giu;
 
 export function tokenizeHighlightedLine(text = '') {
   const clean = String(text || '').trim().slice(0, 320), segments = [];
@@ -17,7 +18,7 @@ export function tokenizeHighlightedLine(text = '') {
     if (m.index > last) segments.push({ text: clean.slice(last, m.index), hi: false, grp: 0 });
     const raw = m[0].replace(/\*/g, '');
     const grp = /^(\(|“|")/.test(raw) && raw.length <= 28 ? m.index + 1 : 0;
-    segments.push({ text: raw, hi: true, grp });
+    segments.push({ text: raw, hi: !raw.startsWith('('), grp });
     last = m.index + m[0].length;
   }
   if (last < clean.length) segments.push({ text: clean.slice(last), hi: false, grp: 0 });
@@ -85,6 +86,10 @@ function chooseRowTypography(count, maxChars, hasPhoto = false) {
 }
 
 export function renderKawaiiCard(canvas, spec) {
+  if (spec.chibiTheme === 'red_scarf') {
+    renderPioneerDailyCard(canvas, spec, { layoutRichWords, inferShortSignTitle, chooseRowTypography });
+    return;
+  }
   registerCanvasChibiJob(canvas, () => renderKawaiiCard(canvas, spec));
   const W = 1440, mctx = getScratchMeasureCtx(canvas);
   const themeId = spec.chibiTheme || 'pink_aodai', theme = getChibiTheme(themeId);
@@ -171,21 +176,14 @@ export function renderKawaiiCard(canvas, spec) {
     y += item.boxH + gap;
   });
 
-  if (hasPhoto) {
-    drawKawaiiPhotoPanel(ctx, rowX + rowW + 18, topY, fullRowW - rowW - 18, bodySpanH, spec.photoInset, theme);
-  }
+  if (hasPhoto) drawKawaiiPhotoPanel(ctx, rowX + rowW + 18, topY, fullRowW - rowW - 18, bodySpanH, spec.photoInset, theme);
 
   if (hasQr) {
     const qy = y + 4;
     roundBox(ctx, rowX, qy, fullRowW, 286, 36);
     ctx.fillStyle = '#f0fdfa'; ctx.fill(); ctx.strokeStyle = '#14b8a6'; ctx.lineWidth = 4; ctx.stroke();
     if (spec.qrPayload.qrString) drawRealQrOnCanvas(ctx, rowX + 32, qy + 23, 240, spec.qrPayload.qrString);
-    [
-      ['Ngân hàng:', spec.qrPayload.bankLabel, false],
-      ['Số tài khoản:', `${spec.qrPayload.account} (${spec.qrPayload.owner})`, false],
-      ['Cần thanh toán:', spec.qrPayload.amountText, true],
-      ['Nội dung CK:', spec.qrPayload.memo, false],
-    ].forEach(([lbl, val, hi], rIdx) => {
+    [['Ngân hàng:', spec.qrPayload.bankLabel, false], ['Số tài khoản:', `${spec.qrPayload.account} (${spec.qrPayload.owner})`, false], ['Cần thanh toán:', spec.qrPayload.amountText, true], ['Nội dung CK:', spec.qrPayload.memo, false]].forEach(([lbl, val, hi], rIdx) => {
       const ry = qy + 58 + rIdx * 58;
       ctx.fillStyle = '#475569'; ctx.font = '700 28px "Baloo 2", sans-serif'; ctx.fillText(lbl, rowX + 304, ry);
       ctx.fillStyle = hi ? '#d61c38' : '#122359';

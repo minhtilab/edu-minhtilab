@@ -94,7 +94,7 @@ export function openExtraPasteModal(onDone, showToast) {
   wrap.className = 'edu-modal-backdrop';
   wrap.innerHTML = `
     <div class="edu-modal-box">
-      <div class="zaui-card-title"><span>Dán Danh Sách Nhóm Học Thêm (${escHtml(ext.groupName)})</span><button type="button" class="zaui-btn zaui-btn-sm zaui-btn-icon" data-close-modal="1" aria-label="Đóng bảng dán danh sách">${svgIcon('close', 16)}</button></div>
+      <h2 class="zaui-card-title">Dán Danh Sách Nhóm Học Thêm (${escHtml(ext.groupName)})</h2>
       <p class="u-text-muted u-mb-12">
         Danh sách này độc lập 100% với lớp trên trường (Mỗi dòng: <b>Họ tên | Tên Zalo PH | Ghi chú riêng</b>):
       </p>
@@ -130,7 +130,7 @@ export function openExtraStudentModal(studentId, onDone, showToast) {
   wrap.className = 'edu-modal-backdrop';
   wrap.innerHTML = `
     <div class="edu-modal-box">
-      <div class="zaui-card-title"><span>${isNew ? 'Thêm Học Sinh Nhóm Dạy Thêm' : 'Sửa Học Sinh Nhóm Dạy Thêm'}</span><button type="button" class="zaui-btn zaui-btn-sm zaui-btn-icon" data-close-modal="1" aria-label="Đóng hồ sơ học sinh">${svgIcon('close', 16)}</button></div>
+      <h2 class="zaui-card-title">${isNew ? 'Thêm Học Sinh Nhóm Dạy Thêm' : 'Sửa Học Sinh Nhóm Dạy Thêm'}</h2>
       <div class="zaui-form-stack">
         <label class="zaui-field"><span class="zaui-label">Họ và tên học sinh *</span>
           <input id="ex-name" class="zaui-input" value="${escHtml(init.name)}" placeholder="Ví dụ: Đặng Quốc Bảo" />

@@ -1,4 +1,4 @@
-// Sequential Single-Canvas Batch Class ZIP Exporter v7.4.1 (Pure-JS STORE ZIP, Zero iOS IOSurface Spike, CWE-362 Session-Locked Cancel)
+// Sequential Single-Canvas Batch Class ZIP Exporter v7.5.0 (Pure-JS STORE ZIP, Zero iOS IOSurface Spike, Signal-Safe Cancel)
 import { renderStandardCard } from '../../core/card-renderer.js';
 import { cancelCanvasChibiJob, ensureChibiImagesLoaded } from '../../core/chibi-assets.js';
 import { svgIcon } from '../../core/icons.js';
@@ -71,12 +71,10 @@ export async function buildClassCardsZipBytes({
     for (let i = 0; i < students.length; i++) {
       if (signal?.aborted) return { aborted: true, zipBytes: null, fileCount: i, archiveName: '' };
       const st = students[i];
-      if (onProgress && !signal?.aborted) onProgress(i + 1, students.length, st.name);
+      if (onProgress) onProgress(i + 1, students.length, st.name);
       const photoInset = subMode !== 'medicine' && getPhotoFn ? await getPhotoFn(cls.id, st.id) : null;
-      if (signal?.aborted) return { aborted: true, zipBytes: null, fileCount: i, archiveName: '' };
       renderCardFn(workCanvas, buildStudentCardSpec(cls, st, i, { subMode, bwPrint, includeScores, includeStarReasons, photoInset }));
       const pngU8 = await toPngBytesFn(workCanvas);
-      if (signal?.aborted) return { aborted: true, zipBytes: null, fileCount: i, archiveName: '' };
       if (!pngU8 || pngU8.byteLength === 0) throw new Error('PNG_ENCODE_EMPTY');
       entries.set(buildSafeStudentZipEntryName(i, st.name, usedNames), pngU8);
       await yieldFn();
@@ -132,33 +130,6 @@ export function renderCardsTopToolbarHtml({ cls, subMode, isMed, includeScores, 
     </section>`;
 }
 
-export function createZipExportController() {
-  let activeAbort = null, state = null;
-  return {
-    getState: () => state,
-    isBusy: () => Boolean(state),
-    start: (total, name) => {
-      activeAbort?.abort();
-      const ac = new AbortController();
-      activeAbort = ac;
-      state = { done: 1, total, name };
-      return ac.signal;
-    },
-    setProgress: (sig, done, total, name) => {
-      if (!sig || sig.aborted || activeAbort?.signal !== sig) return false;
-      state = { done, total, name };
-      return true;
-    },
-    abort: () => { activeAbort?.abort(); activeAbort = null; state = null; },
-    finish: (sig) => {
-      if (!sig || activeAbort?.signal !== sig) return false;
-      activeAbort = null;
-      state = null;
-      return true;
-    },
-  };
-}
-
 export function bindBatchZipToolbarEvents(container, { zipController, getOptions, render, showToast }) {
   container.querySelector('#st-zip-cancel-btn')?.addEventListener('click', () => {
     zipController.abort();
@@ -175,7 +146,8 @@ export function bindBatchZipToolbarEvents(container, { zipController, getOptions
         cls: snapCls, ...opts, signal,
         getPhotoFn: (cid, sid) => ensureStudentWorkPhotoLoaded(cid, sid),
         onProgress: (done, total, name) => {
-          if (!zipController.setProgress(signal, done, total, name)) return;
+          if (signal.aborted) return;
+          zipController.setProgress(done, total, name, signal);
           const txt = container.querySelector('#st-zip-status-txt'), prog = container.querySelector('#st-zip-prog');
           if (txt) txt.textContent = `Đang đóng gói ${done}/${total} phiếu (${name})…`;
           if (prog) { prog.value = done; prog.max = total; }
@@ -186,11 +158,12 @@ export function bindBatchZipToolbarEvents(container, { zipController, getOptions
         mutateRoster((st) => { st.classes.find((x) => x.id === snapCls.id)?.students.forEach((s) => { if (s.comment) s.prevComment = s.comment; }); }, { preserveUndo: true });
       }
       triggerZipBlobDownload(res.zipBytes, res.archiveName);
-      showToast(`Đã tải gói ${res.archiveName} (${res.fileCount} phiếu PNG)!`);
+      showToast(`Đã tải gói ${res.archiveName} (${res.fileCount} ảnh PNG nét cao)!`);
     } catch {
       if (!signal.aborted && container.isConnected) showToast('Không thể đóng gói ZIP lúc này — Cô thử lại nhé!');
     } finally {
-      if (zipController.finish(signal) && container.isConnected) render();
+      zipController.finish(signal);
+      if (container.isConnected) render();
     }
   });
 }

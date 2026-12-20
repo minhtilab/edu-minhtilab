@@ -1,4 +1,4 @@
-// Compact 36-Student Grade-2 Sample Classroom Generator v7.4.0 (4 Groups x 9 Kids, Multi-Tag Star Reasons, 12 Birthday Months, WHO & TT27)
+// Compact 36-Student Grade-2 Sample Classroom Generator v7.5.0 (4 Groups x 9 Kids, Red-Scarf & Checklist Defaults, WHO & TT27)
 import { composeDistinctClassComments } from './comment-composer.js';
 import { sanitizeStudentV5Fields } from './grade2-tt27.js';
 
@@ -132,8 +132,8 @@ export function createSampleGrade2Class(now = new Date(), openerFn = null) {
     grade: 2,
     isSampleSeed: true,
     textbook: 'kntt',
-    chibiTheme: 'pink_aodai',
-    weekendTheme: '',
+    chibiTheme: 'red_scarf',
+    weekendTheme: 'teacher_checklist',
     schoolName: 'Trường Tiểu học Kim Đồng',
     className: 'Lớp 2A3',
     teacherName: 'Cô Nguyễn Thu Hương',

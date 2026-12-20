@@ -1,5 +1,5 @@
-// Offline-First + WebKit Redirect-Clean Service Worker for Sổ Cô Giáo v7.4.1 (Fast Install, Zero 307 Redirect Cache)
-const CACHE_NAME = 'edu-minhtilab-v7.4.1';
+// Offline-First + WebKit Redirect-Clean Service Worker for Sổ Cô Giáo v7.5.0 (Fast Install, Zero 307 Redirect Cache)
+const CACHE_NAME = 'edu-minhtilab-v7.5.0';
 const MAX_DYNAMIC_ENTRIES = 48;
 const PRECACHE_URLS = [
   '/',
@@ -21,6 +21,7 @@ const WARM_CHIBI_URLS = [
   '/chibi/themes-hd.webp',
   '/chibi/stickers-hd.webp',
   '/chibi/weekend-hd.webp',
+  '/chibi/pioneers-hd.webp',
 ];
 const PRECACHE_SET = new Set([...PRECACHE_URLS, ...WARM_CHIBI_URLS]);
 

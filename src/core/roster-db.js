@@ -1,8 +1,5 @@
-// Shared Local-First ClassRosterDB v7.4.1 (Pure School Classes + Isolated Extra-Class Store + Zero-Leak IDB Lifecycle)
-import {
-  getClassYm, getEffectiveAbsentDays, getMonthAbsentDates, getTodayIso,
-  isAbsentOnDate, migrateRosterState, setEffectiveAbsentDays, toggleAttendanceOnDate,
-} from './attendance-store.js';
+// Shared Local-First ClassRosterDB v7.5.0 (Pure School Classes + Isolated Extra-Class Store + Clean IDB Connection Lifecycle)
+import { getClassYm, getEffectiveAbsentDays, getMonthAbsentDates, getTodayIso, isAbsentOnDate, migrateRosterState, setEffectiveAbsentDays, toggleAttendanceOnDate } from './attendance-store.js';
 import { clearAllWorkPhotos, clearPurgedWorkPhotoTrash, purgeOrphanWorkPhotos, restorePurgedWorkPhotos } from './roster-photo-idb.js';
 import { parseTsvRows } from './safe-dom.js';
 import { createInitialSeedState, pickNonDuplicateComment } from './seed-data.js';
@@ -20,69 +17,79 @@ function safeReadLocal() {
     if (typeof window === 'undefined' || !window.localStorage) return null;
     const raw = window.localStorage.getItem(STORAGE_KEY) || window.localStorage.getItem(LEGACY_V2) || window.localStorage.getItem(LEGACY_V1);
     return raw ? migrateRosterState(JSON.parse(raw)) : null;
-  } catch { return null; }
+  } catch (_) {
+    return null;
+  }
 }
 
 function safeWriteLocal(state) {
   try {
-    if (wiped || typeof window === 'undefined' || !window.localStorage) return !wiped; // frozen after wipe => report NOT saved
+    if (wiped || typeof window === 'undefined' || !window.localStorage) return !wiped;
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     return true;
-  } catch { return false; }
+  } catch (_) {
+    return false;
+  }
 }
+
+const closeDbQuietly = (db) => { try { db?.close?.(); } catch {} };
 
 function openIdb() {
-  return new Promise((resolve) => {
-    try {
-      if (typeof window === 'undefined' || !window.indexedDB) { resolve(null); return; }
-      const req = window.indexedDB.open(IDB_NAME, 1);
-      req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE); };
-      req.onsuccess = () => {
-        const db = req.result;
-        if (db) db.onversionchange = () => { try { db.close(); } catch { /* ignore */ } };
-        resolve(db);
-      };
-      req.onerror = () => resolve(null);
-      req.onblocked = () => resolve(null);
-    } catch { resolve(null); }
+  return new Promise((resolve, reject) => {
+    if (typeof window === 'undefined' || !window.indexedDB) return resolve(null);
+    const req = window.indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+    };
+    req.onsuccess = () => {
+      const db = req.result;
+      if (db) db.onversionchange = () => closeDbQuietly(db);
+      resolve(db);
+    };
+    req.onerror = () => reject(req.error);
+    req.onblocked = () => resolve(null);
   });
 }
 
-async function runRosterTx(mode, body, fallback, abortIfWiped = false) {
-  if (abortIfWiped && wiped) return fallback;
-  const db = await openIdb();
-  if (!db) return fallback;
-  if (abortIfWiped && wiped) { try { db.close(); } catch { /* ignore */ } return fallback; }
-  return new Promise((resolve) => {
-    let out = fallback, settled = false;
-    const done = (val) => { if (!settled) { settled = true; try { db.close(); } catch { /* ignore */ } resolve(val); } };
-    try {
-      const tx = db.transaction(IDB_STORE, mode);
-      tx.oncomplete = () => done(out);
-      tx.onerror = () => done(fallback);
-      tx.onabort = () => done(fallback);
-      body(tx.objectStore(IDB_STORE), (v) => { out = v; });
-    } catch { done(fallback); }
-  });
+async function flushIndexedDbNow(state) {
+  if (wiped) return false;
+  let db = null;
+  try {
+    db = await openIdb();
+    if (!db || wiped) { closeDbQuietly(db); return false; }
+    return await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.oncomplete = () => { closeDbQuietly(db); resolve(true); };
+      tx.onerror = () => { closeDbQuietly(db); resolve(false); };
+      tx.onabort = () => { closeDbQuietly(db); resolve(false); };
+      tx.objectStore(IDB_STORE).put(JSON.parse(JSON.stringify(state)), 'current');
+    });
+  } catch (_) {
+    closeDbQuietly(db);
+    return false;
+  }
 }
 
-const flushIndexedDbNow = (state) => runRosterTx('readwrite', (s, set) => {
-  s.put(JSON.parse(JSON.stringify(state)), 'current');
-  set(true);
-}, false, true);
-
-export function freezeRosterPersistence() { wiped = true; clearTimeout(idbTimer); } // shared-device wipe (core/local-wipe.js): block later writes until reload
+export function freezeRosterPersistence() { wiped = true; clearTimeout(idbTimer); }
 
 export async function initRosterDb() {
-  let idbOk = false; // boot GC runs ONLY after a successful IDB read (never on a transient open/read failure)
+  let idbOk = false, db = null;
   try {
-    if (typeof navigator !== 'undefined' && navigator.storage?.persist) navigator.storage.persist().catch(() => {});
-    const idbRecord = await runRosterTx('readonly', (s, set) => {
-      const req = s.get('current');
-      req.onsuccess = () => set(req.result || null);
-      req.onerror = () => set(undefined);
-    }, undefined);
-    if (wiped) return getRosterState();
+    if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
+      navigator.storage.persist().catch(() => {});
+    }
+    db = await openIdb();
+    if (!db) return getRosterState();
+    const idbRecord = await new Promise((resolve) => {
+      let val = undefined;
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      tx.oncomplete = () => { closeDbQuietly(db); resolve(val); };
+      tx.onerror = () => { closeDbQuietly(db); resolve(undefined); };
+      tx.onabort = () => { closeDbQuietly(db); resolve(undefined); };
+      const req = tx.objectStore(IDB_STORE).get('current');
+      req.onsuccess = () => { val = req.result || null; };
+    });
     idbOk = idbRecord !== undefined;
     if (idbRecord) {
       seededFresh = false;
@@ -92,12 +99,11 @@ export async function initRosterDb() {
         safeWriteLocal(memState);
         notify('Đã nạp sổ từ bộ nhớ máy');
       }
-    } else if (idbOk && memState) {
+    } else if (memState) {
       await flushIndexedDbNow(memState);
     }
-  } catch { /* ignore */ }
-  // Boot GC (permanent): fresh sample seed => wipe every stale photo (sample ids s1..s36 must never inherit an old child's photo)
-  if (idbOk && !wiped) (seededFresh ? clearAllWorkPhotos({ recoverable: false }) : purgeOrphanWorkPhotos(getRosterState().classes, { recoverable: false })).catch(() => {});
+  } catch (_) { closeDbQuietly(db); }
+  if (idbOk) (seededFresh ? clearAllWorkPhotos({ recoverable: false }) : purgeOrphanWorkPhotos(getRosterState().classes, { recoverable: false })).catch(() => {});
   return getRosterState();
 }
 
@@ -136,7 +142,7 @@ export function mutateRoster(mutator, { undoLabel = null, preserveUndo = false }
     const snapId = ++undoSeq;
     undoSnapshot = { id: snapId, label: undoLabel, state: JSON.parse(JSON.stringify(current)), fresh: true };
     queueMicrotask(() => { if (undoSnapshot?.id === snapId) undoSnapshot.fresh = false; });
-    clearPurgedWorkPhotoTrash(); // new undo epoch: photos purged from now on belong to THIS snapshot only
+    clearPurgedWorkPhotoTrash();
   } else if (!preserveUndo) {
     undoSnapshot = null;
     clearPurgedWorkPhotoTrash();

@@ -1,4 +1,4 @@
-// Standalone Weekend Homework Card Form, SGK Grade-2 / Preschool Templates & Canvas Driver v7.0
+// Standalone Weekend Homework Card Form, SGK Grade-2 / Preschool Templates & Canvas Driver v7.5.0
 import { renderWeekendKawaiiCard } from '../../core/chibi-weekend.js';
 import { escHtml } from '../../core/safe-dom.js';
 
@@ -8,13 +8,12 @@ export const WEEKEND_TEMPLATES = {
       label: 'Mẫu Cuối Tuần SGK Kết nối tri thức',
       signTop: 'Dặn dò', signBottom: 'Cuối tuần', prepTitle: 'Chuẩn bị bài mới:',
       tasks: [
-        'Hoàn thành VBT Toán ( Bài 24, tiết 1 )',
-        'Hoàn thành VBT Tiếng Việt ( hết tuần 13 )',
-        'Hoàn thành phiếu cuối tuần.',
+        'Hoàn thành VBT Toán ( Bài 31, tiết 1 )',
+        'Hoàn thành VBT Tiếng Việt ( hết trang 86 )',
+        'Hoàn thành phiếu bài tập cuối tuần.',
       ],
       prep: [
-        'Đọc bài “Sự tích hoa tỉ muội” và trả lời các câu hỏi cuối bài.',
-        'Bài 25 “Điểm, đoạn thẳng, đường thẳng, đường cong, ba điểm thẳng hàng”',
+        'Đọc và trả lời câu hỏi bài “Cánh cửa nhớ bà” ( SGK TV, trang 123 - 124 )',
       ],
     },
     canhdieu: {
@@ -120,7 +119,7 @@ export function renderWeekendEditorHtml(cls, state, ingestToolbarHtml) {
       </label>
       <div class="edu-callout edu-callout-amber zaui-form-stack">
         <label class="zaui-field">
-          <span class="zaui-label">Tiêu đề khung đám mây chuẩn bị tuần tới (Xoá trắng ô dưới nếu muốn ẩn khung này)</span>
+          <span class="zaui-label">Tiêu đề mục chuẩn bị bài mới (Xoá trắng ô dưới nếu muốn ẩn mục này)</span>
           <input id="wk-prep-title" class="zaui-input" value="${escHtml(state.wkPrepTitle)}" placeholder="Chuẩn bị bài mới:" />
         </label>
         <label class="zaui-field">
@@ -134,7 +133,8 @@ export function renderWeekendEditorHtml(cls, state, ingestToolbarHtml) {
 export function drawWeekendCardToCanvas(canvas, cls, state, bwPrint = false) {
   const lines = state.wkTasksRaw.split(/\r?\n/).map(stripBulletPrefix).filter(Boolean);
   const prepLines = state.wkPrepRaw.split(/\r?\n/).map(stripBulletPrefix).filter(Boolean);
-  const defaultWkTheme = cls.level === 'mamnon' ? (cls.chibiTheme || 'bear_bunny') : 'student_duo';
+  const defaultWkTheme = cls.level === 'mamnon' ? (cls.chibiTheme || 'bear_bunny') : 'teacher_checklist';
+  const wkTheme = cls.weekendTheme || defaultWkTheme;
   renderWeekendKawaiiCard(canvas, {
     topHeader: `${cls.schoolName} • ${cls.className}`,
     subHeader: `${cls.teacherName} (${cls.className})`,
@@ -143,9 +143,9 @@ export function drawWeekendCardToCanvas(canvas, cls, state, bwPrint = false) {
     lines,
     prepTitle: state.wkPrepTitle || 'Chuẩn bị bài mới:',
     prepLines,
-    wishText: 'Chúc các con cuối tuần vui vẻ!',
+    wishText: wkTheme === 'teacher_checklist' ? 'Chúc các con học tốt!' : 'Chúc các con cuối tuần vui vẻ!',
     footerSign: `Trân trọng — ${cls.teacherName} (${cls.className})`,
-    weekendTheme: cls.weekendTheme || defaultWkTheme,
+    weekendTheme: wkTheme,
     bwPrint,
   });
 }

@@ -1,4 +1,4 @@
-// Dedicated Homeroom Settings v7.1.1 (Single-Line Card Header, Desktop Chrome Built-in AI Activation, Isolated Backup & Opt-In OCR)
+// Dedicated Homeroom Settings v7.5.0 (Inline Icon Heading, Desktop Chrome Built-in AI Activation, Isolated Backup & Opt-In OCR)
 import { isCloudOcrOptedIn } from '../../core/doc-media-ingest.js';
 import { svgIcon } from '../../core/icons.js';
 import { getActiveClass, getRosterState } from '../../core/roster-db.js';
@@ -78,7 +78,7 @@ export function mount(container, { showToast, routeParams = {} }) {
             </div>
             <div class="edu-callout edu-callout-info u-mb-12">
               <div class="u-flex-between u-mb-8">
-                <b class="u-inline-icon">${svgIcon('laptop', 16)} AI Miễn Phí Có Sẵn Trong Chrome (Chỉ dùng trên Máy Tính PC/Laptop • 0đ)</b>
+                <b class="edu-icon-heading">${svgIcon('laptop', 16)}<span>AI Miễn Phí Có Sẵn Trong Chrome (Chỉ dùng trên Máy Tính PC/Laptop • 0đ)</span></b>
                 <span class="edu-stat-pill is-blue">0% gửi dữ liệu lên mạng</span>
               </div>
               <div id="ca-status-text" class="u-mb-8">Đang kiểm tra AI cục bộ trên trình duyệt của cô...</div>

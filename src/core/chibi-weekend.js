@@ -1,9 +1,10 @@
-// Standalone 2-Section Weekend Homework Kawaii Chibi Card Renderer v7.1.9 (Pooled Offscreen HD Canvas & Mipmap Preview)
+// Standalone 2-Section & Numbered-Checklist Weekend Homework Kawaii Chibi Card Renderer v7.5.0
 import { beginHdCardRender, getScratchMeasureCtx, presentCrispPreviewCanvas, roundBox } from './card-primitives.js';
 import { renderWeekendMonochrome } from './card-renderer.js';
 import { getChibiSheetsSync, getChibiTheme, registerCanvasChibiJob } from './chibi-assets.js';
 import { drawKawaiiMeadowFooter } from './chibi-character.js';
 import { detectWeekendStickerKind, drawPlumpStar, drawRoundedCheckBadge, drawWeekendSticker } from './chibi-stickers.js';
+import { renderWeekendChecklistCard } from './chibi-weekend-checklist.js';
 
 const WK_ROWS = [
   { bgT: '#fff1f6', bgB: '#ffe2ee', st: '#f48fb1', ckT: '#ff66a3', ckB: '#e11d74', ckBd: '#be185d' },
@@ -11,7 +12,7 @@ const WK_ROWS = [
   { bgT: '#f6edff', bgB: '#ead9ff', st: '#b77ee8', ckT: '#af5af8', ckB: '#7e22ce', ckBd: '#6b21a8' },
   { bgT: '#fffad4', bgB: '#ffefa8', st: '#e5b842', ckT: '#ffb703', ckB: '#d97706', ckBd: '#b45309' },
 ];
-const WK_PAT = /(\*[^*\r\n]{1,160}\*|\([^()\r\n]{1,160}\)|“[^“”\r\n]{1,160}”|"[^"\r\n]{1,160}"|phiếu cuối tuần|phiếu ôn tập|phiếu bài tập|Tiếng Việt|Toán|Tiếng Anh|Tự nhiên\s*&\s*Xã hội)/giu;
+const WK_PAT = /(\*[^*\r\n]{1,160}\*|\([^()\r\n]{1,160}\)|“[^“”\r\n]{1,160}”|"[^"\r\n]{1,160}"|phiếu cuối tuần|phiếu ôn tập|phiếu bài tập|(?:VBT\s+)?Tiếng Việt|(?:VBT\s+)?Toán|Tập viết|Tiếng Anh|Tự nhiên\s*&\s*Xã hội)/giu;
 
 export function tokenizeWkLine(text = '') {
   const clean = String(text || '').trim().slice(0, 320), segs = [];
@@ -19,9 +20,9 @@ export function tokenizeWkLine(text = '') {
   for (const m of clean.matchAll(WK_PAT)) {
     if (m.index > last) segs.push({ text: clean.slice(last, m.index), col: '#102a68', grp: 0 });
     const raw = m[0].startsWith('*') && m[0].endsWith('*') ? m[0].slice(1, -1) : m[0];
-    const low = raw.toLowerCase(), isParen = raw.startsWith('(');
-    const col = isParen ? '#102a68' : /phiếu/.test(low) ? '#7e22ce' : low === 'toán' || m[0].startsWith('*') ? '#e11d2e' : '#d81b60';
-    segs.push({ text: raw, col, grp: isParen && raw.length <= 30 ? m.index + 1 : 0 });
+    const low = raw.toLowerCase(), isParen = raw.startsWith('('), isQuote = raw.startsWith('“') || raw.startsWith('"');
+    const col = isParen ? '#102a68' : /phiếu/.test(low) ? '#7e22ce' : /toán/.test(low) || m[0].startsWith('*') ? '#e11d2e' : '#d81b60';
+    segs.push({ text: raw, col, grp: (isParen || isQuote) && raw.length <= 32 ? m.index + 1 : 0 });
     last = m.index + m[0].length;
   }
   if (last < clean.length) segs.push({ text: clean.slice(last), col: '#102a68', grp: 0 });
@@ -32,7 +33,7 @@ export function tokenizeWkLine(text = '') {
 
 function trimWk(a) { let s = 0, e = a.length; while (s < e && /^\s+$/.test(a[s].text)) s++; while (e > s && /^\s+$/.test(a[e - 1].text)) e--; return a.slice(s, e); }
 
-function wrapWkRich(ctx, text, getMaxW, startY, lineH) {
+export function wrapWkRich(ctx, text, getMaxW, startY, lineH) {
   const raw = tokenizeWkLine(text), units = [];
   for (let i = 0; i < raw.length; i++) {
     if (raw[i].grp > 0) {
@@ -102,8 +103,10 @@ function drawWkRopeHeader(ctx, W, spec, weekendTheme) {
 
 export function renderWeekendKawaiiCard(canvas, spec) {
   if (spec.bwPrint) { renderWeekendMonochrome(canvas, spec); return; }
+  const wkTheme = spec.weekendTheme || 'student_duo';
+  if (wkTheme === 'teacher_checklist') { renderWeekendChecklistCard(canvas, spec, wrapWkRich); return; }
   registerCanvasChibiJob(canvas, () => renderWeekendKawaiiCard(canvas, spec));
-  const W = 1440, mctx = getScratchMeasureCtx(canvas), wkTheme = spec.weekendTheme || 'student_duo', palTheme = getChibiTheme(wkTheme);
+  const W = 1440, mctx = getScratchMeasureCtx(canvas), palTheme = getChibiTheme(wkTheme);
   let upper = (spec.lines || []).map((s) => String(s).trim().slice(0, 320)).filter(Boolean).slice(0, 8);
   const prep = (spec.prepLines || []).map((s) => String(s).trim().slice(0, 320)).filter(Boolean).slice(0, 6);
   if (!upper.length && !prep.length) upper = ['Cô nhập bài tập cuối tuần ở khung bên trái nhé!'];

@@ -1,5 +1,18 @@
-// Kawaii Chibi Multi-Theme Registry & Loop-Proof 3-Atlas Loader v7.1.9 (Hand-Painted Mascot Atlases + B&W Job Cancel)
+// Kawaii Chibi Multi-Theme Registry & Loop-Proof 4-Atlas Loader v7.5.0 (Includes Red-Scarf Pioneers & Pointing Teacher Atlas)
 export const CHIBI_THEMES = {
+  red_scarf: {
+    id: 'red_scarf', col: 0, label: '🧣 Khăn Quàng Đỏ',
+    skyTop: '#bde4ff', skyMid: '#eef8ff', cardBg: '#f6fce9',
+    signFill: '#0b286d', bookFill: '#2494eb',
+    ribbonBg: '#ffe5ee', ribbonBd: '#f48fb1', ribbonSt: '#ec407a',
+    meadowBack: '#8ed854', meadowFront: '#6cc234',
+    rows: [
+      { bgTop: '#fff0f6', bgBot: '#ffddea', border: '#ffffff', stitch: '#e879a8', flower: '#f45b9a', ring: '#c93b76' },
+      { bgTop: '#f0fde6', bgBot: '#dcf9c8', border: '#ffffff', stitch: '#65c447', flower: '#70c11c', ring: '#2e8b36' },
+      { bgTop: '#fff9e2', bgBot: '#ffefba', border: '#ffffff', stitch: '#f0a83a', flower: '#ffb703', ring: '#c56e20' },
+      { bgTop: '#f3edff', bgBot: '#e4d8ff', border: '#ffffff', stitch: '#9a7be8', flower: '#b066f8', ring: '#6540a8' },
+    ],
+  },
   pink_aodai: {
     id: 'pink_aodai', col: 0, label: '🌸 Cô Giáo Hồng',
     skyTop: '#b9e2ff', skyMid: '#eaf7ff', cardBg: '#fffdf7',
@@ -70,10 +83,9 @@ export const WEEKEND_ATLAS_MAP = {
   math_blue: [0, 1], viet_book: [1, 1], clipboard: [2, 1], prep_book: [3, 1],
 };
 
-let cachedThemesImg = null, cachedStickersImg = null, cachedWeekendImg = null;
+let cachedThemesImg = null, cachedStickersImg = null, cachedWeekendImg = null, cachedPioneersImg = null;
 let loadPromise = null, attemptedAll = false;
-const canvasJobs = new WeakMap();
-const activeRerenders = new WeakSet();
+const canvasJobs = new WeakMap(), activeRerenders = new WeakSet();
 
 function resolveAssetUrl(key, fallbackPath) {
   if (typeof window !== 'undefined' && window.__CHIBI_INLINE_ASSETS?.[key]) return window.__CHIBI_INLINE_ASSETS[key];
@@ -99,26 +111,30 @@ export function ensureChibiImagesLoaded() {
     cachedThemesImg = globalThis.__CHIBI_NODE_IMAGES.themesImg || null;
     cachedStickersImg = globalThis.__CHIBI_NODE_IMAGES.stickersImg || null;
     cachedWeekendImg = globalThis.__CHIBI_NODE_IMAGES.weekendImg || null;
-    return Promise.resolve({ themesImg: cachedThemesImg, stickersImg: cachedStickersImg, weekendImg: cachedWeekendImg, newlyLoaded: false, ready: true });
+    cachedPioneersImg = globalThis.__CHIBI_NODE_IMAGES.pioneersImg || null;
+    return Promise.resolve({ themesImg: cachedThemesImg, stickersImg: cachedStickersImg, weekendImg: cachedWeekendImg, pioneersImg: cachedPioneersImg, newlyLoaded: false, ready: true });
   }
-  if (typeof Image === 'undefined') return Promise.resolve({ themesImg: null, stickersImg: null, weekendImg: null, newlyLoaded: false, ready: true });
-  if (cachedThemesImg && cachedStickersImg && cachedWeekendImg) {
-    return Promise.resolve({ themesImg: cachedThemesImg, stickersImg: cachedStickersImg, weekendImg: cachedWeekendImg, newlyLoaded: false, ready: true });
+  if (typeof Image === 'undefined') return Promise.resolve({ themesImg: null, stickersImg: null, weekendImg: null, pioneersImg: null, newlyLoaded: false, ready: true });
+  if (cachedThemesImg && cachedStickersImg && cachedWeekendImg && cachedPioneersImg) {
+    return Promise.resolve({ themesImg: cachedThemesImg, stickersImg: cachedStickersImg, weekendImg: cachedWeekendImg, pioneersImg: cachedPioneersImg, newlyLoaded: false, ready: true });
   }
   if (!loadPromise) {
-    const hadT = Boolean(cachedThemesImg), hadS = Boolean(cachedStickersImg), hadW = Boolean(cachedWeekendImg);
+    const hadT = Boolean(cachedThemesImg), hadS = Boolean(cachedStickersImg), hadW = Boolean(cachedWeekendImg), hadP = Boolean(cachedPioneersImg);
     loadPromise = Promise.all([
       cachedThemesImg ? Promise.resolve(cachedThemesImg) : loadOneBrowserImage(resolveAssetUrl('themes', '/chibi/themes-hd.webp')),
       cachedStickersImg ? Promise.resolve(cachedStickersImg) : loadOneBrowserImage(resolveAssetUrl('stickers', '/chibi/stickers-hd.webp')),
       cachedWeekendImg ? Promise.resolve(cachedWeekendImg) : loadOneBrowserImage(resolveAssetUrl('weekend', '/chibi/weekend-hd.webp')),
-    ]).then(([tImg, sImg, wImg]) => {
+      cachedPioneersImg ? Promise.resolve(cachedPioneersImg) : loadOneBrowserImage(resolveAssetUrl('pioneers', '/chibi/pioneers-hd.webp')),
+    ]).then(([tImg, sImg, wImg, pImg]) => {
       if (tImg) cachedThemesImg = tImg;
       if (sImg) cachedStickersImg = sImg;
       if (wImg) cachedWeekendImg = wImg;
+      if (pImg) cachedPioneersImg = pImg;
       attemptedAll = true;
       loadPromise = null;
-      const newlyLoaded = (!hadT && Boolean(tImg)) || (!hadS && Boolean(sImg)) || (!hadW && Boolean(wImg));
-      return { themesImg: cachedThemesImg, stickersImg: cachedStickersImg, weekendImg: cachedWeekendImg, newlyLoaded, ready: Boolean(cachedThemesImg && cachedStickersImg && cachedWeekendImg) };
+      const newlyLoaded = (!hadT && Boolean(tImg)) || (!hadS && Boolean(sImg)) || (!hadW && Boolean(wImg)) || (!hadP && Boolean(pImg));
+      const ready = Boolean(cachedThemesImg && cachedStickersImg && cachedWeekendImg && cachedPioneersImg);
+      return { themesImg: cachedThemesImg, stickersImg: cachedStickersImg, weekendImg: cachedWeekendImg, pioneersImg: cachedPioneersImg, newlyLoaded, ready };
     });
   }
   return loadPromise;
@@ -126,10 +142,16 @@ export function ensureChibiImagesLoaded() {
 
 export function getChibiSheetsSync() {
   if (globalThis.__CHIBI_NODE_IMAGES) {
-    return { themesImg: globalThis.__CHIBI_NODE_IMAGES.themesImg || null, stickersImg: globalThis.__CHIBI_NODE_IMAGES.stickersImg || null, weekendImg: globalThis.__CHIBI_NODE_IMAGES.weekendImg || null, ready: true };
+    return {
+      themesImg: globalThis.__CHIBI_NODE_IMAGES.themesImg || null,
+      stickersImg: globalThis.__CHIBI_NODE_IMAGES.stickersImg || null,
+      weekendImg: globalThis.__CHIBI_NODE_IMAGES.weekendImg || null,
+      pioneersImg: globalThis.__CHIBI_NODE_IMAGES.pioneersImg || null,
+      ready: true,
+    };
   }
-  const ready = Boolean(cachedThemesImg && cachedStickersImg && cachedWeekendImg) || typeof Image === 'undefined';
-  return { themesImg: cachedThemesImg, stickersImg: cachedStickersImg, weekendImg: cachedWeekendImg, ready };
+  const ready = Boolean(cachedThemesImg && cachedStickersImg && cachedWeekendImg && cachedPioneersImg) || typeof Image === 'undefined';
+  return { themesImg: cachedThemesImg, stickersImg: cachedStickersImg, weekendImg: cachedWeekendImg, pioneersImg: cachedPioneersImg, ready };
 }
 
 export function cancelCanvasChibiJob(canvas) {

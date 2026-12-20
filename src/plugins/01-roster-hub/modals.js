@@ -30,12 +30,11 @@ export function openStudentEditModal(studentId, onDone, showToast, extraActions 
     <div class="edu-modal-box">
       <div class="zaui-card-title">
         <span>${isNew ? 'Thêm Học Sinh Mới' : 'Hồ Sơ Học Sinh (Khớp eNetViet & CSDL)'}</span>
-        <button type="button" class="zaui-btn zaui-btn-sm zaui-btn-icon" data-close-modal="1" aria-label="Đóng hồ sơ học sinh">${svgIcon('close', 16)}</button>
+        ${!isNew ? `<div class="u-flex-wrap">
+          ${extraActions.onOpenStarStudio ? `<button type="button" class="zaui-btn zaui-btn-sm zaui-btn-amber" id="st-open-star-btn">${svgIcon('gift', 14)} Khen lý do / Đổi quà</button>` : ''}
+          ${extraActions.onOpenSlip ? `<button type="button" class="zaui-btn zaui-btn-sm zaui-btn-soft" id="st-open-slip-btn">${svgIcon('award', 14)} Mở phiếu khen</button>` : ''}
+        </div>` : ''}
       </div>
-      ${!isNew && (extraActions.onOpenStarStudio || extraActions.onOpenSlip) ? `<div class="u-flex-wrap u-mb-12">
-        ${extraActions.onOpenStarStudio ? `<button type="button" class="zaui-btn zaui-btn-sm zaui-btn-amber" id="st-open-star-btn">${svgIcon('gift', 14)} Khen lý do / Đổi quà</button>` : ''}
-        ${extraActions.onOpenSlip ? `<button type="button" class="zaui-btn zaui-btn-sm zaui-btn-soft" id="st-open-slip-btn">${svgIcon('award', 14)} Mở phiếu khen</button>` : ''}
-      </div>` : ''}
       ${recentReasons ? `<div class="edu-st-meta u-mb-12">Lý do khen gần đây: <b>${escHtml(recentReasons)}</b></div>` : ''}
       <div class="zaui-form-stack">
         <div class="u-grid-3">

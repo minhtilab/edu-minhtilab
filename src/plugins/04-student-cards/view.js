@@ -1,4 +1,4 @@
-// Individual Kawaii Chibi Student Cards View v7.4.0 (IME-Safe Hydration, Excel/Word Paste Guard, Anti-Repeat Mix, Safe Zalo & Batch .ZIP)
+// Individual Kawaii Chibi Student Cards View v7.5.0 (Red-Scarf Theme, Signal-Guarded Batch .ZIP Cancel & Compact Mobile Toast)
 import { flushCardRedraw, scheduleCardRedraw } from '../../core/card-primitives.js';
 import { renderStandardCard } from '../../core/card-renderer.js';
 import { CHIBI_THEME_LIST } from '../../core/chibi-assets.js';
@@ -7,7 +7,7 @@ import { composeDistinctClassComments } from '../../core/comment-composer.js';
 import { svgIcon } from '../../core/icons.js';
 import { getActiveClass, mutateRoster } from '../../core/roster-db.js';
 import { escHtml } from '../../core/safe-dom.js';
-import { bindBatchZipToolbarEvents, createZipExportController, renderCardsTopToolbarHtml } from './batch-zip.js';
+import { bindBatchZipToolbarEvents, renderCardsTopToolbarHtml } from './batch-zip.js';
 import { buildStudentCardSpec } from './card-specs.js';
 import { bindStudentEditorEvents, renderStudentEditorFieldsHtml } from './editor-pane.js';
 import {
@@ -25,17 +25,24 @@ export function mount(container, { showToast, routeParams = {} }) {
   let subMode = ['periodic', 'medicine'].includes(routeParams.subMode) ? routeParams.subMode : 'weekly';
   let selectedIdx = Number.isInteger(routeParams.studentIdx) ? routeParams.studentIdx : 0;
   let bwPrint = false, includeScores = true, includeStarReasons = true, showPhonePrompt = false;
-  let activeAiAbort = null, lastCopied = getLastCopiedCard(), hydratedClsId = '';
+  let activeAiAbort = null, activeZipAbort = null, zipState = null, lastCopied = getLastCopiedCard(), hydratedClsId = '';
   const copiedMap = { weekly: new Set(), periodic: new Set(), medicine: new Set() };
-  const zipController = createZipExportController();
+
+  const zipController = {
+    isBusy: () => Boolean(zipState),
+    start: (total, name) => { const ac = new AbortController(); activeZipAbort = ac; zipState = { done: 1, total, name }; return ac.signal; },
+    setProgress: (done, total, name, sig) => { if (!sig?.aborted && (!sig || activeZipAbort?.signal === sig)) zipState = { done, total, name }; },
+    abort: () => { activeZipAbort?.abort(); activeZipAbort = null; zipState = null; },
+    finish: (sig) => { if (activeZipAbort?.signal === sig) { activeZipAbort = null; zipState = null; } },
+  };
 
   async function ingestPhotoForActive(file) {
     const cls = getActiveClass(), st = cls.students[selectedIdx];
     if (!st || !file) return;
     try {
       await attachStudentWorkPhoto(cls.id, st.id, file);
-      if (!getActiveClass().students.some((s) => s.id === st.id)) await removeStudentWorkPhoto(cls.id, st.id); // student removed mid-compress -> no orphan
-      if (container.isConnected) { render(); showToast(`Đã đính ảnh bài của ${st.name} lên thiệp!`); }
+      if (!getActiveClass().students.some((s) => s.id === st.id)) await removeStudentWorkPhoto(cls.id, st.id);
+      if (container.isConnected) { render(); showToast(`Đã đính ảnh bài làm của ${st.name} (lưu tại máy, 0% gửi mạng)!`); }
     } catch (err) {
       if (!container.isConnected) return;
       const code = String(err?.message || '');
@@ -81,10 +88,10 @@ export function mount(container, { showToast, routeParams = {} }) {
       });
     }
     const activePhoto = getStudentWorkPhoto(cls.id, activeStudent.id), copiedIds = copiedMap[subMode] || copiedMap.weekly;
-    const curTheme = cls.chibiTheme || 'pink_aodai', isMed = cls.level === 'mamnon' && subMode === 'medicine';
+    const curTheme = cls.chibiTheme || (cls.level === 'mamnon' ? 'bear_bunny' : 'red_scarf'), isMed = cls.level === 'mamnon' && subMode === 'medicine';
 
     container.innerHTML = `
-      ${renderCardsTopToolbarHtml({ cls, subMode, isMed, includeScores, bwPrint, zipState: zipController.getState() })}
+      ${renderCardsTopToolbarHtml({ cls, subMode, isMed, includeScores, bwPrint, zipState })}
       <div class="bw-workspace-split">
         ${renderCardsStudentListPaneHtml({ cls, selectedIdx, copiedIds, subMode, isMed, hasPhotoFn: hasStudentWorkPhoto })}
         <section class="zaui-card">
@@ -107,7 +114,7 @@ export function mount(container, { showToast, routeParams = {} }) {
       if (canvas && st) renderStandardCard(canvas, buildStudentCardSpec(fresh, st, selectedIdx, { subMode, bwPrint, includeScores, includeStarReasons, photoInset: getStudentWorkPhoto(fresh.id, st.id) }));
     };
     const syncVisualControls = () => {
-      const activeTh = getActiveClass().chibiTheme || 'pink_aodai';
+      const cNow = getActiveClass(), activeTh = cNow.chibiTheme || (cNow.level === 'mamnon' ? 'bear_bunny' : 'red_scarf');
       container.querySelectorAll('[data-chibi-theme]').forEach((el) => el.classList.toggle('is-active', !bwPrint && el.dataset.chibiTheme === activeTh));
       const bwBtn = container.querySelector('#st-bw-btn');
       if (bwBtn) { bwBtn.classList.toggle('zaui-btn-primary', bwPrint); bwBtn.innerHTML = `${svgIcon('printer', 14)} Bản trắng đen: ${bwPrint ? 'Bật' : 'Tắt'}`; }
@@ -162,7 +169,7 @@ export function mount(container, { showToast, routeParams = {} }) {
 
     container.querySelector('#mix-tt27-btn')?.addEventListener('click', () => {
       mutateRoster((st) => { const c = st.classes.find((x) => x.id === st.activeClassId); c.commentSeed = ((c.commentSeed || 0) + 1) % 64; const gen = composeDistinctClassComments(c.students, c.level, c.commentSeed, { avoidCurrent: true }); c.students.forEach((s, idx) => { s.comment = gen[idx]; }); }, { undoLabel: 'Đã trộn nhận xét mới không lặp tuần trước' });
-      render(); showToast('Đã trộn nhận xét mới không trùng cho cả lớp!');
+      render(); showToast('Đã trộn câu nhận xét mới (không trùng nhau & khác câu tuần trước của từng bé)!');
     });
 
     bindStudentEditorEvents(container, () => selectedIdx, redrawCanvas, () => scheduleCardRedraw(canvas, redrawCanvas));
@@ -178,26 +185,21 @@ export function mount(container, { showToast, routeParams = {} }) {
       const targetClassId = cls.id, targetStudentId = activeStudent.id, targetIdx = selectedIdx;
       const initialComment = container.querySelector('#cur-comment')?.value ?? activeStudent.comment ?? '';
       const curComp = container.querySelector('#cur-comp')?.value ?? activeStudent.competency ?? '';
-      activeAiAbort?.abort();
       const myAbort = new AbortController(); activeAiAbort = myAbort;
       aiBtn.disabled = true; aiBtn.textContent = 'AI Chrome PC đang viết…';
-      try {
-        const res = await polishTeacherCommentViaChromeAi({
-          level: cls.level, grade: cls.grade || 2, subMode, levelCode: activeStudent.levelCode || 'T', studentName: activeStudent.name,
-          competency: curComp, draftComment: initialComment, externalSignal: myAbort.signal,
-          onProgress: (pct) => { if (!myAbort.signal.aborted && activeAiAbort === myAbort && aiBtn.isConnected) aiBtn.textContent = `Tải AI Chrome (${pct}%)…`; },
-        });
-        if (myAbort.signal.aborted || activeAiAbort !== myAbort || res.reason === 'ABORTED' || !container.isConnected) return;
-        const freshCls = getActiveClass(), freshSt = freshCls.students[targetIdx], curBox = container.querySelector('#cur-comment');
-        if (freshCls.id !== targetClassId || !freshSt || freshSt.id !== targetStudentId) return;
-        if (curBox && curBox.value !== initialComment) { showToast('Cô vừa gõ sửa nên hệ thống giữ nguyên chữ cô mới gõ!'); render(); return; }
-        const nextSeed = ((freshCls.commentSeed || 0) + 1 + (Date.now() % 17)) % 64;
-        const nextCmt = (res.ok && res.comment) ? res.comment : composeDistinctClassComments(freshCls.students, freshCls.level, nextSeed, { avoidCurrent: true })[targetIdx];
-        mutateRoster((st) => { const s = st.classes.find((x) => x.id === targetClassId)?.students.find((x) => x.id === targetStudentId); if (s && nextCmt) s.comment = nextCmt; }, { undoLabel: res.ok ? 'Đã trau chuốt nhận xét bằng AI Chrome' : 'Đã đổi câu nhận xét gợi ý mới' });
-        render(); showToast(res.ok ? 'Đã trau chuốt nhận xét bằng AI Chrome tại máy!' : 'Đã đổi sang câu nhận xét gợi ý mới!');
-      } finally {
-        if (activeAiAbort === myAbort) activeAiAbort = null;
-      }
+      const res = await polishTeacherCommentViaChromeAi({
+        level: cls.level, grade: cls.grade || 2, subMode, levelCode: activeStudent.levelCode || 'T', studentName: activeStudent.name,
+        competency: curComp, draftComment: initialComment, externalSignal: myAbort.signal,
+        onProgress: (pct) => { if (!myAbort.signal.aborted && aiBtn.isConnected) aiBtn.textContent = `Tải AI Chrome (${pct}%)…`; },
+      });
+      if (myAbort.signal.aborted || res.reason === 'ABORTED' || !container.isConnected) return;
+      const freshCls = getActiveClass(), freshSt = freshCls.students[targetIdx], curBox = container.querySelector('#cur-comment');
+      if (freshCls.id !== targetClassId || !freshSt || freshSt.id !== targetStudentId) return;
+      if (curBox && curBox.value !== initialComment) { showToast('Cô vừa gõ sửa nội dung nên hệ thống giữ nguyên chữ cô mới gõ!'); render(); return; }
+      const nextSeed = ((freshCls.commentSeed || 0) + 1 + (Date.now() % 17)) % 64;
+      const nextCmt = (res.ok && res.comment) ? res.comment : composeDistinctClassComments(freshCls.students, freshCls.level, nextSeed, { avoidCurrent: true })[targetIdx];
+      mutateRoster((st) => { const s = st.classes.find((x) => x.id === targetClassId)?.students.find((x) => x.id === targetStudentId); if (s && nextCmt) s.comment = nextCmt; }, { undoLabel: res.ok ? 'Đã trau chuốt nhận xét bằng AI Chrome' : 'Đã đổi câu nhận xét gợi ý mới' });
+      render(); showToast(res.ok ? 'Đã trau chuốt nhận xét bằng AI Chrome ngay trên máy tính (0% gửi mạng)!' : 'Đã đổi sang câu nhận xét gợi ý Offline mới không lặp câu cũ!');
     });
   }
 

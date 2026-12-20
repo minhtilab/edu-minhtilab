@@ -1,11 +1,10 @@
-// Settings Event Wiring v7.4.0: Exact-Set Level Comment Sync, 20-Class Cap Guard, Homeroom JSON Backup + Work-Photo GC & Chrome AI
+// Settings Event Wiring v7.5.0: Exact-Set Level Comment & Theme Sync, 20-Class Cap Guard, Homeroom JSON Backup & Chrome AI
 import { probeChromeLocalAiStatus, warmupChromeLocalAi } from '../../core/chrome-local-ai.js';
 import { composeDistinctClassComments, isOppositeLevelStockComment } from '../../core/comment-composer.js';
 import { setCloudOcrOptIn } from '../../core/doc-media-ingest.js';
-import { svgIcon } from '../../core/icons.js';
+import { isWipeConfirmed, wipeAllLocalClassData } from '../../core/local-wipe.js';
 import { getActiveClass, getRosterState, migrateRosterState, mutateRoster } from '../../core/roster-db.js';
 import { clearAllWorkPhotos, purgeOrphanWorkPhotos } from '../../core/roster-photo-idb.js';
-import { isWipeConfirmed, wipeAllLocalClassData } from '../../core/local-wipe.js';
 
 const MAX_HOMEROOM_BACKUP_BYTES = 2 * 1024 * 1024;
 
@@ -14,6 +13,10 @@ export function syncClassLevelDefaults(cls, nextLevel) {
   const target = nextLevel === 'mamnon' ? 'mamnon' : 'tieuhoc';
   cls.level = target;
   cls.isSampleSeed = false;
+  if (target === 'mamnon') {
+    if (cls.chibiTheme === 'red_scarf') cls.chibiTheme = 'bear_bunny';
+    if (cls.weekendTheme === 'teacher_checklist') cls.weekendTheme = '';
+  }
   if (!Array.isArray(cls.students) || !cls.students.length) return false;
   const freshPool = composeDistinctClassComments(cls.students, target, cls.commentSeed || 0);
   let replaced = 0;
@@ -61,17 +64,21 @@ export function bindSettingsEvents(container, render, showToast) {
   const warmBtn = container.querySelector('#btn-warmup-chrome-ai');
   const progEl = container.querySelector('#ca-dl-prog');
 
-  const setWarmLabel = (lbl) => { if (warmBtn?.isConnected) warmBtn.innerHTML = `${svgIcon('sparkles', 14)} ${lbl}`; };
   const syncAiStatusDom = (st) => {
-    if (statusEl?.isConnected && st?.labelVi) statusEl.textContent = st.labelVi;
-    setWarmLabel(st?.textState === 'available' ? 'AI Chrome Máy Tính đã sẵn sàng (Kiểm tra lại)' : 'Kích hoạt / Kiểm tra AI Chrome Máy Tính');
+    if (!statusEl?.isConnected) return;
+    statusEl.textContent = st.labelVi;
+    if (warmBtn) {
+      warmBtn.textContent = st.textState === 'available'
+        ? 'AI Chrome Máy Tính đã sẵn sàng (Kiểm tra lại)'
+        : 'Kích hoạt / Kiểm tra AI Chrome Máy Tính';
+    }
   };
   probeChromeLocalAiStatus().then(syncAiStatusDom).catch(() => {});
 
   warmBtn?.addEventListener('click', async () => {
     if (warmBtn.disabled) return;
     warmBtn.disabled = true;
-    setWarmLabel('Đang kiểm tra / kích hoạt...');
+    warmBtn.textContent = 'Đang kiểm tra / kích hoạt...';
     try {
       const after = await warmupChromeLocalAi((pct) => {
         if (progEl?.isConnected) { progEl.classList.remove('u-hidden'); progEl.value = pct; }
@@ -80,13 +87,12 @@ export function bindSettingsEvents(container, render, showToast) {
       if (progEl?.isConnected) progEl.classList.add('u-hidden');
       syncAiStatusDom(after);
       showToast(!after.isDesktop
-        ? 'AI Chrome chỉ chạy trên Máy Tính (điện thoại đã có sẵn bộ Offline)!'
+        ? 'Tính năng AI Chrome chỉ chạy trên Máy Tính PC/Laptop (trên điện thoại đã có sẵn bộ trộn câu & OCR Offline)!'
         : after.textState === 'available'
-          ? 'AI Chrome Máy Tính đã sẵn sàng (miễn phí 0đ, 0% gửi mạng)!'
-          : 'Chrome Máy Tính này chưa bật Gemini Nano (cần bản 138+/148+).');
+          ? 'AI Chrome Máy Tính đã sẵn sàng — Cô có thể đọc ảnh & trau chuốt lời nhận xét miễn phí 0đ!'
+          : 'Trình duyệt máy tính này chưa bật sẵn Gemini Nano (cần Chrome Máy Tính bản 138+/148+).');
     } catch (_) {
       if (progEl?.isConnected) progEl.classList.add('u-hidden');
-      syncAiStatusDom(await probeChromeLocalAiStatus().catch(() => null));
       showToast('Không kích hoạt được AI Chrome lúc này — Hệ thống vẫn dùng bộ công cụ Offline chuẩn bình thường!');
     } finally {
       if (warmBtn?.isConnected) warmBtn.disabled = false;

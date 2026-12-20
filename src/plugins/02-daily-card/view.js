@@ -1,4 +1,4 @@
-// Kawaii Chibi Zalo & eNetViet Studio v7.1.9: Sync Initial Draw, Preschool Copy, Coalesced Typing & In-Place Theme/BW Redraw
+// Kawaii Chibi Zalo & eNetViet Studio v7.5.0: Red-Scarf Pioneers & Pointing-Teacher Checklist Themes, Sync Draw & In-Place Redraw
 import { flushCardRedraw, scheduleCardRedraw } from '../../core/card-primitives.js';
 import { copyOrShareCard, renderStandardCard } from '../../core/card-renderer.js';
 import { CHIBI_THEME_LIST } from '../../core/chibi-assets.js';
@@ -15,7 +15,7 @@ import { drawWeekendCardToCanvas, getInitialWeekendFields, renderWeekendEditorHt
 const PRESET_TONES = ['is-rose', 'is-blue', 'is-emerald', 'is-amber', 'is-violet'];
 const stripLeadEmoji = (s = '') => String(s).replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\s]+/u, '').trim();
 const getPresetsFor = (lv) => (DAILY_PRESETS[lv] || DAILY_PRESETS.tieuhoc).filter((p) => p.id !== 'cuoituan');
-const defaultWishFor = (lv) => (lv === 'mamnon' ? 'Chúc các bé ngoan ngoãn, luôn vui khỏe!' : 'Chúc các con học tốt!');
+const defaultWishFor = (lv) => (lv === 'mamnon' ? 'Chúc các bé ngoan ngoãn, luôn vui khỏe!' : 'Các con cố gắng hoàn thành đầy đủ nhé!');
 const defaultBdayWishFor = (lv) => (lv === 'mamnon' ? 'Chúc các bé thêm tuổi mới hay ăn chóng lớn, luôn vui khỏe!' : 'Chúc các con tuổi mới chăm ngoan, học giỏi!');
 
 function buildHonorRollLines(cls, fallbackLines) {
@@ -30,7 +30,6 @@ export function mount(container, { showToast, routeParams = {} }) {
   let presets = getPresetsFor(cls.level);
   let cardKind = ['daily', 'weekend', 'schedule', 'holiday', 'birthday'].includes(routeParams.kind) ? routeParams.kind : 'daily';
   let activePreset = presets[0], bwPrint = false;
-  const aiSession = { current: null };
 
   const state = {
     lastLevel: cls.level, signBadge: activePreset.signBadge || 'Dặn dò', ribbonDate: formatVnFullDate(),
@@ -43,7 +42,6 @@ export function mount(container, { showToast, routeParams = {} }) {
   };
 
   function render() {
-    aiSession.current?.abort(); aiSession.current = null;
     const curCls = getActiveClass();
     presets = getPresetsFor(curCls.level);
     if (state.lastLevel !== curCls.level) {
@@ -54,9 +52,12 @@ export function mount(container, { showToast, routeParams = {} }) {
       state.bdayWish = defaultBdayWishFor(curCls.level); Object.assign(state, getInitialWeekendFields(curCls));
     }
     const isHomework = cardKind === 'daily' || cardKind === 'weekend';
-    const defWk = curCls.level === 'mamnon' ? (curCls.chibiTheme || 'bear_bunny') : 'student_duo';
-    const activeTheme = cardKind === 'weekend' ? (curCls.weekendTheme || defWk) : (curCls.chibiTheme || 'pink_aodai');
-    const themeOptions = cardKind === 'weekend' ? [{ id: 'student_duo', label: 'Đôi Bạn Học Trò' }, ...CHIBI_THEME_LIST] : CHIBI_THEME_LIST;
+    const defDaily = curCls.level === 'mamnon' ? 'bear_bunny' : 'red_scarf';
+    const defWk = curCls.level === 'mamnon' ? (curCls.chibiTheme || 'bear_bunny') : 'teacher_checklist';
+    const activeTheme = cardKind === 'weekend' ? (curCls.weekendTheme || defWk) : (curCls.chibiTheme || defDaily);
+    const themeOptions = cardKind === 'weekend'
+      ? [{ id: 'teacher_checklist', label: 'Cô Áo Dài (Ô Tích Số)' }, { id: 'student_duo', label: 'Đôi Bạn Học Trò' }, ...CHIBI_THEME_LIST.filter((t) => t.id !== 'red_scarf')]
+      : CHIBI_THEME_LIST;
 
     container.innerHTML = `
       <section class="zaui-card" data-webmcp-tool="render_daily_classroom_notice_card">
@@ -88,10 +89,10 @@ export function mount(container, { showToast, routeParams = {} }) {
             <div class="zaui-form-stack">
               <div class="u-grid-2">
                 <label class="zaui-field"><span class="zaui-label">Chữ trên bảng gỗ treo</span><input id="dc-sign" class="zaui-input" value="${escHtml(state.signBadge)}" placeholder="Dặn dò…" /></label>
-                <label class="zaui-field"><span class="zaui-label">Tên cô trên bìa sổ</span><input id="dc-book" class="zaui-input" value="${escHtml(state.teacherShort)}" placeholder="Cô Linh…" /></label>
+                <label class="zaui-field"><span class="zaui-label">Tên cô trên bìa sổ / giấy note</span><input id="dc-book" class="zaui-input" value="${escHtml(state.teacherShort)}" placeholder="Cô Linh…" /></label>
               </div>
               <label class="zaui-field"><span class="zaui-label">Băng Thứ / Ngày</span><input id="dc-sub" class="zaui-input" value="${escHtml(state.ribbonDate)}" /></label>
-              <label class="zaui-field"><span class="zaui-label">Các mục dặn dò hằng ngày (Mỗi dòng 1 khung hoa • 3 bài tự co khít 3 khung)</span><textarea id="dc-lines" class="zaui-textarea" rows="5">${escHtml(state.linesRaw)}</textarea></label>
+              <label class="zaui-field"><span class="zaui-label">Các mục dặn dò hằng ngày (Mỗi dòng 1 khung • 3 bài tự co khít 3 khung)</span><textarea id="dc-lines" class="zaui-textarea" rows="5">${escHtml(state.linesRaw)}</textarea></label>
               <label class="zaui-field"><span class="zaui-label">Lời chúc viết tay dưới chân phiếu</span><input id="dc-wish" class="zaui-input" value="${escHtml(state.wishText)}" /></label>
             </div>` : cardKind === 'weekend' ? renderWeekendEditorHtml(curCls, state, renderDailyIngestToolbarHtml(curCls, 'weekend')) : renderSpecialEditorHtml(cardKind, curCls, state)}
         </section>
@@ -127,12 +128,14 @@ export function mount(container, { showToast, routeParams = {} }) {
         topHeader: `${cNow.schoolName} • ${cNow.className}`, signBadge: state.signBadge, ribbonDate: state.ribbonDate, teacherShort: state.teacherShort,
         title: `${state.signBadge.toUpperCase()} — ${cNow.className.toUpperCase()}`, subHeader: state.ribbonDate, lines,
         wishText: state.wishText || defaultWishFor(cNow.level), footerSign: `Trân trọng — ${cNow.teacherName} (${cNow.className})`,
-        accentColor: activePreset.fg, chibiTheme: cNow.chibiTheme || 'pink_aodai', bwPrint,
+        accentColor: activePreset.fg, chibiTheme: cNow.chibiTheme || (cNow.level === 'mamnon' ? 'bear_bunny' : 'red_scarf'), bwPrint,
       });
     };
     const syncPreviewChrome = () => {
       const cNow = getActiveClass();
-      const curTh = cardKind === 'weekend' ? (cNow.weekendTheme || (cNow.level === 'mamnon' ? (cNow.chibiTheme || 'bear_bunny') : 'student_duo')) : (cNow.chibiTheme || 'pink_aodai');
+      const curTh = cardKind === 'weekend'
+        ? (cNow.weekendTheme || (cNow.level === 'mamnon' ? (cNow.chibiTheme || 'bear_bunny') : 'teacher_checklist'))
+        : (cNow.chibiTheme || (cNow.level === 'mamnon' ? 'bear_bunny' : 'red_scarf'));
       container.querySelectorAll('[data-chibi-theme]').forEach((el) => el.classList.toggle('is-active', !(isHomework && bwPrint) && el.dataset.chibiTheme === curTh));
       const bwBtn = container.querySelector('#toggle-bw-btn');
       if (bwBtn) { bwBtn.classList.toggle('zaui-btn-primary', bwPrint); bwBtn.innerHTML = `${svgIcon('printer', 14)} Trắng đen: ${bwPrint ? 'Bật' : 'Tắt'}`; }
@@ -141,7 +144,7 @@ export function mount(container, { showToast, routeParams = {} }) {
     redraw();
     if (document.fonts?.ready) document.fonts.ready.then(() => { if (canvas?.isConnected) redraw(); });
 
-    bindDailyIngestAndEnetViet(container, { cls: curCls, state, getCardKind: () => cardKind, aiSession, onUpdated: render, showToast });
+    bindDailyIngestAndEnetViet(container, { cls: curCls, state, getCardKind: () => cardKind, onUpdated: render, showToast });
     container.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => { flushCardRedraw(canvas); cardKind = b.dataset.kind; render(); }));
     container.querySelectorAll('[data-chibi-theme]').forEach((b) => b.addEventListener('click', () => {
       bwPrint = false;
@@ -194,5 +197,4 @@ export function mount(container, { showToast, routeParams = {} }) {
   }
 
   render();
-  return () => { aiSession.current?.abort(); aiSession.current = null; };
 }

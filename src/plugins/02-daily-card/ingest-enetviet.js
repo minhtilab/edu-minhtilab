@@ -80,7 +80,7 @@ export function renderDailyIngestToolbarHtml(cls, cardKind = 'daily') {
     </div>`;
 }
 
-export function bindDailyIngestAndEnetViet(container, { cls, state, getCardKind, aiSession, onUpdated, showToast }) {
+export function bindDailyIngestAndEnetViet(container, { cls, state, getCardKind, onUpdated, showToast }) {
   container.querySelectorAll('[data-g2-tpl]').forEach((btn) => btn.addEventListener('click', () => {
     const found = GRADE2_KNTT_WEEKLY_TEMPLATES.find((t) => t.id === btn.dataset.g2Tpl);
     if (!found) return;
@@ -96,37 +96,30 @@ export function bindDailyIngestAndEnetViet(container, { cls, state, getCardKind,
     const rawLines = String(rawSnapshot || '').split(/\r?\n/).map(stripBulletPrefix).filter(Boolean);
     if (!rawLines.length) { showToast('Cô hãy gõ vài dòng dặn dò trước khi bấm làm gọn nhé!'); return; }
     const origHtml = aiBtn.innerHTML;
-    aiSession?.current?.abort();
-    const myAbort = new AbortController();
-    if (aiSession) aiSession.current = myAbort;
     aiBtn.disabled = true;
     aiBtn.textContent = 'AI Chrome PC đang gọn câu…';
-    try {
-      const res = await polishHomeworkLinesViaChromeAi(rawLines, (pct) => {
-        if (!myAbort.signal.aborted && (!aiSession || aiSession.current === myAbort) && aiBtn.isConnected) aiBtn.textContent = `Tải AI Chrome (${pct}%)…`;
-      }, myAbort.signal);
-      if (myAbort.signal.aborted || (aiSession && aiSession.current !== myAbort) || res.reason === 'ABORTED' || !container.isConnected) return;
-      const curRaw = isWk ? state.wkTasksRaw : state.linesRaw;
-      if ((getCardKind() === 'weekend') !== isWk || curRaw !== rawSnapshot) {
-        aiBtn.disabled = false; aiBtn.innerHTML = origHtml;
-        showToast('Cô vừa sửa tay nên hệ thống giữ nguyên chữ cô mới gõ!');
-        return;
-      }
-      if (res.ok && res.lines?.length) {
-        if (isWk) state.wkTasksRaw = res.lines.join('\n');
-        else state.linesRaw = res.lines.join('\n');
-        onUpdated();
-        showToast('Đã chỉnh gọn lời dặn bằng AI Chrome tại máy!');
-        return;
-      }
-      aiBtn.disabled = false;
-      aiBtn.innerHTML = origHtml;
-      showToast(res.reason === 'NOT_DESKTOP'
-        ? 'AI Chrome chỉ dùng trên Máy Tính — Trên ĐT cô chọn mẫu SGK phía trên nhé!'
-        : 'Trình duyệt này chưa bật sẵn Chrome Gemini Nano (cô xem mục Cài Đặt nhé)!');
-    } finally {
-      if (aiSession?.current === myAbort) aiSession.current = null;
+    const res = await polishHomeworkLinesViaChromeAi(rawLines, (pct) => {
+      if (aiBtn.isConnected) aiBtn.textContent = `Tải AI Chrome (${pct}%)…`;
+    });
+    if (!container.isConnected) return;
+    const curRaw = isWk ? state.wkTasksRaw : state.linesRaw;
+    if ((getCardKind() === 'weekend') !== isWk || curRaw !== rawSnapshot) {
+      aiBtn.disabled = false; aiBtn.innerHTML = origHtml;
+      showToast('Cô vừa sửa tay nội dung nên hệ thống giữ nguyên chữ cô mới gõ!');
+      return;
     }
+    if (res.ok && res.lines?.length) {
+      if (isWk) state.wkTasksRaw = res.lines.join('\n');
+      else state.linesRaw = res.lines.join('\n');
+      onUpdated();
+      showToast('Đã chỉnh gọn lời dặn bằng AI Chrome ngay trên máy tính (0% gửi mạng)!');
+      return;
+    }
+    aiBtn.disabled = false;
+    aiBtn.innerHTML = origHtml;
+    showToast(res.reason === 'NOT_DESKTOP'
+      ? 'Nút AI Chrome chỉ dùng trên Máy Tính PC/Laptop — Trên điện thoại cô chọn các mẫu SGK 1 chạm phía trên nhé!'
+      : 'Trình duyệt này chưa bật sẵn Chrome Gemini Nano (cô xem mục Cài Đặt trên Chrome Máy Tính nhé)!');
   });
 
   container.querySelector('#dc-doc-inp')?.addEventListener('change', async (e) => {

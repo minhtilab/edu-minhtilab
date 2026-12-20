@@ -1,4 +1,4 @@
-// Grounded Vietnamese Homeroom Defaults v7.2.0 (36-Student Grade-2 Sample Seed, Kawaii Chibi Presets & Isolated Extra-Class)
+// Grounded Vietnamese Homeroom Defaults v7.5.0 (36-Student Grade-2 Sample Seed, Red-Scarf Kawaii Chibi Presets & Isolated Extra-Class)
 import { createSampleGrade2Class, SAMPLE_CUBBY_AVATARS } from './seed-data-grade2.js';
 import { VIET_BANKS } from './viet-banks.js';
 import { classifyChildGrowth } from './who-growth.js';
@@ -23,12 +23,12 @@ export const DAILY_PRESETS = {
       signBadge: 'Dặn dò',
       title: 'PHIẾU DẶN DÒ HẰNG NGÀY',
       subtitle: formatVnFullDate(),
-      wishText: 'Chúc các con học tốt!',
+      wishText: 'Các con cố gắng hoàn thành đầy đủ nhé!',
       lines: [
-        'Hoàn thành VBT Toán ( Bài 28 )',
-        'Luyện đọc lại bài “ Mẹ ” và học thuộc 6 dòng thơ cuối.',
-        'Hoàn thành phiếu bài tập Tiếng Việt.',
-        'Hoàn thành đề ôn tập Toán (Đề 1).',
+        'Hoàn thành VBT Toán ( Bài 30, tiết 1 + 2 )',
+        'Hoàn thành VBT Tiếng Việt ( hết bài 4, trang 85 )',
+        'Hoàn thành vở Tập viết ( tuần 15 )',
+        'Hoàn thành phiếu bài tập tăng cường môn Tiếng Việt',
       ],
     },
     {

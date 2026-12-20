@@ -57,7 +57,7 @@ export function renderTechFaqSectionHtml() {
           Cô tải file <code>.xlsx</code> mẫu từ <code>csdl.hanoi.edu.vn</code> / eNetViet thả vào mục <b>In Phiếu A4</b>: Web tự khớp <b>Mã định danh Bộ GD&ĐT</b>, bơm điểm nguyên <b>Toán – Tiếng Việt</b> và lời nhận xét không trùng vào nguyên phôi của trường để cô upload lại 1 chạm.
         </div>
         <div class="edu-callout edu-callout-info">
-          <b class="u-inline-icon">${svgIcon('laptop', 15)} AI Chrome miễn phí 0đ hoạt động thế nào? Có chạy trên điện thoại không?</b><br/>
+          <b class="u-flex-wrap">${svgIcon('laptop', 15)} AI Chrome miễn phí 0đ hoạt động thế nào? Có chạy trên điện thoại không?</b>
           Tính năng <b>AI Chrome</b> dùng mô hình <b>Gemini Nano</b> tích hợp sẵn bên trong trình duyệt <b>Chrome trên Máy Tính (PC/Laptop)</b> nên hoàn toàn miễn phí và <b>0% gửi dữ liệu học sinh ra ngoài</b>. Điện thoại / iPad / Zalo chưa có nhân AI này nên hệ thống tự dùng kho &gt;300 câu nhận xét và OCR Offline chuẩn.
         </div>
         <div class="edu-callout">
